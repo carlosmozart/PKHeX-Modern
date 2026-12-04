@@ -7,7 +7,7 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
-## Próxima versão
+## 0.5.8 — 2026-12-04
 
 ### 📖 Pokédex
 - **Desmarcar uma espécie:** ao escolher uma espécie na Pokédex, “Na Pokédex do save aberto” mostra se ela está capturada, só vista ou nunca vista, com “Tirar captura” e “Marcar como nunca vista” só para ela (antes, só a Pokédex inteira). Serve para um Pokémon apagado voltar a faltar; da Gen 4 em diante, as formas, os gêneros e os idiomas da espécie saem junto. Pergunta antes, tem Ctrl+Z e só vai para o arquivo com Salvar.

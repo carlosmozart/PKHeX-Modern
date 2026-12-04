@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Next version
+## 0.5.8 — 2026-12-04
 
 ### 📖 Pokédex
 - **Unmark a single species:** when you pick a species on the Pokédex page, “In the open save's Pokédex” shows whether it's caught, only seen or never seen, with “Remove caught” and “Mark as never seen” for that species alone (before, only for the whole Pokédex). Handy when a deleted Pokémon should count as missing again; from Gen 4 on, the species' forms, genders and languages are cleared too. It asks first, has Ctrl+Z and only goes to the file with Save.

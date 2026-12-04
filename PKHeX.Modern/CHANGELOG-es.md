@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Próxima versión
+## 0.5.8 — 2026-12-04
 
 ### 📖 Pokédex
 - **Desmarcar una especie:** al elegir una especie en la Pokédex, “En la Pokédex de la partida abierta” muestra si está capturada, solo vista o nunca vista, con “Quitar captura” y “Marcar como nunca vista” solo para ella (antes, solo la Pokédex entera). Sirve para que un Pokémon borrado vuelva a faltar; desde la Gen 4, las formas, los géneros y los idiomas de la especie también se quitan. Pregunta antes, tiene Ctrl+Z y solo pasa al archivo con Guardar.
