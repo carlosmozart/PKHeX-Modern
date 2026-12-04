@@ -1267,6 +1267,20 @@
                 <TextBlock Text="VISTA EM" Classes="section" Margin="0" FontSize="10" />
                 <TextBlock Text="{Binding SeenText}" FontSize="12" TextWrapping="Wrap" />
               </StackPanel>
+              <!-- Desmarcar so esta especie na Pokedex do save aberto (ex.: Pokemon apagado que deve voltar a faltar) -->
+              <StackPanel Spacing="6" DataContext="{Binding $parent[ScrollViewer].((vm:PokedexPageViewModel)DataContext)}" x:DataType="vm:PokedexPageViewModel"
+                          IsVisible="{Binding CanEditSelectedDex}">
+                <TextBlock Text="NA POKÉDEX DO SAVE ABERTO" Classes="section" Margin="0" FontSize="10" />
+                <TextBlock Text="{Binding SelectedDexText}" FontSize="12" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="6" LineSpacing="6">
+                  <Button Classes="small" Content="Tirar captura" Command="{Binding SpeciesDexCommand}" CommandParameter="NotCaught"
+                          IsVisible="{Binding SelectedCaughtInSave}"
+                          ToolTip.Tip="Desmarca esta espécie como capturada na Pokédex do save aberto; ela continua vista" />
+                  <Button Classes="small danger" Content="Marcar como nunca vista" Command="{Binding SpeciesDexCommand}" CommandParameter="Unseen"
+                          IsVisible="{Binding SelectedSeenInSave}"
+                          ToolTip.Tip="Desmarca esta espécie como vista e capturada na Pokédex do save aberto" />
+                </WrapPanel>
+              </StackPanel>
               <StackPanel Spacing="6" DataContext="{Binding $parent[ScrollViewer].((vm:PokedexPageViewModel)DataContext)}" x:DataType="vm:PokedexPageViewModel">
                 <TextBlock Text="ONDE ESTÃO" Classes="section" Margin="0" FontSize="10" />
                 <TextBlock Text="Nenhum Pokémon desta espécie guardado." Classes="muted" FontSize="12" TextWrapping="Wrap"

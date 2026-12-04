@@ -9,6 +9,9 @@ Formato: "## versão — data", "### seção", "- item".
 
 ## Próxima versão
 
+### 📖 Pokédex
+- **Desmarcar uma espécie:** ao escolher uma espécie na Pokédex, “Na Pokédex do save aberto” mostra se ela está capturada, só vista ou nunca vista, com “Tirar captura” e “Marcar como nunca vista” só para ela (antes, só a Pokédex inteira). Serve para um Pokémon apagado voltar a faltar; da Gen 4 em diante, as formas, os gêneros e os idiomas da espécie saem junto. Pergunta antes, tem Ctrl+Z e só vai para o arquivo com Salvar.
+
 ### 💬 Comunidade
 - **Apoiar o projeto:** em Ajuda › Sobre, “☕ Pagar um café” abre o perfil do autor no Buy Me a Coffee. É opcional: o app continua gratuito e completo, sem nenhuma função paga.
 

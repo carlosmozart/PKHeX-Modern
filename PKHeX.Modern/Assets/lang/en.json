@@ -2708,5 +2708,21 @@
   "☕  Pagar um café": "☕  Buy me a coffee",
   "Abre o perfil do autor no Buy Me a Coffee. É opcional: o app continua gratuito e completo.": "Opens the author's Buy Me a Coffee page. It's optional: the app stays free and complete.",
   "Apoiar o projeto": "Support the project",
-  "Em Ajuda › Sobre, “☕ Pagar um café” abre o perfil do autor no Buy Me a Coffee, para quem quiser apoiar o projeto. É opcional: o app continua gratuito e completo, sem nenhuma função paga.": "In Help › About, “☕ Buy me a coffee” opens the author's Buy Me a Coffee page, for anyone who wants to support the project. It's optional: the app stays free and complete, with no paid features."
+  "Em Ajuda › Sobre, “☕ Pagar um café” abre o perfil do autor no Buy Me a Coffee, para quem quiser apoiar o projeto. É opcional: o app continua gratuito e completo, sem nenhuma função paga.": "In Help › About, “☕ Buy me a coffee” opens the author's Buy Me a Coffee page, for anyone who wants to support the project. It's optional: the app stays free and complete, with no paid features.",
+  "NA POKÉDEX DO SAVE ABERTO": "IN THE OPEN SAVE'S POKÉDEX",
+  "Capturada": "Caught",
+  "Vista, não capturada": "Seen, not caught",
+  "Tirar captura": "Remove caught",
+  "Marcar como nunca vista": "Mark as never seen",
+  "Desmarca esta espécie como capturada na Pokédex do save aberto; ela continua vista": "Unmarks this species as caught in the open save's Pokédex; it stays seen",
+  "Desmarca esta espécie como vista e capturada na Pokédex do save aberto": "Unmarks this species as seen and caught in the open save's Pokédex",
+  "Tirar {0} das capturadas?": "Remove {0} from caught?",
+  "{0} deixa de ser capturada na Pokédex do save aberto e continua vista": "{0} is no longer caught in the open save's Pokédex and stays seen",
+  "Vale para todas as formas, gêneros e idiomas da espécie": "This applies to all of the species' forms, genders and languages",
+  "{0} não está mais capturada": "{0} is no longer caught",
+  "Marcar {0} como nunca vista?": "Mark {0} as never seen?",
+  "{0} deixa de ser vista e capturada na Pokédex do save aberto": "{0} is no longer seen or caught in the open save's Pokédex",
+  "{0} não está mais na Pokédex": "{0} is no longer in the Pokédex",
+  "Desmarcar uma espécie": "Unmark a single species",
+  "Escolha uma espécie na Pokédex: “Na Pokédex do save aberto” mostra se ela está capturada, só vista ou nunca vista. “Tirar captura” deixa de marcá-la como capturada (ela continua vista) e “Marcar como nunca vista” tira as duas marcas; da Gen 4 em diante, as formas, os gêneros e os idiomas da espécie saem junto. Serve para um Pokémon apagado ou solto voltar a faltar na Pokédex. As caixas não mudam; cada opção pergunta antes, tem Ctrl+Z na própria página e só vai para o arquivo com Salvar. Não aparece em Legends: Arceus nem no modo Hardcore.": "Pick a species on the Pokédex page: “In the open save's Pokédex” shows whether it's caught, only seen or never seen. “Remove caught” stops marking it as caught (it stays seen) and “Mark as never seen” removes both marks; from Gen 4 on, the species' forms, genders and languages are cleared too. Handy when a deleted or released Pokémon should count as missing again. The boxes don't change; each option asks first, has Ctrl+Z on the page itself and only goes to the file with Save. Not available in Legends: Arceus or in Hardcore mode."
 }

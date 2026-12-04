@@ -7,6 +7,9 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Next version
 
+### 📖 Pokédex
+- **Unmark a single species:** when you pick a species on the Pokédex page, “In the open save's Pokédex” shows whether it's caught, only seen or never seen, with “Remove caught” and “Mark as never seen” for that species alone (before, only for the whole Pokédex). Handy when a deleted Pokémon should count as missing again; from Gen 4 on, the species' forms, genders and languages are cleared too. It asks first, has Ctrl+Z and only goes to the file with Save.
+
 ### 💬 Community
 - **Support the project:** in Help › About, “☕ Buy me a coffee” opens the author's Buy Me a Coffee page. It's optional: the app stays free and complete, with no paid features.
 

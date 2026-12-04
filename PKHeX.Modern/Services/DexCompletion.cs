@@ -15,6 +15,15 @@ public enum DexAction
     Clear,
 }
 
+/// <summary>O que fazer com uma especie so na Pokedex do save.</summary>
+public enum DexSpeciesAction
+{
+    /// <summary>Deixa de ser capturada (continua vista).</summary>
+    NotCaught,
+    /// <summary>Nem vista nem capturada.</summary>
+    Unseen,
+}
+
 /// <summary>
 /// Completar ou limpar a Pokedex do save, como os botoes "Seen All / Caught All / Complete" dos editores de Pokedex do
 /// PKHeX. Da Gen 4 em diante usa o <see cref="ZukanBase{T}"/> de cada jogo (formas, generos, idiomas e, se pedido,
@@ -56,6 +65,97 @@ public static class DexCompletion
             case SAV9ZA s: Run(s.Zukan, action, shiny); break;
             default: RunSimple(sav, action); break;
         }
+    }
+
+    /// <summary>
+    /// Desmarca uma especie so na Pokedex do save (pedido da discussion 3: Pokemon apagado que deve voltar a faltar).
+    /// Cada jogo segue o que o proprio Core faz em "Tirar as capturadas" e "Limpar", so que para essa especie:
+    /// formas, generos e idiomas da especie saem junto; as outras especies nao mudam.
+    /// </summary>
+    public static void ApplySpecies(SaveFile sav, ushort species, DexSpeciesAction action)
+    {
+        if (species == 0 || species > sav.MaxSpeciesID)
+            return;
+        bool unseen = action == DexSpeciesAction.Unseen;
+        switch (sav)
+        {
+            case SAV4 s:
+                if (unseen) s.Dex.ClearSeen(species); // tira capturada, vista, generos, formas e idiomas
+                else s.Dex.SetCaught(species, false);
+                break;
+            case SAV5 s:
+                s.Zukan.SetCaught(species, false);
+                s.Zukan.SetAllLanguage(species, false);
+                if (unseen)
+                {
+                    s.Zukan.ClearSeen(species);
+                    for (int r = 0; r < 4; r++) s.Zukan.SetDisplayed(species, r, false);
+                    var (index, count) = s.Zukan.GetFormIndex(species);
+                    for (int i = 0; i < count; i++)
+                        for (int r = 0; r < 4; r++) s.Zukan.SetFormFlag(index + i, r, false);
+                }
+                break;
+            case SAV6XY s: Clear6(s.Zukan, species, unseen); break;
+            case SAV6AO s: Clear6(s.Zukan, species, unseen); break;
+            case SAV7 s:
+                if (unseen) s.Zukan.ClearDexEntryAll(species); else s.Zukan.SetCaughtSingle(species, false);
+                break;
+            case SAV7b s:
+                if (unseen) s.Zukan.ClearDexEntryAll(species); else s.Zukan.SetCaughtSingle(species, false);
+                break;
+            case SAV8SWSH s:
+                if (unseen) s.Zukan.ClearDexEntryAll(species);
+                else if (s.Zukan.GetEntry(species, out _)) // o mesmo do CaughtNone do Core, para uma especie
+                {
+                    s.Zukan.SetCaughtFlags32(species, 0);
+                    s.Zukan.SetUnk1Count(species, 0);
+                    s.Zukan.SetUnk2Count(species, 0);
+                }
+                break;
+            case SAV8BS s:
+                if (unseen) s.Zukan.ClearDexEntryAll(species);
+                else
+                {
+                    if (s.Zukan.GetCaught(species))
+                        s.Zukan.SetState(species, ZukanState8b.Seen);
+                    s.Zukan.SetLanguageFlags(species, 0);
+                }
+                break;
+            case SAV9SV s:
+                // Da 2.0.1 em diante o jogo so usa o bloco de Kitakami (o de Paldea fica sem uso), como o ClearDexEntryAll do Core
+                if (s.Zukan.GetRevision() == (int)DexBlockMode9.Kitakami)
+                {
+                    var e = s.Zukan.DexKitakami.Get(species);
+                    if (unseen) e.Clear(); else e.ClearCaught();
+                }
+                else
+                {
+                    var e = s.Zukan.DexPaldea.Get(species);
+                    if (unseen) e.Clear(); else e.ClearCaught();
+                }
+                break;
+            case SAV9ZA s:
+                if (unseen) s.Zukan.ClearDexEntryAll(species); else s.Zukan.GetEntry(species).ClearCaught();
+                break;
+            default: // Gen 1 a 3
+                sav.SetCaught(species, false);
+                if (unseen)
+                    sav.SetSeen(species, false);
+                break;
+        }
+    }
+
+    private static void Clear6(Zukan6 dex, ushort species, bool unseen)
+    {
+        dex.SetCaught(species, false);
+        dex.SetAllLanguage(species, false);
+        if (!unseen)
+            return;
+        dex.ClearSeen(species); // em X/Y tambem tira a marca de "veio de outro jogo"
+        for (int r = 0; r < 4; r++) dex.SetDisplayed(species, r, false);
+        var (index, count) = dex.GetFormIndex(species);
+        for (int i = 0; i < count; i++)
+            for (int r = 0; r < 4; r++) dex.SetFormFlag(index + i, r, false);
     }
 
     private static string? GetKind(SaveFile sav) => sav switch

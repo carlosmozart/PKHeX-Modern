@@ -2706,5 +2706,21 @@
   "☕  Pagar um café": "☕  Invitar a un café",
   "Abre o perfil do autor no Buy Me a Coffee. É opcional: o app continua gratuito e completo.": "Abre la página del autor en Buy Me a Coffee. Es opcional: la app sigue siendo gratuita y completa.",
   "Apoiar o projeto": "Apoyar el proyecto",
-  "Em Ajuda › Sobre, “☕ Pagar um café” abre o perfil do autor no Buy Me a Coffee, para quem quiser apoiar o projeto. É opcional: o app continua gratuito e completo, sem nenhuma função paga.": "En Ayuda › Acerca de, “☕ Invitar a un café” abre la página del autor en Buy Me a Coffee, para quien quiera apoyar el proyecto. Es opcional: la app sigue siendo gratuita y completa, sin ninguna función de pago."
+  "Em Ajuda › Sobre, “☕ Pagar um café” abre o perfil do autor no Buy Me a Coffee, para quem quiser apoiar o projeto. É opcional: o app continua gratuito e completo, sem nenhuma função paga.": "En Ayuda › Acerca de, “☕ Invitar a un café” abre la página del autor en Buy Me a Coffee, para quien quiera apoyar el proyecto. Es opcional: la app sigue siendo gratuita y completa, sin ninguna función de pago.",
+  "NA POKÉDEX DO SAVE ABERTO": "EN LA POKÉDEX DE LA PARTIDA ABIERTA",
+  "Capturada": "Capturada",
+  "Vista, não capturada": "Vista, no capturada",
+  "Tirar captura": "Quitar captura",
+  "Marcar como nunca vista": "Marcar como nunca vista",
+  "Desmarca esta espécie como capturada na Pokédex do save aberto; ela continua vista": "Desmarca esta especie como capturada en la Pokédex de la partida abierta; sigue vista",
+  "Desmarca esta espécie como vista e capturada na Pokédex do save aberto": "Desmarca esta especie como vista y capturada en la Pokédex de la partida abierta",
+  "Tirar {0} das capturadas?": "¿Quitar a {0} de los capturados?",
+  "{0} deixa de ser capturada na Pokédex do save aberto e continua vista": "{0} deja de figurar como capturado en la Pokédex de la partida abierta y sigue como visto",
+  "Vale para todas as formas, gêneros e idiomas da espécie": "Se aplica a todas las formas, géneros e idiomas de la especie",
+  "{0} não está mais capturada": "{0} ya no figura como capturado",
+  "Marcar {0} como nunca vista?": "¿Marcar a {0} como nunca visto?",
+  "{0} deixa de ser vista e capturada na Pokédex do save aberto": "{0} deja de figurar como visto y capturado en la Pokédex de la partida abierta",
+  "{0} não está mais na Pokédex": "{0} ya no está en la Pokédex",
+  "Desmarcar uma espécie": "Desmarcar una especie",
+  "Escolha uma espécie na Pokédex: “Na Pokédex do save aberto” mostra se ela está capturada, só vista ou nunca vista. “Tirar captura” deixa de marcá-la como capturada (ela continua vista) e “Marcar como nunca vista” tira as duas marcas; da Gen 4 em diante, as formas, os gêneros e os idiomas da espécie saem junto. Serve para um Pokémon apagado ou solto voltar a faltar na Pokédex. As caixas não mudam; cada opção pergunta antes, tem Ctrl+Z na própria página e só vai para o arquivo com Salvar. Não aparece em Legends: Arceus nem no modo Hardcore.": "Elige una especie en la Pokédex: “En la Pokédex de la partida abierta” muestra si está capturada, solo vista o nunca vista. “Quitar captura” deja de marcarla como capturada (sigue vista) y “Marcar como nunca vista” quita las dos marcas; desde la Gen 4, las formas, los géneros y los idiomas de la especie también se quitan. Sirve para que un Pokémon borrado o liberado vuelva a faltar en la Pokédex. Las cajas no cambian; cada opción pregunta antes, tiene Ctrl+Z en la propia página y solo pasa al archivo con Guardar. No aparece en Legends: Arceus ni en el modo Hardcore."
 }

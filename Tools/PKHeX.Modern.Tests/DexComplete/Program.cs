@@ -65,6 +65,45 @@ foreach (var file in new[] { "red.sav", "cr.sav", "em.sav", "hg.sav", "bw.sav", 
     var saved = Reopen(file);
     Check($"[{file}] Pokédex gravada", DexCompletion.Count(saved) == after, $"{DexCompletion.Count(saved)}");
 
+    // Uma especie so (discussion 3): tirar a captura e depois marcar como nunca vista, sem mexer nas outras
+    {
+        var cur = Active();
+        bool Caught(ushort s) => Active().GetCaught(s);
+        bool Seen(ushort s) => Active().GetSeen(s);
+        var caughtList = Enumerable.Range(1, cur.MaxSpeciesID).Select(i => (ushort)i).Where(s => cur.GetCaught(s) && cur.GetSeen(s)).ToList();
+        // Unown (formas) quando o jogo tem; senao a primeira capturada
+        ushort sp = caughtList.Contains((ushort)Species.Unown) ? (ushort)Species.Unown : caughtList.First();
+        var others = caughtList.Where(s => s != sp).ToList();
+        Wait(() => dex.Cards.Count > 0);
+        dex.Selected = dex.Cards.First(c => c.Entry.Species == sp); Pump();
+        Check($"[{file}] painel da espécie oferece desmarcar ({sp})", dex.CanEditSelectedDex && dex.SelectedCaughtInSave && dex.SelectedSeenInSave && dex.SelectedDexText == "Capturada");
+        if (file == "hg.sav") Shot("dex-species-hg");
+        var start = DexCompletion.Count(cur);
+        dex.SpeciesDexCommand.Execute("NotCaught");
+        Check($"[{file}] tirar captura de uma espécie", Wait(() => !Caught(sp)) && Seen(sp) && dex.SelectedDexText == "Vista, não capturada", dex.SelectedDexText);
+        Check($"[{file}] as outras continuam capturadas", others.All(Caught) && DexCompletion.Count(Active()) == (start.Seen, start.Caught - 1), $"{DexCompletion.Count(Active())}");
+        dex.SpeciesDexCommand.Execute("Unseen");
+        Check($"[{file}] marcar uma espécie como nunca vista", Wait(() => !Seen(sp)) && !Caught(sp) && !dex.SelectedSeenInSave && dex.SelectedDexText == "Nunca vista");
+        Check($"[{file}] as outras continuam vistas e capturadas", others.All(s => Seen(s) && Caught(s)) && DexCompletion.Count(Active()) == (start.Seen - 1, start.Caught - 1), $"{DexCompletion.Count(Active())}");
+        if (Active() is SAV5 { Zukan: var z5 })
+        {
+            var (fi, fc) = z5.GetFormIndex(sp);
+            Check($"[{file}] formas da espécie desmarcadas", Enumerable.Range(fi, fc).All(i => !Enumerable.Range(0, 4).Any(r => z5.GetFormFlag(i, r))), $"{fc} formas");
+        }
+        if (Active() is SAV6XY { Zukan: var z6 })
+        {
+            var (fi, fc) = z6.GetFormIndex(sp);
+            Check($"[{file}] formas da espécie desmarcadas", Enumerable.Range(fi, fc).All(i => !Enumerable.Range(0, 4).Any(r => z6.GetFormFlag(i, r))), $"{fc} formas");
+        }
+        if (Active() is SAV4 { Dex: var z4 })
+            Check($"[{file}] formas da espécie desmarcadas", z4.GetForms(sp).All(f => f == byte.MaxValue), string.Join(",", z4.GetForms(sp)));
+        var reopened = Reopen(file);
+        Check($"[{file}] espécie desmarcada gravada", !reopened.GetSeen(sp) && !reopened.GetCaught(sp) && others.All(reopened.GetCaught));
+        vm.UndoCommand.Execute(null); Pump();
+        vm.UndoCommand.Execute(null); Pump();
+        Check($"[{file}] Ctrl+Z volta a espécie", Caught(sp) && Seen(sp) && DexCompletion.Count(Active()) == start, $"{DexCompletion.Count(Active())}");
+    }
+
     if (file == "y.sav")
     {
         vm.UndoCommand.Execute(null); Pump();
@@ -84,6 +123,8 @@ foreach (var file in new[] { "red.sav", "cr.sav", "em.sav", "hg.sav", "bw.sav", 
 var pla = BlankSaveFile.Get(GameVersion.PLA);
 var plaDex = new PokedexPageViewModel(new AppSettings(), (_, _) => { }); plaDex.Load(pla);
 Check("[Legends: Arceus] não oferece completar (pesquisa por tarefas)", !plaDex.CanEditDex && !DexCompletion.IsSupported(pla));
+plaDex.Selected = new DexCardViewModel(PokedexService.Build([], includeBank: false).Species[24]);
+Check("[Legends: Arceus] nem desmarcar uma espécie", !plaDex.CanEditSelectedDex);
 
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

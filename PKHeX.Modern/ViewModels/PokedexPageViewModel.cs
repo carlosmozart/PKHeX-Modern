@@ -76,6 +76,7 @@ public sealed class PokedexPageViewModel : PageViewModel
         Nuzlocke.Load(sav);
         SyncCommand.NotifyCanExecuteChanged();
         foreach (var p in (string[])[nameof(CanEditDex), nameof(CanMakeEggs), nameof(HasShinyOption), nameof(DexCounts)]) Raise(p);
+        RaiseSelectedDex();
     }
 
     /// <summary>Grava no save aberto com desfazer (o historico da pagina Jogo). Definido pelo MainViewModel.</summary>
@@ -93,6 +94,7 @@ public sealed class PokedexPageViewModel : PageViewModel
     {
         Raise(nameof(CanMakeEggs));
         Raise(nameof(CanEditDex));
+        RaiseSelectedDex();
         SyncCommand.NotifyCanExecuteChanged();
         SyncAllCommand.NotifyCanExecuteChanged();
     }
@@ -127,7 +129,48 @@ public sealed class PokedexPageViewModel : PageViewModel
     }
 
     /// <summary>Depois de desfazer/refazer na pagina: rele os numeros.</summary>
-    public void AfterUndo() { Raise(nameof(DexCounts)); _ = RefreshAsync(); }
+    public void AfterUndo() { Raise(nameof(DexCounts)); RaiseSelectedDex(); _ = RefreshAsync(); }
+
+    // Especie escolhida na Pokedex do save aberto: desmarcar so ela (capturada ou vista)
+    private ushort SelectedSpecies => Selected is { } c && _sav is { } s && c.Entry.Species <= s.MaxSpeciesID ? c.Entry.Species : (ushort)0;
+    /// <summary>Mostra a secao "Na Pokedex do save aberto" no painel da especie.</summary>
+    public bool CanEditSelectedDex => CanEditDex && SelectedSpecies != 0;
+    public bool SelectedCaughtInSave => SelectedSpecies is var sp and > 0 && _sav!.GetCaught(sp);
+    public bool SelectedSeenInSave => SelectedSpecies is var sp and > 0 && (_sav!.GetSeen(sp) || _sav.GetCaught(sp));
+    public string SelectedDexText => SelectedCaughtInSave ? "Capturada" : SelectedSeenInSave ? "Vista, não capturada" : "Nunca vista";
+    private void RaiseSelectedDex()
+    {
+        foreach (var p in (string[])[nameof(CanEditSelectedDex), nameof(SelectedCaughtInSave), nameof(SelectedSeenInSave), nameof(SelectedDexText)])
+            Raise(p);
+    }
+
+    public RelayCommand SpeciesDexCommand => _speciesDex ??= new(p => { if (p is string s && Enum.TryParse<DexSpeciesAction>(s, out var a)) _ = ApplySpeciesDexAsync(a); });
+    private RelayCommand? _speciesDex;
+
+    private async Task ApplySpeciesDexAsync(DexSpeciesAction action)
+    {
+        if (_sav is not { } sav || !CanEditSelectedDex || EditSave is null || Selected is not { } card)
+            return;
+        var species = card.Entry.Species;
+        var name = GameInfo.Strings.Species[species];
+        var details = sav.Generation >= 4 ? " Vale para todas as formas, gêneros e idiomas da espécie." : "";
+        var (title, message, ok, done) = action switch
+        {
+            DexSpeciesAction.NotCaught => ($"Tirar {name} das capturadas?",
+                $"{name} deixa de ser capturada na Pokédex do save aberto e continua vista.{details} As caixas não mudam. Ctrl+Z desfaz; Salvar grava o arquivo.",
+                "Tirar captura", $"{name} não está mais capturada"),
+            _ => ($"Marcar {name} como nunca vista?",
+                $"{name} deixa de ser vista e capturada na Pokédex do save aberto.{details} As caixas não mudam. Ctrl+Z desfaz; Salvar grava o arquivo.",
+                "Marcar como nunca vista", $"{name} não está mais na Pokédex"),
+        };
+        if (!await _confirm(title, message, ok, null))
+            return;
+        EditSave(done, () => DexCompletion.ApplySpecies(sav, species, action));
+        Raise(nameof(DexCounts));
+        RaiseSelectedDex();
+        _report($"{done}. {DexCountText(sav)}. Salve para gravar.");
+        await RefreshAsync();
+    }
 
     /// <summary>Sincronizar: registra na Pokedex do save aberto o que foi capturado/visto nos outros saves e o que voce tem guardado.</summary>
     public RelayCommand SyncCommand { get; }
@@ -240,6 +283,7 @@ public sealed class PokedexPageViewModel : PageViewModel
             Raise(nameof(HasSelection));
             Raise(nameof(Locations));
             Raise(nameof(HasNoLocations));
+            RaiseSelectedDex();
         }
     }
     public bool HasSelection => Selected is not null;
