@@ -1120,11 +1120,22 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <CheckBox Content="Origin Dex" IsChecked="{Binding OriginOnly}"
+                      ToolTip.Tip="Só conta como possuída a espécie obtida na geração em que estreou: Bulbasaur da Gen 1, Vulpix de Alola da Gen 7. Os outros aparecem em “Onde estão” com a geração em que foram obtidos" />
             <CheckBox Content="Formas e gêneros" IsChecked="{Binding ShowForms}"
                       ToolTip.Tip="Cada forma (Alola, Galar, Unown A–?...) e cada gênero com sprite próprio vira uma entrada; formas só de batalha (Mega, Gigantamax) ficam de fora" />
             <TextBlock Text="{Binding VisibleCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
           </StackPanel>
         </Grid>
+        <!-- Categorias da lista de formas: o que entra na Living Dex (a forma normal sempre conta) -->
+        <WrapPanel DockPanel.Dock="Top" IsVisible="{Binding ShowForms}" ItemSpacing="12" LineSpacing="4" Margin="0,0,0,8">
+          <TextBlock Text="Contam na Living Dex:" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+          <CheckBox Content="Formas regionais" IsChecked="{Binding IncludeRegional}" ToolTip.Tip="Formas de Alola, Galar, Hisui e Paldea" />
+          <CheckBox Content="Diferenças de gênero" IsChecked="{Binding IncludeGender}"
+                    ToolTip.Tip="A fêmea das espécies com sprite próprio por gênero (Pyroar, Frillish...) e das formas de gênero (Meowstic, Indeedee...)" />
+          <CheckBox Content="Outras formas" IsChecked="{Binding IncludeOtherForms}" ToolTip.Tip="Unown, Vivillon, Pikachu de boné, Burmy, Rotom e as demais formas colecionáveis" />
+          <CheckBox Content="Cremes da Alcremie" IsChecked="{Binding IncludeAlcremie}" ToolTip.Tip="Os 9 cremes da Alcremie (os doces não são contados)" />
+        </WrapPanel>
         <Border DockPanel.Dock="Top" Classes="card dexStats" Margin="0,0,0,10">
           <TextBlock Text="{Binding Stats}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
         </Border>

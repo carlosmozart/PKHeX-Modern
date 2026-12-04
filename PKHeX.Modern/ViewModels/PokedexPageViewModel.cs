@@ -202,6 +202,28 @@ public sealed class PokedexPageViewModel : PageViewModel
             ApplyFilter();
         }
     }
+    private bool _originOnly;
+    /// <summary>
+    /// Origin Dex (ideia do PKForge): a especie so conta como possuida por um Pokemon obtido na geracao em que ela
+    /// (ou a forma regional) estreou: Bulbasaur da Gen 1, Vulpix de Alola da Gen 7. Visto/capturado nao muda.
+    /// </summary>
+    public bool OriginOnly { get => _originOnly; set { if (Set(ref _originOnly, value)) ApplyFilter(); } }
+
+    // Categorias da lista "Formas e generos": cada uma pode ficar de fora da Living Dex (a forma normal sempre conta)
+    private bool _regional = true, _gender = true, _alcremie = true, _otherForms = true;
+    public bool IncludeRegional { get => _regional; set { if (Set(ref _regional, value)) ApplyFilter(); } }
+    public bool IncludeGender { get => _gender; set { if (Set(ref _gender, value)) ApplyFilter(); } }
+    public bool IncludeAlcremie { get => _alcremie; set { if (Set(ref _alcremie, value)) ApplyFilter(); } }
+    public bool IncludeOtherForms { get => _otherForms; set { if (Set(ref _otherForms, value)) ApplyFilter(); } }
+    private bool CategoryOn(DexFormCategory category) => category switch
+    {
+        DexFormCategory.Regional => _regional,
+        DexFormCategory.Gender => _gender,
+        DexFormCategory.Alcremie => _alcremie,
+        DexFormCategory.Other => _otherForms,
+        _ => true,
+    };
+
     /// <summary>Cartoes que passam nos filtros (a grade e virtualizada: so os da tela sao montados).</summary>
     public IReadOnlyList<DexCardViewModel> VisibleCards { get; private set; } = [];
 
@@ -316,10 +338,12 @@ public sealed class PokedexPageViewModel : PageViewModel
     private RelayCommand? _clearSelection;
 
     /// <summary>Onde esta cada Pokemon da especie selecionada (na fonte escolhida).</summary>
-    public IReadOnlyList<DexLocationViewModel> Locations => Selected is null ? []
-        : [.. Selected.Entry.Owned.Where(l => Source is null || l.Source == Source)
-            .OrderBy(l => !l.Source.IsOpenSave).ThenBy(l => l.Source.IsBank)
-            .Select(l => new DexLocationViewModel(l, l.Source.IsOpenSave ? new RelayCommand(() => _goTo(l.Box, l.Slot)) : null))];
+    public IReadOnlyList<DexLocationViewModel> Locations => Selected is not { } sel ? []
+        : [.. sel.Entry.Owned.Where(l => Source is null || l.Source == Source)
+            .OrderBy(l => _originOnly && l.OriginGeneration != sel.Entry.OriginGeneration)
+            .ThenBy(l => !l.Source.IsOpenSave).ThenBy(l => l.Source.IsBank)
+            .Select(l => new DexLocationViewModel(l, l.Source.IsOpenSave ? new RelayCommand(() => _goTo(l.Box, l.Slot)) : null,
+                _originOnly && l.OriginGeneration != sel.Entry.OriginGeneration))];
 
     /// <summary>Le tudo de novo (em segundo plano). Chamado ao abrir a pagina.</summary>
     public async Task RefreshAsync()
@@ -565,9 +589,10 @@ public sealed class PokedexPageViewModel : PageViewModel
         int scope = 0, owned = 0, shiny = 0, caught = 0, seen = 0, alpha = 0;
         foreach (var c in Cards)
         {
-            c.Update(source);
+            c.Update(source, _originOnly);
             var e = c.Entry;
             bool inScope = (source is null || e.Species <= source.MaxSpecies)
+                           && (!ShowForms || CategoryOn(e.Category))
                            && (_generation is null || e.Generation == _generation)
                            && (_type == 0 || e.Type1 == _type - 1 || e.Type2 == _type - 1);
             if (inScope)
@@ -601,7 +626,7 @@ public sealed class PokedexPageViewModel : PageViewModel
         foreach (var c in Cards)
         {
             var e = c.Entry;
-            if (!c.IsOwned && e.Generation is >= 1 and <= 9 && (source is null || e.Species <= source.MaxSpecies)
+            if (!c.IsOwned && e.Generation is >= 1 and <= 9 && (source is null || e.Species <= source.MaxSpecies) && (!ShowForms || CategoryOn(e.Category))
                 && (_type == 0 || e.Type1 == _type - 1 || e.Type2 == _type - 1))
                 missing[e.Generation]++;
         }
@@ -702,7 +727,11 @@ public sealed class DexCardViewModel(DexEntry entry) : ViewModelBase
     public string OwnedText => OwnedCount > 1 ? $"×{OwnedCount}" : "";
     public string CaughtText { get; private set; } = "";
     public string SeenText { get; private set; } = "";
-    public string StatusText => IsOwned ? $"Possuída ({OwnedCount})" : IsCaught ? "Capturada na Pokédex, mas nenhuma guardada" : IsSeen ? "Vista" : "Nunca vista";
+    /// <summary>No Origin Dex: guardadas, mas obtidas em outra geracao (nao contam).</summary>
+    public int OtherOriginCount { get; private set; }
+    public string StatusText => IsOwned ? $"Possuída ({OwnedCount})"
+        : OtherOriginCount > 0 ? $"Só de outra geração ({OtherOriginCount}): falta uma da Gen {Entry.OriginGeneration}"
+        : IsCaught ? "Capturada na Pokédex, mas nenhuma guardada" : IsSeen ? "Vista" : "Nunca vista";
     public string Tooltip => $"{Number} {Name}{(HasFormName ? $" ({FormName})" : "")} · {StatusText}{(IsShinyOwned ? " · ✨ shiny" : "")}{(IsAlphaOwned ? " · alpha" : "")}";
 
     private bool _isVisible = true;
@@ -710,31 +739,34 @@ public sealed class DexCardViewModel(DexEntry entry) : ViewModelBase
     private bool _isSelected;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
-    /// <summary>Recalcula o estado para a fonte escolhida (null = tudo).</summary>
-    public void Update(DexSource? source)
+    /// <summary>Recalcula o estado para a fonte escolhida (null = tudo); no Origin Dex, so contam os da geracao de estreia.</summary>
+    public void Update(DexSource? source, bool originOnly = false)
     {
         bool In(DexSource s) => source is null || s == source;
-        var owned = Entry.Owned.Where(l => In(l.Source)).ToList();
+        var all = Entry.Owned.Where(l => In(l.Source)).ToList();
+        var owned = originOnly ? all.Where(l => l.OriginGeneration == Entry.OriginGeneration).ToList() : all;
+        OtherOriginCount = all.Count - owned.Count;
         var caughtIn = Entry.CaughtIn.Where(In).ToList();
         var seenIn = Entry.SeenIn.Where(In).ToList();
         OwnedCount = owned.Count;
         IsShinyOwned = owned.Any(l => l.IsShiny);
         IsAlphaOwned = owned.Any(l => l.IsAlpha);
-        IsCaught = caughtIn.Count > 0 || owned.Count > 0;
+        IsCaught = caughtIn.Count > 0 || all.Count > 0;
         IsSeen = IsCaught || seenIn.Count > 0;
         CaughtText = caughtIn.Count == 0 ? "nenhum save" : string.Join(", ", caughtIn.Select(s => s.Name));
         SeenText = seenIn.Count == 0 ? "nenhum save" : string.Join(", ", seenIn.Select(s => s.Name));
-        foreach (var p in (string[])[nameof(OwnedCount), nameof(IsOwned), nameof(IsShinyOwned), nameof(IsAlphaOwned), nameof(FormName), nameof(HasFormName), nameof(Number), nameof(Name), nameof(IsCaught), nameof(IsSeen), nameof(IsMissing),
+        foreach (var p in (string[])[nameof(OwnedCount), nameof(OtherOriginCount), nameof(IsOwned), nameof(IsShinyOwned), nameof(IsAlphaOwned), nameof(FormName), nameof(HasFormName), nameof(Number), nameof(Name), nameof(IsCaught), nameof(IsSeen), nameof(IsMissing),
                      nameof(OwnedText), nameof(CaughtText), nameof(SeenText), nameof(StatusText), nameof(Tooltip)])
             Raise(p);
     }
 }
 
 /// <summary>Um Pokemon possuido, na lista de detalhes.</summary>
-public sealed class DexLocationViewModel(DexLocation location, RelayCommand? goCommand)
+public sealed class DexLocationViewModel(DexLocation location, RelayCommand? goCommand, bool otherOrigin = false)
 {
     public string Source => location.Source.Name;
-    public string Where => location.Where + (location.FormName.Length > 0 ? $" · {location.FormName}" : "") + (location.IsAlpha ? " · alpha" : "");
+    public string Where => location.Where + (location.FormName.Length > 0 ? $" · {location.FormName}" : "") + (location.IsAlpha ? " · alpha" : "")
+        + (otherOrigin ? (location.OriginGeneration > 0 ? $" · obtido na Gen {location.OriginGeneration}" : " · origem desconhecida") : "");
     public bool IsShiny => location.IsShiny;
     public RelayCommand? GoCommand { get; } = goCommand;
     public bool CanGo => GoCommand is not null;

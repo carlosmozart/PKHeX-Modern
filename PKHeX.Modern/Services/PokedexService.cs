@@ -10,7 +10,23 @@ namespace PKHeX.Modern.Services;
 public sealed record DexSource(string Id, string Name, bool IsOpenSave, bool IsBank, ushort MaxSpecies);
 
 /// <summary>Um Pokemon possuido: fonte, local legivel e dados para "ir ate ele" (so no save aberto).</summary>
-public sealed record DexLocation(DexSource Source, string Where, string FormName, bool IsShiny, bool IsAlpha, int Box, int Slot);
+/// <param name="OriginGeneration">Geracao do jogo em que foi obtido (0 = desconhecida), para o Origin Dex.</param>
+public sealed record DexLocation(DexSource Source, string Where, string FormName, bool IsShiny, bool IsAlpha, int Box, int Slot, int OriginGeneration = 0);
+
+/// <summary>Categoria de uma entrada da lista "Formas e generos" (cada uma pode ficar de fora da Living Dex).</summary>
+public enum DexFormCategory
+{
+    /// <summary>A forma normal da especie (sempre conta).</summary>
+    Base,
+    /// <summary>Formas de Alola, Galar, Hisui e Paldea.</summary>
+    Regional,
+    /// <summary>A femea das especies com sprite diferente por genero e das formas de genero (Meowstic, Indeedee...).</summary>
+    Gender,
+    /// <summary>Os cremes da Alcremie.</summary>
+    Alcremie,
+    /// <summary>As outras formas colecionaveis (Unown, Vivillon, Pikachu de bone, Burmy...).</summary>
+    Other,
+}
 
 /// <summary>
 /// Uma entrada da Pokedex: a especie inteira (<see cref="IsFormEntry"/> falso: qualquer forma conta)
@@ -30,6 +46,9 @@ public sealed class DexEntry(ushort species, byte form, sbyte gender, string nam
     /// <summary>Jogo de referencia da forma (para o sprite e o nome da forma).</summary>
     public EntityContext Context { get; } = context;
     public bool IsFormEntry { get; } = isFormEntry;
+    /// <summary>Geracao em que a especie (ou a forma, se for regional ou de outra geracao) estreou: a do Origin Dex.</summary>
+    public int OriginGeneration { get; init; } = generation;
+    public DexFormCategory Category { get; init; } = DexFormCategory.Base;
     /// <summary>Fontes cuja Pokedex marca a especie como vista / capturada (a Pokedex dos jogos e por especie).</summary>
     public List<DexSource> SeenIn { get; private set; } = [];
     public List<DexSource> CaughtIn { get; private set; } = [];
@@ -132,6 +151,44 @@ public static class PokedexService
         return [.. forms.Select(kv => (kv.Key, kv.Value))];
     }
 
+    private static readonly GameStrings English = GameInfo.GetStrings("en");
+
+    /// <summary>Categoria da forma (pelo nome em ingles do Core, que nao muda com o idioma da interface).</summary>
+    public static DexFormCategory GetCategory(ushort species, byte form, EntityContext context)
+    {
+        if (form == 0)
+            return DexFormCategory.Base;
+        if (species == (ushort)Species.Alcremie)
+            return DexFormCategory.Alcremie;
+        if (CoreAdapter.IsGenderForm(species))
+            return DexFormCategory.Gender;
+        string name;
+        try { name = FormConverter.GetStringFromForm(species, form, English, context); }
+        catch { return DexFormCategory.Other; }
+        // O bone "Alola" do Pikachu nao e forma regional
+        return species != (ushort)Species.Pikachu && RegionalPrefixes.Any(r => name.StartsWith(r, StringComparison.Ordinal))
+            ? DexFormCategory.Regional : DexFormCategory.Other;
+    }
+    private static readonly string[] RegionalPrefixes = ["Alola", "Galar", "Hisui", "Paldea"];
+
+    /// <summary>
+    /// Geracao em que a forma estreou: a do primeiro jogo (das tabelas da Gen 3 em diante) que a tem. Formas que ja
+    /// estao na tabela mais antiga (Unown, Deoxys, Castform) ficam com a geracao da especie.
+    /// </summary>
+    public static int GetFormOriginGeneration(ushort species, byte form, int speciesGeneration)
+    {
+        if (form == 0)
+            return speciesGeneration;
+        for (int i = Tables.Length - 1; i >= 0; i--)
+        {
+            var (t, context) = Tables[i];
+            if (species > t.MaxSpeciesID || !t.IsPresentInGame(species, form))
+                continue;
+            return i == Tables.Length - 1 ? speciesGeneration : Math.Max(speciesGeneration, context.Generation);
+        }
+        return speciesGeneration;
+    }
+
     private static string FormName(ushort species, byte form, EntityContext context)
     {
         try { return FormConverter.GetStringFromForm(species, form, GameInfo.Strings, context); }
@@ -207,10 +264,16 @@ public static class PokedexService
                 var (f1, f2) = GetTypes(s, form);
                 var formName = list.Count > 1 ? FormName(s, form, context) : "";
                 sbyte[] genders = form == 0 && GenderedSprite.Contains(s) ? [0, 1] : [-1];
+                var category = GetCategory(s, form, context);
+                var origin = GetFormOriginGeneration(s, form, gen);
                 foreach (var g in genders)
                 {
                     var label = g < 0 ? formName : $"{formName} {(g == 0 ? "♂" : "♀")}".Trim();
-                    var entry = new DexEntry(s, form, g, name, label, gen, f1, f2, context, true);
+                    var entry = new DexEntry(s, form, g, name, label, gen, f1, f2, context, true)
+                    {
+                        Category = g == 1 ? DexFormCategory.Gender : category,
+                        OriginGeneration = origin,
+                    };
                     entry.ShareFlags(species);
                     forms.Add(entry);
                     formIndex[(s, form, g)] = entry;
@@ -224,7 +287,7 @@ public static class PokedexService
             if (pk.Species == 0 || pk.Species > MaxSpecies || pk.IsEgg)
                 return;
             var formName = pk.Form == 0 ? "" : EncounterDatabase.GetSpeciesFormName(pk.Species, pk.Form, pk.Context);
-            var location = new DexLocation(source, where, formName, pk.IsShiny, pk is IAlpha { IsAlpha: true }, box, slot);
+            var location = new DexLocation(source, where, formName, pk.IsShiny, pk is IAlpha { IsAlpha: true }, box, slot, pk.Generation);
             entries[pk.Species].Owned.Add(location);
             sbyte gender = pk.Form == 0 && GenderedSprite.Contains(pk.Species) ? (sbyte)(pk.Gender == 1 ? 1 : 0) : (sbyte)-1;
             if (formIndex.TryGetValue((pk.Species, pk.Form, gender), out var formEntry))

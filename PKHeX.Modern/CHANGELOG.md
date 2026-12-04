@@ -11,6 +11,8 @@ Formato: "## versão — data", "### seção", "- item".
 
 ### 📖 Pokédex
 - **Desmarcar uma espécie:** ao escolher uma espécie na Pokédex, “Na Pokédex do save aberto” mostra se ela está capturada, só vista ou nunca vista, com “Tirar captura” e “Marcar como nunca vista” só para ela (antes, só a Pokédex inteira). Serve para um Pokémon apagado voltar a faltar; da Gen 4 em diante, as formas, os gêneros e os idiomas da espécie saem junto. Pergunta antes, tem Ctrl+Z e só vai para o arquivo com Salvar.
+- **Origin Dex:** na Pokédex, a opção “Origin Dex” só conta como possuída a espécie obtida na geração em que estreou (um Bulbasaur da Gen 1, um Snivy da Gen 5; com “Formas e gêneros”, o Vulpix de Alola da Gen 7). Os de outra geração continuam em “Onde estão”, no fim, com a geração em que foram obtidos, e o cartão diz qual geração falta.
+- **Categorias na Living Dex:** com “Formas e gêneros” ligado, “Contam na Living Dex” escolhe o que entra na coleção: formas regionais, diferenças de gênero, outras formas (Unown, Vivillon, Pikachu de boné...) e os cremes da Alcremie. O que fica desmarcado sai da lista e da contagem.
 
 ### 💬 Comunidade
 - **Apoiar o projeto:** em Ajuda › Sobre, “☕ Pagar um café” abre o perfil do autor no Buy Me a Coffee. É opcional: o app continua gratuito e completo, sem nenhuma função paga.
