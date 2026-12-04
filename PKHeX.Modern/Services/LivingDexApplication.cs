@@ -107,17 +107,17 @@ public static class LivingDexApplication
             .SelectMany(b => Enumerable.Range(0, target.BoxSlotCount).Select(s => new SlotHistory.Key(b, s)))
             .Where(k => !Protected(k.Box, k.Slot) && (target.GetBoxSlotAtIndex(k.Box, k.Slot).Species == 0 || used.Contains(k))).ToArray();
         if (occupants.Length > freeOutside.Length) return Finish(Loc.T("Não há espaço fora da área para preservar todos os ocupantes."), boxesNeeded);
-        foreach (var k in used.Concat(area)) arrangement.SetBoxSlotAtIndex(target.BlankPKM, k.Box, k.Slot, EntityImportSettings.None);
+        foreach (var k in used.Concat(area)) arrangement.SetBoxSlotAtIndex(target.BlankPKM, k.Box, k.Slot, SlotWrite.Exact);
         for (int i = 0; i < occupants.Length; i++)
         {
             var src = occupants[i]; var dst = freeOutside[i]; var pk = target.GetBoxSlotAtIndex(src.Box, src.Slot).Clone();
-            arrangement.SetBoxSlotAtIndex(pk, dst.Box, dst.Slot, EntityImportSettings.None);
+            arrangement.SetBoxSlotAtIndex(pk, dst.Box, dst.Slot, SlotWrite.Exact);
             relocations.Add(new(src.Box, src.Slot, dst.Box, dst.Slot, pk));
         }
         for (int i = 0; i < choices.Count; i++)
         {
             var choice = choices[i]; var dst = available[i]; bool copy = choice.Entry is not null && !Local(choice.Entry);
-            if (choice.Pk is not null) arrangement.SetBoxSlotAtIndex(choice.Pk.Clone(), dst.Box, dst.Slot, EntityImportSettings.None);
+            if (choice.Pk is not null) arrangement.SetBoxSlotAtIndex(choice.Pk.Clone(), dst.Box, dst.Slot, SlotWrite.Exact);
             var actual = choice.Pk is null ? null : arrangement.GetBoxSlotAtIndex(dst.Box, dst.Slot);
             placements.Add(new(choice.Row.Species, choice.Row.Form, choice.Entry, actual, dst.Box, dst.Slot, choice.Note, copy));
             if (choice.Entry is not null) origins.Add(new(choice.Entry, StoredPokemon.Bytes(choice.Entry.Pkm)));
@@ -156,7 +156,7 @@ public static class LivingDexApplication
             int n = 0;
             foreach (var key in plan.Changes)
             {
-                current.SetBoxSlotAtIndex(plan.Arrangement.GetBoxSlotAtIndex(key.Box, key.Slot).Clone(), key.Box, key.Slot, EntityImportSettings.None);
+                current.SetBoxSlotAtIndex(plan.Arrangement.GetBoxSlotAtIndex(key.Box, key.Slot).Clone(), key.Box, key.Slot, SlotWrite.Exact);
                 afterWrite?.Invoke(++n);
             }
         }

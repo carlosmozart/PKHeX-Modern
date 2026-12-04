@@ -235,3 +235,6 @@ pingme.txt
 
 # Wrangler (Tools/Site)
 .wrangler/
+
+# PKHeX.Modern: as suites de teste BackupMetadata/BackupCompare nao sao pastas de backup do Visual Studio
+!Tools/PKHeX.Modern.Tests/Backup*/

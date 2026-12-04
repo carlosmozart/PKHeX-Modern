@@ -10,6 +10,9 @@ Formato: "## versao — data", "### secao", "- item".
 ### 💬 社区
 - **支持项目：** 在“帮助 › 关于”中，“☕ 请我喝杯咖啡”会打开作者的 Buy Me a Coffee 页面。完全自愿：应用依然免费且功能完整，没有任何付费功能。
 
+### 🔄 PKHeX 已更新
+- **2026/12/02 的 PKHeX：** 新增对 Legends: Z-A 的 Spewpa 和 Vivillon 的合法性检查（Poké Ball 图案的 Vivillon 永远不会是发光宝可梦），以及 Pokéwalker PP 漏洞和 Pokémon GO 的 GO Pass、特别调查、Wild Area 2026 遭遇所用精灵球的检查；修正了第 3 世代发光蛋、从 HOME 来的 GO 宝可梦的语言、第 9 世代身高体重为零的情况，以及 AV/GV 提示中的能力名称。另外加入了 Pokémon Champions 1.3.0 的新特性，以及 Virtual Console 版 FireRed/LeafGreen 道具电脑中的 Meteorite；把第 2 世代的宝可梦转换到第 3 至 6 世代不会再卡住，奖章编辑器只显示可以修改的奖章。
+
 ## 0.5.7 — 2026-11-28
 
 ### 📦 盒子与同行

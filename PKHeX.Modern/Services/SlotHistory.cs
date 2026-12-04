@@ -123,14 +123,14 @@ public sealed class SlotHistory(SaveFile sav, int limit = 50)
             if (key.Box < -1) continue;
             if (key.Box >= 0)
             {
-                sav.SetBoxSlotAtIndex(data[0].Clone(), key.Box, key.Slot, EntityImportSettings.None);
+                sav.SetBoxSlotAtIndex(data[0].Clone(), key.Box, key.Slot, SlotWrite.Exact);
                 continue;
             }
             // Equipe: limpa de tras para frente e regrava na ordem (o Core ajusta o PartyCount).
             for (int s = 5; s >= data.Length; s--)
-                sav.SetPartySlotAtIndex(sav.BlankPKM, s, EntityImportSettings.None);
+                sav.SetPartySlotAtIndex(sav.BlankPKM, s, SlotWrite.Exact);
             for (int s = 0; s < data.Length; s++)
-                sav.SetPartySlotAtIndex(data[s].Clone(), s, EntityImportSettings.None);
+                sav.SetPartySlotAtIndex(data[s].Clone(), s, SlotWrite.Exact);
         }
     }
 }

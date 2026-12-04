@@ -12,7 +12,7 @@ BankStorage.Root=Path.Combine(work,"bank"); SaveBackup.Folder=Path.Combine(work,
 void Check(string name,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {name}");if(!ok)fails++;}
 var sav=BlankSaveFile.Get(GameVersion.B); sav.OT="DEMO";
 var pk=new PK5 {Species=25,CurrentLevel=10,OriginalTrainerName="DEMO",Version=GameVersion.B}; pk.RefreshChecksum();
-sav.SetBoxSlotAtIndex(pk,0,0,EntityImportSettings.None);
+sav.SetBoxSlotAtIndex(pk,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var path=Path.Combine(work,"Black.sav");File.WriteAllBytes(path,sav.Write().ToArray());
 var original=SHA256.HashData(File.ReadAllBytes(path));
 var bankParty=(PK5)pk.Clone(); bankParty.Stat_HPCurrent=1;
@@ -21,7 +21,7 @@ var exported=Path.Combine(work,"Pikachu.pk5");CoreAdapter.ExportEntity(bankParty
 Check("exported party file equals box entry",CoreAdapter.LoadEntityFile(sav,exported) is {} filePokemon&&StoredPokemon.Equal(filePokemon,sav.GetBoxSlotAtIndex(0,0)));
 var different=pk.Clone();different.IV_ATK=10;Check("same species and IDs are not equality",!StoredPokemon.Equal(pk,different));
 var before=pk.Data.ToArray();_ = StoredPokemon.Index(pk);Check("no normalization",before.SequenceEqual(pk.Data));
-var edited=sav.Clone();var changed=pk.Clone();changed.CurrentLevel=20;edited.SetBoxSlotAtIndex(changed,0,0,EntityImportSettings.None);
+var edited=sav.Clone();var changed=pk.Clone();changed.CurrentLevel=20;edited.SetBoxSlotAtIndex(changed,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var reader=new CollectionSources();
 var entries=await reader.ReadAsync([(path,edited)],work,false,CancellationToken.None);
 Check("open memory snapshot counted once",entries.Count==1&&entries[0].Pkm.CurrentLevel==20);

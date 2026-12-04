@@ -125,7 +125,7 @@ public sealed partial class MainViewModel
             try { sav.LoadBoxes(prepared, out _, start, clear, overwrite); }
             catch
             {
-                for (int i = 0; i < keys.Length; i++) sav.SetBoxSlotAtIndex(before[i], keys[i].Box, keys[i].Slot, EntityImportSettings.None);
+                for (int i = 0; i < keys.Length; i++) sav.SetBoxSlotAtIndex(before[i], keys[i].Box, keys[i].Slot, SlotWrite.Exact);
                 _history.Discard(); throw;
             }
             OnHistoryChanged(); IsDirty = true; RefreshSlots();

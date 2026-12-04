@@ -18,7 +18,7 @@ void Check(string n,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {n}");if(!ok
 var folder=Path.Combine(work,"saves");Directory.CreateDirectory(folder);
 var save=BlankSaveFile.Get(GameVersion.B);save.OT="DEMO";
 var pk=new PK5 {Species=25,CurrentLevel=12,OriginalTrainerName="DEMO",Version=GameVersion.B,PID=42,EncryptionConstant=42,TID16=7};pk.RefreshChecksum();
-save.SetBoxSlotAtIndex(pk,0,0,EntityImportSettings.None);save.SetBoxSlotAtIndex(pk.Clone(),0,1,EntityImportSettings.None);
+save.SetBoxSlotAtIndex(pk,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));save.SetBoxSlotAtIndex(pk.Clone(),0,1,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var path=Path.Combine(folder,"Black.sav");File.WriteAllBytes(path,save.Write().ToArray());
 var src1=new DbSource(path,"Black",GameVersion.B,true){Save=save};var src2=new DbSource(Path.Combine(work,"Other.sav"),"Other",GameVersion.B,false){Save=save.Clone()};
 var a=new DbEntry(src1,pk,"Box 1 · 1",0,0);var b=new DbEntry(src2,pk.Clone(),"Box 1 · 1",0,0);
@@ -36,13 +36,13 @@ var data=PokemonDatabase.Build([(path,save.Clone())],folder,new(),includeBank:fa
 result=DuplicateAudit.Build(data);Check("backup collapsed by pair",result.Groups.Count(g=>g.IsBackupPair)==1&&result.Groups.Single(g=>g.IsBackupPair).Children!.Count==1&&result.Groups.Single(g=>g.IsBackupPair).MatchedCount==2);
 BankStorage.CreateBank("Principal");var box=BankStorage.GetBoxes("Principal")[0];BankStorage.WriteSlot(box,0,pk);
 BankLinks.Attach(pk,path,"Black");
-var modified=save.GetBoxSlotAtIndex(0,0);modified.CurrentLevel=20;save.SetBoxSlotAtIndex(modified,0,0,EntityImportSettings.None);
+var modified=save.GetBoxSlotAtIndex(0,0);modified.CurrentLevel=20;save.SetBoxSlotAtIndex(modified,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 BankLinks.Sync(path,save); // generate a real persisted attachment; restore the bank original to make it stale.
 BankStorage.WriteSlot(box,0,pk);
 var bankSource=new DbSource("bank:Principal","Bank",GameVersion.Any,false,"Principal");
 var originalBankBytes=pk.Data.ToArray();
 var variantPk=new PK4{Species=25,CurrentLevel=12,Version=GameVersion.Pt,PID=42,TID16=7,OriginalTrainerName="DEMO"};
-var foreignSave=BlankSaveFile.Get(GameVersion.Pt);foreignSave.SetBoxSlotAtIndex(variantPk,0,0,EntityImportSettings.None);
+var foreignSave=BlankSaveFile.Get(GameVersion.Pt);foreignSave.SetBoxSlotAtIndex(variantPk,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 BankLinks.Sync(path,foreignSave);
 result=DuplicateAudit.Build([new(src1,modified,"Box 1",0,0),new(bankSource,pk,"Box 1",0,0)]);
 Check("registered attachment group",result.Groups.Any(g=>g.Kind=="Anexado"&&g.CanCompare));

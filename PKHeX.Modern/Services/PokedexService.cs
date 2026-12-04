@@ -423,7 +423,7 @@ public static class PokedexService
             pk.CurrentLevel = 5;
             pk.ClearNickname();
             pk.RefreshChecksum();
-            var dexOnly = new EntityImportSettings(EntityImportOption.Disable, EntityImportOption.Enable, EntityImportOption.Disable);
+            var dexOnly = SlotWrite.DexOnly;
             sav.SetBoxSlotAtIndex(pk, box, slot, dexOnly);
         }
         catch
@@ -432,7 +432,7 @@ public static class PokedexService
         }
         finally
         {
-            sav.SetBoxSlotAtIndex(original, box, slot, EntityImportSettings.None);
+            sav.SetBoxSlotAtIndex(original, box, slot, SlotWrite.Exact);
         }
         try { return sav.GetCaught(species); } catch { return false; }
     }

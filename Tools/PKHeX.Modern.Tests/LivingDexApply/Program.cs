@@ -18,8 +18,8 @@ void Check(string n,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {n}");if(!ok
 var save=BlankSaveFile.Get(GameVersion.B);save.OT="DEMO";CoreAdapter.Activate(save);
 var path=Path.Combine(work,"Black.sav");
 PKM Make(ushort species)=>new PK5{Species=species,CurrentLevel=30,OriginalTrainerName="DEMO",Version=GameVersion.B,PID=species,EncryptionConstant=species};
-for(int i=0;i<3;i++)save.SetBoxSlotAtIndex(Make((ushort)(i==0?2:i==1?3:1)),0,i,EntityImportSettings.None);
-save.SetBoxSlotAtIndex(Make(25),0,5,EntityImportSettings.None);save.SetPartySlotAtIndex(Make(4),0,EntityImportSettings.None);
+for(int i=0;i<3;i++)save.SetBoxSlotAtIndex(Make((ushort)(i==0?2:i==1?3:1)),0,i,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
+save.SetBoxSlotAtIndex(Make(25),0,5,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));save.SetPartySlotAtIndex(Make(4),0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 List<DbEntry> Entries()=>PokemonDatabase.Build([(path,save.Clone())],null,new(),includeBank:false,readOnly:true).Where(e=>e.Pkm.Species<=4).ToList();
 Dictionary<DbEntry,(PKM? Pokemon,bool Legal,string? Error)> Converted(IReadOnlyList<DbEntry> entries)=>entries.ToDictionary(e=>e,e=>(Pokemon:(PKM?)e.Pkm.Clone(),Legal:false,Error:(string?)"Illegal synthetic record"));
 var entries=Entries();var plan=LivingDexApplication.Prepare(save,path,entries,false,false,false,0,false,Converted(entries));
@@ -35,8 +35,8 @@ Check("occupant and party preserved",save.GetBoxSlotAtIndex(1,0).Species==25&&pa
 Check("one undo",history.Count==1);history.Undo();Check("undo restores stored bytes",Restored());history.Redo();Check("redo restores arrangement",save.GetBoxSlotAtIndex(0,0).Species==1);history.Undo();
 var failed=false;try{LivingDexApplication.Apply(plan,save,history,Read,n=>{if(n==2)throw new IOException("simulated");});}catch(IOException){failed=true;}
 Check("rollback without redo",failed&&Restored()&&!history.CanRedo&&history.Count==0);
-var old=save.GetBoxSlotAtIndex(0,0);var altered=old.Clone();altered.CurrentLevel=40;save.SetBoxSlotAtIndex(altered,0,0,EntityImportSettings.None);
-Check("changed origin rejected",!LivingDexApplication.Validate(plan,save,Read));save.SetBoxSlotAtIndex(old,0,0,EntityImportSettings.None);
+var old=save.GetBoxSlotAtIndex(0,0);var altered=old.Clone();altered.CurrentLevel=40;save.SetBoxSlotAtIndex(altered,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
+Check("changed origin rejected",!LivingDexApplication.Validate(plan,save,Read));save.SetBoxSlotAtIndex(old,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var capacity=LivingDexApplication.Prepare(save,path,entries,false,false,false,save.BoxCount-1,true,Converted(entries));Check("capacity blocked",capacity.Blocked is not null);
 var legal=LivingDexApplication.Prepare(save,path,entries,false,false,true,0,false,Converted(entries));Check("illegal candidates excluded with reasons",legal.Placements.Count==0&&legal.Changes.Count==0&&legal.Skipped.Any(s=>s.Contains("Illegal synthetic record")));
 BankStorage.CreateBank("Principal");var box=BankStorage.GetBoxes("Principal")[0];var bankPk=Make(7);BankStorage.WriteSlot(box,0,bankPk);
@@ -50,13 +50,13 @@ var foreign=new PK4{Species=7,CurrentLevel=30,Version=GameVersion.Pt,OriginalTra
 var foreignEntry=new DbEntry(new("bank:Principal","Bank",GameVersion.Any,false,"Principal"),foreign,"Box 1",0,0);
 Check("preview converts foreign format",LivingDexApplication.Convert(foreignEntry,save).Pokemon is PK5);
 var full=save.Clone();
-for(int b=1;b<full.BoxCount;b++)for(int s=0;s<full.BoxSlotCount;s++)full.SetBoxSlotAtIndex(Make(25),b,s,EntityImportSettings.None);
+for(int b=1;b<full.BoxCount;b++)for(int s=0;s<full.BoxSlotCount;s++)full.SetBoxSlotAtIndex(Make(25),b,s,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var crowded=LivingDexApplication.Prepare(full,path,entries,false,false,false,0,false,Converted(entries));
 Check("no relocation space blocks",crowded.Blocked is not null);
 var protectedSave=(SAV8SWSH)BlankSaveFile.Get(GameVersion.SH);CoreAdapter.Activate(protectedSave);
-var lockPk=new PK8{Species=25,CurrentLevel=20};protectedSave.SetBoxSlotAtIndex(lockPk,0,0,EntityImportSettings.None);
+var lockPk=new PK8{Species=25,CurrentLevel=20};protectedSave.SetBoxSlotAtIndex(lockPk,0,0,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 protectedSave.TeamIndexes.TeamSlots[0]=0;protectedSave.TeamIndexes.SetIsTeamLocked(0,true);protectedSave.TeamIndexes.SaveBattleTeams();
-var unlockedPk=new PK8{Species=1,CurrentLevel=20};protectedSave.SetBoxSlotAtIndex(unlockedPk,0,2,EntityImportSettings.None);
+var unlockedPk=new PK8{Species=1,CurrentLevel=20};protectedSave.SetBoxSlotAtIndex(unlockedPk,0,2,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var protectedPath=Path.Combine(work,"Protected.sav");
 var protectedEntries=PokemonDatabase.Build([(protectedPath,protectedSave.Clone())],null,new(),includeBank:false,readOnly:true);
 var protectedPlan=LivingDexApplication.Prepare(protectedSave,protectedPath,protectedEntries,false,false,false,0,false,Converted(protectedEntries));
@@ -69,12 +69,12 @@ var staleEntries=Entries();staleEntries.Add(bankEntry);var staleConverted=Conver
 var stalePlan=LivingDexApplication.Prepare(save,path,staleEntries,false,false,false,0,false,staleConverted);
 var newer=bankPk.Clone();newer.CurrentLevel=50;BankStorage.WriteSlot(box,0,newer);
 Check("Bank origin changed after preview rejected",!LivingDexApplication.Validate(stalePlan,save,Read));BankStorage.WriteSlot(box,0,bankPk);
-BankLinks.Attach(bankPk,path,"Black");save.SetBoxSlotAtIndex(bankPk.Clone(),1,1,EntityImportSettings.None);
+BankLinks.Attach(bankPk,path,"Black");save.SetBoxSlotAtIndex(bankPk.Clone(),1,1,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));
 var linkedEntries=Entries();linkedEntries.Add(new(new(path,"Black",GameVersion.B,true){Save=save.Clone()},save.GetBoxSlotAtIndex(1,1),"Box 2",1,1));linkedEntries.Add(bankEntry);
 var linkedConverted=Converted(linkedEntries);linkedConverted[bankEntry]=(bankPk.Clone(),false,null);
 var linkedPlan=LivingDexApplication.Prepare(save,path,linkedEntries,false,false,false,0,false,linkedConverted);
 Check("existing attached copy wins over Bank",linkedPlan.Placements.Single(p=>p.Pokemon?.Species==7).Copy==false);
-save.SetBoxSlotAtIndex(save.BlankPKM,1,1,EntityImportSettings.None);BankLinks.Reset();
+save.SetBoxSlotAtIndex(save.BlankPKM,1,1,EntityImportSettings.FromFlags(EntityImportFlags.Checksum));BankLinks.Reset();
 
 var vm=new MainViewModel(new AppSettings{SavesFolder=work,CheckForUpdates=false,LegalMode=false});vm.Open(path);vm.CurrentPage=vm.Pokedex;vm.Pokedex.ShowLivingDex=true;
 void Pump(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();}

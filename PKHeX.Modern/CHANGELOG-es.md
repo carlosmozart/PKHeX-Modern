@@ -10,6 +10,9 @@ Formato: "## versao — data", "### secao", "- item".
 ### 💬 Comunidad
 - **Apoyar el proyecto:** en Ayuda › Acerca de, “☕ Invitar a un café” abre la página del autor en Buy Me a Coffee. Es opcional: la app sigue siendo gratuita y completa, sin ninguna función de pago.
 
+### 🔄 PKHeX actualizado
+- **PKHeX del 02/12/2026:** nuevas comprobaciones de legalidad para Spewpa y Vivillon de Legends: Z-A (el Vivillon Poké Ball nunca es shiny), para el fallo de PP del Pokéwalker y para las Poké Balls de los encuentros de GO Pass, Investigación Especial y Wild Area 2026 de Pokémon GO; correcciones en los huevos shiny de la Gen 3, en el idioma de los Pokémon de GO que vienen de HOME, en la altura y el peso a cero de la Gen 9 y en los nombres de las estadísticas en los mensajes de AV/GV. También llegan las habilidades nuevas de Pokémon Champions 1.3.0 y el Meteorite en el PC de objetos de FireRed/LeafGreen de Virtual Console; convertir un Pokémon de la Gen 2 a la Gen 3 a 6 ya no se queda colgado, y el editor de cintas muestra solo las cintas que se pueden cambiar.
+
 ## 0.5.7 — 2026-11-28
 
 ### 📦 Cajas y equipo

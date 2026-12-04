@@ -18,7 +18,7 @@ public static class Daycares
     public static void Write(SaveFile sav, IDaycareStorage storage, int slot, PKM pk)
     {
         var data = storage.GetDaycareSlot(slot).Span;
-        sav.SetSlotFormatStored(pk.Clone(), data, EntityImportSettings.None);
+        sav.SetSlotFormatStored(pk.Clone(), data, SlotWrite.Exact);
         storage.SetDaycareOccupied(slot, pk.Species > 0);
         if (pk.Species == 0) data.Clear();
     }
