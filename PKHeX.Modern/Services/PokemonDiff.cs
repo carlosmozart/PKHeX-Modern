@@ -99,7 +99,7 @@ public static class PokemonDiff
             ["Item"] = (pk.HeldItem == 0 ? "—" : CoreAdapter.GetHeldItemName(pk), false),
             ["Bola"] = (Name(s.balllist, pk.Ball), true),
             ["OT"] = (pk.OriginalTrainerName, true),
-            ["TID"] = (pk.TID16.ToString(), true), ["SID"] = (pk.SID16.ToString(), true),
+            ["TID"] = (TrainerIds.TIDText(pk), true), ["SID"] = (TrainerIds.SIDText(pk), true),
             ["Idioma"] = (Enum.IsDefined((LanguageID)pk.Language) ? ((LanguageID)pk.Language).ToString() : "Desconhecido", false),
             ["Apelido"] = (pk.Nickname, true),
             ["Local do encontro"] = (CoreAdapter.GetMetLocations(pk).FirstOrDefault(x => x.Value == pk.MetLocation)?.Text ?? "Desconhecido", false),

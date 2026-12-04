@@ -472,9 +472,9 @@
                 <TextBlock Text="Nome (OT)" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Text="{Binding TrainerName}" />
                 <TextBlock Grid.Row="1" Text="TID" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="1" Grid.Column="1" Width="140" HorizontalAlignment="Left" Minimum="0" Maximum="65535" FormatString="00000" Value="{Binding TID}" />
-                <TextBlock Grid.Row="2" Text="SID" VerticalAlignment="Center" />
-                <NumericUpDown Grid.Row="2" Grid.Column="1" Width="140" HorizontalAlignment="Left" Minimum="0" Maximum="65535" FormatString="00000" Value="{Binding SID}" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Width="140" HorizontalAlignment="Left" Minimum="0" Maximum="{Binding TIDMax}" FormatString="{Binding TIDFormat}" Value="{Binding TID}" />
+                <TextBlock Grid.Row="2" Text="SID" VerticalAlignment="Center" IsVisible="{Binding HasSID}" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Width="140" HorizontalAlignment="Left" Minimum="0" Maximum="{Binding SIDMax}" FormatString="{Binding SIDFormat}" Value="{Binding SID}" IsVisible="{Binding HasSID}" />
                 <TextBlock Grid.Row="3" Text="Gênero" VerticalAlignment="Center" />
                 <ToggleSwitch Grid.Row="3" Grid.Column="1" IsChecked="{Binding TrainerIsFemale}" OnContent="Feminino" OffContent="Masculino" />
               </Grid>

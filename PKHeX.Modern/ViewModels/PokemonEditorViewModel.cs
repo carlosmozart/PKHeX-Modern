@@ -1257,8 +1257,15 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
 
     // Treinador
     public string TrainerName { get => _pk.OriginalTrainerName; set { _pk.OriginalTrainerName = value; Refresh(); } }
-    public int TID { get => _pk.TID16; set { _pk.TID16 = (ushort)Math.Clamp(value, 0, ushort.MaxValue); Refresh(); } }
-    public int SID { get => _pk.SID16; set { _pk.SID16 = (ushort)Math.Clamp(value, 0, ushort.MaxValue); Refresh(); } }
+    // Como o jogo mostra: 6 digitos de TID e 4 de SID para Pokemon da Gen 7 em diante (antes ficavam no TID16/SID16)
+    public decimal TID { get => _pk.GetDisplayTID(); set { TrainerIds.SetTID(_pk, value); Refresh(); Raise(nameof(SIDMax)); } }
+    public decimal SID { get => _pk.GetDisplaySID(); set { TrainerIds.SetSID(_pk, value); Refresh(); Raise(nameof(TIDMax)); } }
+    public decimal TIDMax => TrainerIds.MaxTID(_pk);
+    public decimal SIDMax => TrainerIds.MaxSID(_pk);
+    public string TIDFormat => TrainerIds.TIDFormat(_pk);
+    public string SIDFormat => TrainerIds.SIDFormat(_pk);
+    /// <summary>A Gen 1 e a Gen 2 nao tem SID.</summary>
+    public bool HasSID => TrainerIds.HasSID(_pk);
     public bool TrainerIsFemale { get => _pk.OriginalTrainerGender == 1; set { _pk.OriginalTrainerGender = (byte)(value ? 1 : 0); Refresh(); } }
 
     // Extras

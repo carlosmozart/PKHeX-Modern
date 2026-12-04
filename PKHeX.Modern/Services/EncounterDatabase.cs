@@ -606,7 +606,7 @@ public static partial class EncounterDatabase
         } : null);
         Add("Alpha", () => enc is IAlphaReadOnly { IsAlpha: true } ? "sim" : null);
         Add("Gigantamax", () => enc is IGigantamaxReadOnly { CanGigantamax: true } ? "sim" : null);
-        Add("Treinador", () => enc is MysteryGift { OriginalTrainerName.Length: > 0 } g && !g.IsEgg ? $"{g.OriginalTrainerName} · TID {g.TID16:00000}" : null);
+        Add("Treinador", () => enc is MysteryGift { OriginalTrainerName.Length: > 0 } g && !g.IsEgg ? $"{g.OriginalTrainerName} · TID {TrainerIds.TIDText(g)}" : null);
         Add("Origem", () => IsHomeGift(enc) ? "presente do Pokémon HOME" : null);
         return facts;
     }

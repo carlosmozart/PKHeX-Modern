@@ -272,8 +272,14 @@ public sealed partial class TrainerPageViewModel : PageViewModel
     public int MaxMoney => _sav?.MaxMoney ?? 0;
 
     public string OT { get => _sav?.OT ?? ""; set { if (_sav is not null) { _sav.OT = value; Changed?.Invoke(); } Raise(); } }
-    public decimal TID { get => _sav?.DisplayTID ?? 0; set { if (_sav is not null) { _sav.DisplayTID = (uint)value; Changed?.Invoke(); } Raise(); } }
-    public decimal SID { get => _sav?.DisplaySID ?? 0; set { if (_sav is not null) { _sav.DisplaySID = (uint)value; Changed?.Invoke(); } Raise(); } }
+    // Gen 7 em diante: TID de 6 digitos e SID de 4, como o jogo mostra (antes o campo aceitava ate 4294967295)
+    public decimal TID { get => _sav?.DisplayTID ?? 0; set { if (_sav is not null) { TrainerIds.SetTID(_sav, value); Changed?.Invoke(); } Raise(); Raise(nameof(SIDMax)); } }
+    public decimal SID { get => _sav?.DisplaySID ?? 0; set { if (_sav is not null) { TrainerIds.SetSID(_sav, value); Changed?.Invoke(); } Raise(); Raise(nameof(TIDMax)); } }
+    public decimal TIDMax => _sav is null ? ushort.MaxValue : TrainerIds.MaxTID(_sav);
+    public decimal SIDMax => _sav is null ? ushort.MaxValue : TrainerIds.MaxSID(_sav);
+    public string TIDFormat => _sav is null ? "00000" : TrainerIds.TIDFormat(_sav);
+    public string SIDFormat => _sav is null ? "00000" : TrainerIds.SIDFormat(_sav);
+    public bool HasSID => _sav is null || TrainerIds.HasSID(_sav);
     public decimal Money { get => _sav?.Money ?? 0; set { if (_sav is not null) { _sav.Money = (uint)Math.Min(value, MaxMoney); Changed?.Invoke(); } Raise(); } }
     public decimal Hours { get => _sav?.PlayedHours ?? 0; set { if (_sav is not null) { _sav.PlayedHours = (int)value; Changed?.Invoke(); } Raise(); } }
     public decimal Minutes { get => _sav?.PlayedMinutes ?? 0; set { if (_sav is not null) { _sav.PlayedMinutes = (int)value; Changed?.Invoke(); } Raise(); } }

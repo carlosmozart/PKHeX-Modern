@@ -85,5 +85,29 @@ foreach (var (file, regions, coins, bp, dates) in cases)
 vm.Open(Path.Combine(work, "red.sav")); Pump(); vm.CurrentPage = trainer; Pump();
 Check("[Red] sem escolha de gênero", !trainer.HasGender);
 
+// TID/SID como o jogo mostra (sinteticos, em memoria): Gen 7 em diante com 6 + 4 digitos, no editor e no Treinador
+var sun = BlankSaveFile.Get(GameVersion.SN);
+var pk7 = new PK7 { Species = (ushort)Species.Pikachu, CurrentLevel = 5, Version = GameVersion.SN, ID32 = 1234_567890 };
+var ed7 = new PokemonEditorViewModel(pk7, "Teste", _ => { }, _ => { }, sav: sun);
+Check("[editor Gen 7] TID de 6 dígitos e SID de 4", ed7.TID == 567890 && ed7.SID == 1234 && ed7.TIDFormat == "000000" && ed7.SIDFormat == "0000" && ed7.HasSID,
+    $"TID {ed7.TID} SID {ed7.SID}");
+ed7.TID = 1;
+Check("[editor Gen 7] mudar o TID mantém o SID", ed7.TID == 1 && ed7.SID == 1234);
+ed7.SID = 9999;
+Check("[editor Gen 7] SID limitado a 4294", ed7.SID == 4294 && ed7.TID == 1, $"SID {ed7.SID}");
+ed7.TID = 999999;
+Check("[editor Gen 7] TID + SID não passam de 32 bits", ed7.TID == 967295 && ed7.SID == 4294 && ed7.TIDMax == 967295, $"TID {ed7.TID} SID {ed7.SID}");
+var fromGen3 = new PK8 { Species = (ushort)Species.Pikachu, CurrentLevel = 5, Version = GameVersion.E, TID16 = 12345, SID16 = 54321 };
+var ed3 = new PokemonEditorViewModel(fromGen3, "Teste", _ => { }, _ => { }, sav: BlankSaveFile.Get(GameVersion.SW));
+Check("[editor] Pokémon da Gen 3 num save de Sword continua com 5 dígitos", ed3.TID == 12345 && ed3.SID == 54321 && ed3.TIDFormat == "00000" && ed3.TIDMax == 65535);
+var ed2 = new PokemonEditorViewModel(new PK2 { Species = (ushort)Species.Pikachu, CurrentLevel = 5, TID16 = 777 }, "Teste", _ => { }, _ => { }, sav: BlankSaveFile.Get(GameVersion.C));
+Check("[editor Gen 2] sem SID", ed2.TID == 777 && !ed2.HasSID);
+trainer.Load(sun);
+Check("[Treinador Gen 7] TID de 6 dígitos", trainer.TIDFormat == "000000" && trainer.SIDFormat == "0000" && trainer.TIDMax == 999999);
+trainer.TID = 5_000_000;
+Check("[Treinador Gen 7] TID limitado a 999999", trainer.TID == 999999 && sun.GetTrainerTID7() == 999999, $"{trainer.TID}");
+trainer.Load(BlankSaveFile.Get(GameVersion.B));
+Check("[Treinador Gen 5] TID e SID de 5 dígitos", trainer.TIDFormat == "00000" && trainer.TIDMax == 65535 && trainer.SIDMax == 65535);
+
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

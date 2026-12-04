@@ -16,6 +16,9 @@ Formato: "## versao — data", "### secao", "- item".
 ### 🔄 PKHeX actualizado
 - **PKHeX del 02/12/2026:** nuevas comprobaciones de legalidad para Spewpa y Vivillon de Legends: Z-A (el Vivillon Poké Ball nunca es shiny), para el fallo de PP del Pokéwalker y para las Poké Balls de los encuentros de GO Pass, Investigación Especial y Wild Area 2026 de Pokémon GO; correcciones en los huevos shiny de la Gen 3, en el idioma de los Pokémon de GO que vienen de HOME, en la altura y el peso a cero de la Gen 9 y en los nombres de las estadísticas en los mensajes de AV/GV. También llegan las habilidades nuevas de Pokémon Champions 1.3.0 y el Meteorite en el PC de objetos de FireRed/LeafGreen de Virtual Console; convertir un Pokémon de la Gen 2 a la Gen 3 a 6 ya no se queda colgado, y el editor de cintas muestra solo las cintas que se pueden cambiar.
 
+### 🔧 Correcciones
+- **TID y SID desde la Gen 7:** el editor de Pokémon mostraba el TID y el SID de 16 bits en los Pokémon desde la Gen 7; ahora los muestra como el juego, con un TID de 6 dígitos y un SID de 4 (los Pokémon de generaciones anteriores siguen con 5). La página Entrenador, la vista previa de cambios y el entrenador de los eventos siguen el mismo formato, y los campos ya no aceptan un ID que el juego no puede tener.
+
 ## 0.5.7 — 2026-11-28
 
 ### 📦 Cajas y equipo
