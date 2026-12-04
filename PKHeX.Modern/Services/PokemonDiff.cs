@@ -7,9 +7,10 @@ namespace PKHeX.Modern.Services;
 
 public sealed record PokemonChange(string Field, string Before, string After, bool Important)
 {
-    public string Text => $"{(Important ? "⚠ " : "")}{Loc.T(Field)}: {Value(Before)} → {Value(After)}";
-    private string Value(string value) => Field is "OT" or "Apelido" ? value
-        : Field is "Shiny" or "Legalidade" || value == "Desconhecido" ? Loc.T(value) : value;
+    public string Text => $"{(Important ? "⚠ " : "")}{Loc.T(Field)}: {Display(Field, Before)} → {Display(Field, After)}";
+    /// <summary>Valor como aparece na tela: so "Sim/Não", "Legal/Ilegal" e "Desconhecido" sao traduzidos (nomes e apelidos nao).</summary>
+    public static string Display(string field, string value) => field is "OT" or "Apelido" ? value
+        : field is "Shiny" or "Legalidade" || value == "Desconhecido" ? Loc.T(value) : value;
 }
 
 /// <summary>Read-only comparison of the actual candidate, shared by legalization and transfers.</summary>
@@ -32,6 +33,9 @@ public static class PokemonDiff
         "Idioma" => a.Language != b.Language,
         "Local do encontro" => a.MetLocation != b.MetLocation,
         "Golpes" => !a.Moves.SequenceEqual(b.Moves),
+        // Gen 7+: o jogo mostra TID/SID de 6+4 digitos tirados do ID de 32 bits; mudar so o SID de 16 bits pode nao mudar o SID mostrado.
+        "TID" => a.TID16 != b.TID16,
+        "SID" => a.SID16 != b.SID16,
         _ => false,
     };
 
@@ -65,7 +69,8 @@ public static class PokemonDiff
         return $"{all.Length} Pokémon: " + string.Join("; ", fields);
     }
 
-    private static Dictionary<string, (string Value, bool Important)> Values(PKM pk)
+    /// <summary>Os campos comparados, na ordem da tela (tambem usados por <see cref="PokemonCompare"/>).</summary>
+    internal static Dictionary<string, (string Value, bool Important)> Values(PKM pk)
     {
         var s = GameInfo.Strings;
         string Name(IReadOnlyList<string> names, int index) => (uint)index < (uint)names.Count ? names[index] : "Desconhecido";

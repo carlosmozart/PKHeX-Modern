@@ -1887,6 +1887,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Raise(nameof(HasDesktopMarks));
         Raise(nameof(MarkedText));
         Raise(nameof(MarkedCount));
+        Raise(nameof(CanCompareMarks));
         RaiseSelectionChanged();
     }
 
@@ -2547,6 +2548,7 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = $"{CoreAdapter.SpeciesNames[pk.Species]} gravado em {slot.Location}. Lembre-se de salvar.";
         }, s => Status = s, isNew: generated is null && slot.IsEmpty, pendingApply: generated is not null, sav: _sav, legalMode: Settings.LegalMode) { ReadOnly = Hardcore, SelectedTab = tab, ShowQr = ShowPokemonQr, Confirm = (t, m, ok) => ConfirmAsync(t, m, ok),
             ConfirmPreview = ConfirmEditorPreviewAsync, IsCurrentEditor = () => Editor == nextEditor };
+        WireCompare(nextEditor);
         Editor = nextEditor;
     }
 }

@@ -13,7 +13,8 @@ public sealed partial class MainViewModel
             new RelayCommand(() => { if (Bank.ExportDetails is { } export) _ = export(); }),
             new RelayCommand(() => Bank.ShowVariants(slot)),
             new RelayCommand(() => { if (Bank.CopyDetails is { } copy && Bank.Details is { } details) _ = copy(details.Showdown); }),
-            new RelayCommand(() => Bank.Details = null));
+            new RelayCommand(() => Bank.Details = null),
+            new RelayCommand(() => { if (slot.Pkm is { } pk) CompareOrPin(pk.Clone(), slot.Location); }), BankCompareTip);
     }
 
     private async Task OpenBankEditorAsync(SlotViewModel slot)

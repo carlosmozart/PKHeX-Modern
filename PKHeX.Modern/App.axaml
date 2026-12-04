@@ -642,6 +642,7 @@
           <Button Content="Exportar .pk*" Classes="small" Command="{Binding ExportCommand}" />
           <Button Content="Ver variantes" Classes="small" Command="{Binding VariantsCommand}" IsVisible="{Binding HasVariants}" />
           <Button Content="Copiar Showdown" Classes="small" Command="{Binding CopyCommand}" />
+          <Button Content="⚖ Comparar" Classes="small" Command="{Binding CompareCommand}" IsVisible="{Binding CanCompare}" ToolTip.Tip="{Binding CompareTip}" />
         </WrapPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">

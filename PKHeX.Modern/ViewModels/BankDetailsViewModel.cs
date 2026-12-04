@@ -11,7 +11,7 @@ namespace PKHeX.Modern.ViewModels;
 public sealed class BankDetailsViewModel
 {
     public BankDetailsViewModel(SlotViewModel slot, SaveFile? active, RelayCommand open, RelayCommand export,
-        RelayCommand variants, RelayCommand copy, RelayCommand close)
+        RelayCommand variants, RelayCommand copy, RelayCommand close, RelayCommand? compare = null, string compareTip = "")
     {
         var pk = slot.Pkm!.Clone();
         var source = new DbSource(slot.BankBox!.Folder, slot.BankName, pk.Version, false, slot.BankName);
@@ -37,6 +37,7 @@ public sealed class BankDetailsViewModel
         HasVariants = BankLinks.GetVariants(pk).Count > 0;
         Showdown = CoreAdapter.ToShowdown(pk);
         OpenCommand = open; ExportCommand = export; VariantsCommand = variants; CopyCommand = copy; CloseCommand = close;
+        CompareCommand = compare; CompareTip = compareTip;
     }
     public ushort Species { get; }
     public int Level { get; }
@@ -58,6 +59,9 @@ public sealed class BankDetailsViewModel
     public bool CanOpen { get; }
     public bool HasVariants { get; }
     public string Showdown { get; }
+    public RelayCommand? CompareCommand { get; }
+    public bool CanCompare => CompareCommand is not null;
+    public string CompareTip { get; }
     public RelayCommand OpenCommand { get; }
     public RelayCommand ExportCommand { get; }
     public RelayCommand VariantsCommand { get; }

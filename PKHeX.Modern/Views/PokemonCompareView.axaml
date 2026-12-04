@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             x:Class="PKHeX.Modern.Views.PokemonCompareView"
+             x:DataType="vm:PokemonCompareViewModel">
+  <!-- Comparar dois Pokemon (MainViewModel.Compare): os dois lado a lado, campo a campo; as diferencas ficam destacadas -->
+  <UserControl.Styles>
+    <Style Selector="Border.compareRow">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Radius6}" />
+    </Style>
+    <Style Selector="Border.compareRow.differs">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Border.compareRow.differs TextBlock.value">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="⚖ Comparar Pokémon" Classes="title" />
+        <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" />
+      </StackPanel>
+      <CheckBox Grid.Column="1" Content="Só as diferenças" IsChecked="{Binding OnlyDifferences}" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Content="⇄ Trocar lados" Command="{Binding SwapCommand}" ToolTip.Tip="Põe o da direita na esquerda e vice-versa" />
+      <Button Grid.Column="3" Content="Fechar" Command="{Binding CloseCommand}" />
+    </Grid>
+
+    <!-- Cabecalho dos dois lados (mesmas colunas da tabela) -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="150,*,*" ColumnSpacing="10" Margin="0,0,0,8">
+      <Border Grid.Column="1" Classes="card" Padding="10" DataContext="{Binding Left}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Image Source="{Binding Sprite}" Width="68" Height="56" Stretch="Uniform" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="★" Foreground="#F5C542" IsVisible="{Binding IsShiny}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="12" />
+            <TextBlock Text="{Binding Where}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Border Grid.Column="2" Classes="card" Padding="10" DataContext="{Binding Right}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Image Source="{Binding Sprite}" Width="68" Height="56" Stretch="Uniform" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="★" Foreground="#F5C542" IsVisible="{Binding IsShiny}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="12" />
+            <TextBlock Text="{Binding Where}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CompareRowViewModel">
+            <Border Classes="compareRow" Classes.differs="{Binding Differs}">
+              <Grid ColumnDefinitions="140,*,*" ColumnSpacing="10">
+                <TextBlock Text="{Binding Field}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding Left}" />
+                <TextBlock Grid.Column="2" Classes="value" Text="{Binding Right}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

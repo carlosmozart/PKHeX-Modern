@@ -199,6 +199,11 @@ public sealed partial class MainView : UserControl
             if (e.Key == Key.Escape) vm.CloseShowcase();
             e.Handled = true; return;
         }
+        if (vm.HasCompare && vm.Dialog is null)
+        {
+            if (e.Key == Key.Escape) vm.CloseCompare();
+            e.Handled = true; return;
+        }
         if (vm.Dialog is { } dialog)
         {
             if (e.Key is Key.Enter or Key.Return)

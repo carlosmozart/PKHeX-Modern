@@ -12,6 +12,9 @@ Formato: "## versao — data", "### secao", "- item".
 - **Origin Dex:** on the Pokédex, the “Origin Dex” option only counts a species as owned if it was obtained in the generation it debuted in (a Bulbasaur from Gen 1, a Snivy from Gen 5; with “Forms and genders”, Alolan Vulpix from Gen 7). The ones from another generation stay in “Where they are”, at the end, with the generation they were obtained in, and the card says which generation is missing.
 - **Categories in the Living Dex:** with “Forms and genders” on, “Count in the Living Dex” picks what goes into the collection: regional forms, gender differences, other forms (Unown, Vivillon, Pikachu in a cap...) and Alcremie's creams. Whatever is unchecked leaves the list and the count.
 
+### 📦 Boxes and party
+- **Compare two Pokémon:** select two with Ctrl+click (in the save, in the other open save or in the Bank) and click “⚖ Compare”, or use the ⚖ in the editor and in the Bank details (the first one keeps, the second compares). Both show up side by side, field by field, with types, calculated stats, IVs, EVs, moves, trainer, encounter and legality; the differences are highlighted and “Only the differences” hides the rest.
+
 ### 💬 Community
 - **Support the project:** in Help › About, “☕ Buy me a coffee” opens the author's Buy Me a Coffee page. It's optional: the app stays free and complete, with no paid features.
 

@@ -220,6 +220,21 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
     public bool HasQr => _pk is PK7 && _sav?.Generation == 7;
     public Action<PK7>? ShowQr { get; set; }
     public RelayCommand QrCommand => new(() => { if (HasQr && _pk is PK7 pk) ShowQr?.Invoke(pk.Clone()); });
+
+    /// <summary>⚖ Comparar: o primeiro clique guarda este Pokemon, o seguinte (em outro) abre a comparacao (MainViewModel.Compare).</summary>
+    public Action<PKM, string>? CompareAction { get; set; }
+    public Action? ClearComparePin { get; set; }
+    public bool CanCompare => CompareAction is not null;
+    public RelayCommand CompareCommand => new(() => CompareAction?.Invoke(_pk.Clone(), Location));
+    public RelayCommand ClearComparePinCommand => new(() => ClearComparePin?.Invoke());
+    private string? _comparePin;
+    /// <summary>O Pokemon guardado para comparar ("Pikachu · Caixa 1, posição 3"), ou null.</summary>
+    public string? ComparePin { get => _comparePin; set { _comparePin = value; Raise(); Raise(nameof(HasComparePin)); Raise(nameof(CompareTip)); Raise(nameof(ComparePinText)); } }
+    public bool HasComparePin => _comparePin is not null;
+    public string ComparePinText => string.Format(Loc.T("⚖ Guardado: {0}"), _comparePin);
+    public string CompareTip => _comparePin is null
+        ? Loc.T("Comparar: guarda este Pokémon; depois abra outro (de qualquer save, da equipe ou do Bank) e clique em ⚖ de novo")
+        : string.Format(Loc.T("Comparar com o guardado: {0}"), _comparePin);
     public int MaxIV => _pk.MaxIV;
     public int MaxEV => _pk.MaxEV;
 

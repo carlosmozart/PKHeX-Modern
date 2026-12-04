@@ -20,6 +20,7 @@ public sealed partial class MainViewModel
             IsDirty = true; OnHistoryChanged(); Party.RefreshDaycare();
             Status = "Pokémon da creche atualizado. Salve para gravar.";
         }, s => Status = s, sav: sav, legalMode: LegalMode) { ReadOnly = Hardcore, SelectedTab = tab, ShowQr = ShowPokemonQr, Confirm = (t, m, ok) => ConfirmAsync(t, m, ok) };
+        WireCompare(Editor!);
     }
 
     public async Task DepositDaycareAsync(DaycareSlotViewModel destination)

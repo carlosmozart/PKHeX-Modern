@@ -12,6 +12,9 @@ Formato: "## versao — data", "### secao", "- item".
 - **Origin Dex:** en la Pokédex, la opción “Origin Dex” solo cuenta una especie como obtenida si se consiguió en la generación en que debutó (un Bulbasaur de la Gen 1, un Snivy de la Gen 5; con “Formas y sexos”, el Vulpix de Alola de la Gen 7). Los de otra generación siguen en “Dónde están”, al final, con la generación en que se obtuvieron, y la tarjeta dice qué generación falta.
 - **Categorías en la Living Dex:** con “Formas y sexos” activado, “Cuentan en la Living Dex” elige lo que entra en la colección: formas regionales, diferencias de sexo, otras formas (Unown, Vivillon, Pikachu con gorra...) y las cremas de Alcremie. Lo que queda desmarcado sale de la lista y del recuento.
 
+### 📦 Cajas y equipo
+- **Comparar dos Pokémon:** selecciona dos con Ctrl+clic (en la partida, en la otra partida abierta o en el Bank) y haz clic en “⚖ Comparar”, o usa el ⚖ del editor y de la consulta del Bank (el primero guarda, el segundo compara). Los dos aparecen lado a lado, campo por campo, con tipos, características calculadas, IV, EV, movimientos, entrenador, encuentro y legalidad; las diferencias quedan resaltadas y “Solo las diferencias” oculta el resto.
+
 ### 💬 Comunidad
 - **Apoyar el proyecto:** en Ayuda › Acerca de, “☕ Invitar a un café” abre la página del autor en Buy Me a Coffee. Es opcional: la app sigue siendo gratuita y completa, sin ninguna función de pago.
 

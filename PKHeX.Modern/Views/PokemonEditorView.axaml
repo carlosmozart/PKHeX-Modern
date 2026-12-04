@@ -54,9 +54,9 @@
         </Panel>
         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="6">
           <!-- Nome com fontes largas (ex.: Pokémon GB) encolhe em vez de empurrar gênero e shiny para fora da tela -->
-          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left"
-                     MaxWidth="{Binding $parent[StackPanel].Bounds.Width, Converter={x:Static c:SubtractConverter.Instance}, ConverterParameter=66}">
+                     MaxWidth="{Binding $parent[StackPanel].Bounds.Width, Converter={x:Static c:SubtractConverter.Instance}, ConverterParameter=100}">
               <TextBlock Text="{Binding SpeciesName}" Classes="title" />
             </Viewbox>
             <Button Grid.Column="1" Content="QR" Classes="small" Command="{Binding QrCommand}" IsVisible="{Binding HasQr}" />
@@ -65,6 +65,14 @@
             <Button Grid.Column="3" x:Name="ShinyStar" Classes="shinyStar" Classes.on="{Binding IsShiny}" Content="{Binding ShinySymbol}"
                     IsEnabled="{Binding CanToggleShiny}" Click="OnShinyClick" VerticalAlignment="Center"
                     ToolTip.Tip="{Binding ShinyShortcutsTip}" ToolTip.ShowOnDisabled="True" />
+            <Button Grid.Column="4" Content="⚖" Classes="small" Command="{Binding CompareCommand}" IsVisible="{Binding CanCompare}"
+                    ToolTip.Tip="{Binding CompareTip}" VerticalAlignment="Center" />
+          </Grid>
+          <!-- Pokemon guardado para comparar (⚖): o proximo ⚖ compara com ele; ✕ solta -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding HasComparePin}">
+            <TextBlock Text="{Binding ComparePinText}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                       ToolTip.Tip="{Binding CompareTip}" />
+            <Button Grid.Column="1" Content="✕" Classes="ghost small" Command="{Binding ClearComparePinCommand}" ToolTip.Tip="Soltar o Pokémon guardado para comparar" />
           </Grid>
           <WrapPanel ItemSpacing="6" LineSpacing="4">
             <ItemsControl ItemsSource="{Binding Types}">

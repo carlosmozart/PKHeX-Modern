@@ -393,6 +393,7 @@
         <Button Content="Para a caixa" Command="{Binding MoveTouchSelectionCommand}" IsVisible="{Binding HasMarks}" />
         <Button Content="Para o Bank" Command="{Binding BankTouchSelectionCommand}" IsVisible="{Binding HasMarks}" />
         <Button Content="Edição em lote" Command="{Binding BatchTouchSelectionCommand}" IsVisible="{Binding HasMarks}" />
+        <Button Content="⚖ Comparar" Command="{Binding CompareMarkedCommand}" IsVisible="{Binding CanCompareMarks}" />
         <Button Content="Excluir selecionados" Command="{Binding DeleteMarkedCommand}" IsVisible="{Binding HasMarks}" />
       </WrapPanel>
       <Panel>
@@ -407,6 +408,8 @@
           <TextBlock Text="✓" Classes="markCheck" VerticalAlignment="Center" />
           <TextBlock Text="{Binding MarkedText}" FontWeight="SemiBold" VerticalAlignment="Center" />
           <TextBlock Text="Arraste um deles para mover o grupo (Ctrl copia)" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+          <Button Classes="small" Content="⚖  Comparar" Command="{Binding CompareMarkedCommand}" IsVisible="{Binding CanCompareMarks}"
+                  ToolTip.Tip="Mostra os dois marcados lado a lado, campo a campo" />
           <Button Classes="small danger" Content="🗑  Excluir" Command="{Binding DeleteMarkedCommand}" ToolTip.Tip="Apaga os marcados (Delete)" />
           <Button Classes="small" Content="✕  Limpar" Command="{Binding ClearMarksCommand}" ToolTip.Tip="Desmarca todos (Esc)" />
         </StackPanel>
@@ -537,6 +540,13 @@
     <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Classes="dialogBackdrop" IsVisible="{Binding HasShowcase}">
       <Border Classes="card dialog" Margin="24" MaxWidth="1340" HorizontalAlignment="Center" VerticalAlignment="Center">
         <views:TeamShowcaseView x:Name="ShowcaseView" DataContext="{Binding Showcase}" />
+      </Border>
+    </Border>
+
+    <!-- Comparar dois Pokemon (MainViewModel.Compare): cobre o app; Fechar ou Esc volta -->
+    <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Classes="dialogBackdrop" IsVisible="{Binding HasCompare}">
+      <Border Classes="card dialog" Margin="24" MaxWidth="1000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <views:PokemonCompareView DataContext="{Binding Compare}" />
       </Border>
     </Border>
 
