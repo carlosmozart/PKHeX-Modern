@@ -492,7 +492,9 @@ public sealed class GameEditors
         var flagSlots = new List<(EventWorkFlagStorage Table, int Slot)>();
         void AddFlags(EventWorkFlagStorage table, string group, bool named)
         {
-            for (int i = 0; i < table.CountUsed; i++)
+            // CountUsed percorre a tabela a cada leitura: lido uma vez (no laco, 17 mil flags levavam 30 s para abrir).
+            int used = table.CountUsed;
+            for (int i = 0; i < used; i++)
             {
                 var key = table.GetKey(i);
                 flags.Add(new GameFlag(flags.Count, named ? fieldNames.GetValueOrDefault(key, "") : "", NamedEventType.None, $"{key:X16}", group));
@@ -506,7 +508,9 @@ public sealed class GameEditors
         var workSlots = new List<(EventWorkValueStorage Table, int Slot)>();
         void AddWorks(EventWorkValueStorage table, string group)
         {
-            for (int i = 0; i < table.CountUsed; i++)
+            // CountUsed percorre a tabela a cada leitura: lido uma vez (no laco, 17 mil flags levavam 30 s para abrir).
+            int used = table.CountUsed;
+            for (int i = 0; i < used; i++)
             {
                 works.Add(new GameWork(works.Count, "", NamedEventType.None, [], long.MinValue, long.MaxValue, $"{table.GetKey(i):X16}", group));
                 workSlots.Add((table, i));

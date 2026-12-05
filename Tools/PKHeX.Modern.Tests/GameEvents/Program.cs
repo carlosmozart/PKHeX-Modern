@@ -302,5 +302,24 @@ if (File.Exists(zaPath))
 }
 else
     Console.WriteLine("(sem za.sav: parte do Z-A pulada)");
+
+// Z-A sintetico com as tabelas cheias: a pagina Jogo monta rapido (o CountUsed do Core varre a tabela inteira; lido a
+// cada volta do laco, um save adiantado levava 30 s para abrir e o Android fechava o app).
+{
+    var big = (SAV9ZA)BlankSaveFile.Get(GameVersion.ZA);
+    int filled = 0;
+    foreach (var table in new[] { big.Blocks.Event, big.Blocks.Flags })
+    {
+        var data = table.Data;
+        int n = table.Count - 1;
+        for (int i = 0; i < n; i++)
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(data.Slice(i * EventWorkStorage64<bool>.ENTRY_SIZE, 8), (ulong)(i + 1) * 0x9E3779B97F4A7C15UL);
+        filled += table.CountUsed;
+    }
+    var timer = Stopwatch.StartNew();
+    var bigEd = new GameEditors(big);
+    Check("[ZA] tabelas cheias montam rápido", timer.ElapsedMilliseconds < 1000 && bigEd.FlagCount >= filled,
+        $"{filled} flags em {timer.ElapsedMilliseconds} ms");
+}
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;
