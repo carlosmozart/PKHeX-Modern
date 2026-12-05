@@ -7,10 +7,11 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
-## Próxima versão
+## 0.5.9 — 2026-12-05
 
 ### 🔧 Correções
 - **“Sim” traduzido no comparar:** ao comparar dois Pokémon, o Shiny “Sim” aparecia em português na interface em inglês, espanhol e chinês.
+- **Saves do Legends: Z-A abrindo devagar:** um save adiantado do Legends: Z-A levava até 30 segundos para abrir, com a tela parada, porque a página Jogo lia as milhares de flags do jeito lento; no Android, o sistema podia fechar o app nesse meio-tempo. Agora abre em menos de um segundo.
 
 ## 0.5.8 — 2026-12-04
 

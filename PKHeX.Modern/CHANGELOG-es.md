@@ -5,10 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Próxima versión
+## 0.5.9 — 2026-12-05
 
 ### 🔧 Correcciones
 - **“Sí” traducido al comparar:** al comparar dos Pokémon, el “Sí” de Shiny aparecía en portugués en la interfaz en inglés, español y chino.
+- **Partidas de Legends: Z-A que tardaban en abrir:** una partida avanzada de Legends: Z-A tardaba hasta 30 segundos en abrirse, con la pantalla congelada, porque la página Juego leía sus miles de flags de forma lenta; en Android, el sistema podía cerrar la app mientras tanto. Ahora se abre en menos de un segundo.
 
 ## 0.5.8 — 2026-12-04
 

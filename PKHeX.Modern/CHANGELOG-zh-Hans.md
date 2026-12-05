@@ -5,10 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## 下一版本
+## 0.5.9 — 2026-12-05
 
 ### 🔧 修复
 - **比较中的“是”已翻译：** 比较两只宝可梦时，“发光”一栏的“是”在英语、西班牙语和中文界面中显示为葡萄牙语。
+- **Legends: Z-A 存档打开缓慢：** 进度较多的 Legends: Z-A 存档打开时最多要 30 秒，期间画面卡住，因为游戏页面以较慢的方式读取数千个标记；在 Android 上，系统可能因此关闭应用。现在不到一秒就能打开。
 
 ## 0.5.8 — 2026-12-04
 

@@ -5,10 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Next version
+## 0.5.9 — 2026-12-05
 
 ### 🔧 Fixes
 - **“Yes” translated in Compare:** when comparing two Pokémon, the Shiny “Yes” showed in Portuguese in the English, Spanish and Chinese interface.
+- **Legends: Z-A saves opening slowly:** an advanced Legends: Z-A save took up to 30 seconds to open, with the screen frozen, because the Game page read its thousands of flags the slow way; on Android, the system could close the app in the meantime. It now opens in under a second.
 
 ## 0.5.8 — 2026-12-04
 
