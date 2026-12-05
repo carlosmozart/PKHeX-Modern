@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## Next version
+
+### 🔧 Fixes
+- **“Yes” translated in Compare:** when comparing two Pokémon, the Shiny “Yes” showed in Portuguese in the English, Spanish and Chinese interface.
+
 ## 0.5.8 — 2026-12-04
 
 ### 📖 Pokédex

@@ -7,6 +7,11 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
+## Próxima versão
+
+### 🔧 Correções
+- **“Sim” traduzido no comparar:** ao comparar dois Pokémon, o Shiny “Sim” aparecia em português na interface em inglês, espanhol e chinês.
+
 ## 0.5.8 — 2026-12-04
 
 ### 📖 Pokédex

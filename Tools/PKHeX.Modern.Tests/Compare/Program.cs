@@ -117,6 +117,7 @@ vm.ToggleMark(vm.Boxes.Slots[0], false); vm.ToggleMark(vm.Boxes.Slots[1], false)
 vm.CompareMarked(); Pump(20);
 Check("em inglês", vm.Compare!.Summary.Contains("fields differ") && vm.Compare.Rows.Any(r => r.Field == "Nature") && vm.Compare.Rows.Any(r => r.Field == "Stats"),
     vm.Compare.Summary + " | " + string.Join(", ", vm.Compare.Rows.Take(6).Select(r => r.Field)));
+Check("Shiny Sim/Não traduzido", Loc.T("Sim") == "Yes" && Loc.T("Não") == "No");
 win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-en.png"));
 Loc.Load(Loc.Portuguese);
 App.ShowShortcuts = false;

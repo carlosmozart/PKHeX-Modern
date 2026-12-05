@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## 下一版本
+
+### 🔧 修复
+- **比较中的“是”已翻译：** 比较两只宝可梦时，“发光”一栏的“是”在英语、西班牙语和中文界面中显示为葡萄牙语。
+
 ## 0.5.8 — 2026-12-04
 
 ### 📖 图鉴
