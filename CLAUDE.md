@@ -70,6 +70,13 @@ O usuário delega levas de funções ao Codex com enunciados `TAREFA-CODEX-FUNCO
 
 Última release: **0.5.9** (05/12/2026). A issue 4 (Android fechando ao abrir um save, usuário chinês) teve como provável causa o Z-A lento corrigido na 0.5.9; falta o usuário confirmar o jogo. Nenhuma tarefa pedida ficou pela metade; o que segue são ideias e conferências ainda não feitas.
 
+- **Próxima tarefa (06/12/2026): `TAREFA-ABRIR-SAVE-ANDROID.md`**, na raiz. Ela traz:
+  - abrir o save fora da thread da interface, para evitar o “não está respondendo” no Android;
+  - o marcador `opening.json`, que avisa na abertura seguinte quando o app fechou ao abrir um save, oferece o diagnóstico e não reabre esse save sozinho;
+  - a fila do que vem depois.
+
+  Leia a tarefa inteira antes de começar e apague o arquivo quando a versão sair.
+
 - **No celular (testar no aparelho do usuário, tema ORAS + fonte Pokémon GB):** as telas da 0.4.26 e 0.4.27 (Início com status, barra lateral em grupos com ícones, resumo e fábrica de ovos da Pokédex, aba Nuzlocke, cartão e editor do modo Hardcore); também a tela cheia (0.4.18), o toque longo nos botões e o segurar-e-arrastar de slot (0.4.16); e os gestos da 0.5.0 (deslizar entre caixas sem atrapalhar o segurar-e-arrastar nem a rolagem, e puxar a lista de Saves para reler). Para conferir sem o aparelho, renderize o `MobileShell` em 892×412 (como o `Tools/PKHeX.Modern.Tests/Docs` faz com a captura `android.png`).
 - **Ideias vindas do PKForge** (github.com/sofianeelhor/PKForge, concorrente no Android, analisado em 16/10/2026), em ordem de interesse:
   1. ~~Achar sozinho os saves dos emuladores no Android~~: feito na 0.4.28 (`Services/EmulatorSaves.cs`). **Falta conferir no aparelho**: o pedido do “acesso a todos os arquivos”, as pastas reais de cada emulador e a gravação de volta.
@@ -77,6 +84,11 @@ O usuário delega levas de funções ao Codex com enunciados `TAREFA-CODEX-FUNCO
   3. **Pequenas:** travar caixa, natureza mantendo o shiny e conjuntos prontos na mochila saíram na 0.4.28; o QR com o set do Showdown ficou de lado (copiar e colar resolve).
   - Fora de escopo: ROM hacks (exigem um fork do Core), o "Poképark" e a segunda tela de portáteis duplos.
   - **PKForge 3.2.0** (12/11/2026, analisado em 27/11): Item Bank, Pokéwalker e widgets na tela inicial, seção de saves com snapshots/comparar/converter para outro emulador, “Pokémon History” no Bank, exportar e importar tudo num arquivo, My OldBoy!/PokeDaisy/Afterplay e muitos ROM hacks. My OldBoy! já entrou na busca de emuladores (o PokeDaisy não tem pasta fixa: cai na varredura das pastas do usuário). Ideias seguintes, em ordem: exportar e importar tudo num arquivo (Bank, preferências, caçadas), converter o save para outro emulador, um banco de itens (guardar itens entre saves e gerações, numa aba do Bank), widgets no Android.
+  - **PKForge 3.2.1 a 3.2.3** (04 a 06/12/2026, analisados em 06/12): conquistas com temas liberados por elas, choro dos Pokémon, Pokédex Nacional, ferramentas de batalha (confrontos, checagem da equipe, speed tiers), equipes aleatórias com “sem lendários”, menu de RNG/IVs, formulários de issue (inclusive “save não encontrado”) e ROM hacks (Boundless Black 2). Ideias para nós, em ordem:
+    1. **Speed tiers na página Equipe:** ao lado da análise de tipos, a Velocidade de cada Pokémon da equipe no nível 50/100 com a natureza e os EVs que ele tem, e quem age primeiro (atributos calculados pelo Core).
+    2. **Equipe aleatória legal:** gerar uma equipe para desafios com filtros (sem lendários, geração, tipo), pelo legalizador de encontros (`EncounterDatabase`); apelo público para o X.
+    3. **Modelo de issue “save não encontrado”** (Android): pedir emulador, pasta e versão, para conferir a busca de `Services/EmulatorSaves.cs`.
+    - Fora: conquistas e temas liberados por elas (fogem do estilo de ferramenta), choro dos Pokémon (o Avalonia não tem áudio pronto), ROM hacks e RNG.
 - **"✨ Caçada shiny": etapas 1 e 2 feitas** (saíram na 0.4.29). Etapa 1: contador, chances por método (`Services/ShinyOdds.cs`), ficha do alvo e "Achei!" pelo save. Etapa 2: fases (à mão ou oferecidas pelo "Achei!" quando aparece shiny de outra espécie), troféus com "Ir" para o Pokémon e CSV (`ShinyHuntData` em `shiny-hunt.json`; o arquivo da etapa 1 ainda abre). Ficaram de fora, por falta de valores seguros: Poké Radar do XY/BDSP, DexNav, Ultra Wormholes, Number Battled/Brilliant Aura e os bônus do Z-A; e o som da contagem (o Avalonia não tem áudio pronto). Também fora, de propósito: contador flutuante sobre o jogo, atalhos globais, Stream Deck e receitas de sanduíche.
 - **macOS:** a 0.4.29 passou a assinar o bundle (ad-hoc) para tirar o aviso “danificado”. **Falta a confirmação de um usuário com Mac** (um usuário no macOS 26.6.2 reportou o problema). A notarização paga continua adiada.
 - **Save de teste inválido:** `saves/legends Arceus.sav` (345.600 bytes) não é reconhecido pelo Core; trocar por um save real de Legends: Arceus para cobrir o editor desse jogo.
