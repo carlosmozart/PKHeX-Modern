@@ -51,6 +51,9 @@ public static class DiagnosticReport
     private static string SafeLogLine(string line)
     {
         if (string.IsNullOrWhiteSpace(line)) return "";
+        // Linhas informativas do proprio app (CrashLog.Info): texto montado sem caminhos nem nomes; o Redact ainda passa.
+        var info = Regex.Match(line, @"^(?<stamp>\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\s*)\[info\]\s?(?<text>.*)$");
+        if (info.Success) return info.Groups["stamp"].Value + "[info] " + info.Groups["text"].Value;
         // Exception messages are arbitrary strings and can contain trainers, serialized saves, or paths.
         var exception = Regex.Match(line, @"^(?<stamp>\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\s*)?(?:\s*--->\s*)?(?<type>[\w.]+Exception)(?::.*)?$");
         if (exception.Success) return exception.Groups["stamp"].Value + exception.Groups["type"].Value + ": " + Loc.T("[mensagem omitida]");

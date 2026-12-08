@@ -47,11 +47,13 @@ public sealed class App : Application
             Theme.AccentTheme.Apply(Theme.AccentTheme.Find(settings.AccentColor));
             var vm = new MainViewModel(settings);
             Services.CrashLog.Install(msg => vm.Status = msg);
-            if (desktop.Args is [{ } path, ..] && System.IO.File.Exists(path))
-                vm.Open(path);
-            else if (settings.OpenLastSaveOnStartup && vm.HasLastSave)
-                vm.Open(settings.LastSavePath!);
-            desktop.MainWindow = new MainWindow { DataContext = vm };
+            // O app fechou no meio da ultima abertura? (antes de qualquer abertura automatica)
+            var leftover = Services.OpenGuard.TakeLeftover();
+            var path = desktop.Args is [{ } arg, ..] && System.IO.File.Exists(arg) ? arg : null;
+            var window = new MainWindow { DataContext = vm };
+            // O save abre depois que a janela aparece, pelo caminho assincrono (a janela nao fica em branco esperando).
+            window.Opened += (_, _) => _ = vm.StartupAsync(path, leftover, openLast: true);
+            desktop.MainWindow = window;
         }
         if (ApplicationLifetime is ISingleViewApplicationLifetime mobile)
         {
@@ -78,11 +80,15 @@ public sealed class App : Application
             settings.ExternalBankFolders.RemoveAll(p => !bankFolders.IsMirror(p));
             var vm = created = new MainViewModel(settings);
             Services.CrashLog.Install(msg => vm.Status = msg);
+            var leftover = Services.OpenGuard.TakeLeftover();
             MainView.BankFolders = bankFolders;
             MainView.Documents = new Services.MobileDocuments(root);
             MainView.SaveFolder = new Services.MobileSaveFolder(root, MainView.Documents);
             ShowShortcuts = false;
             mobile.MainView = new MobileShell(vm);
+            // O celular nao abre save sozinho: so o aviso, se o app fechou ao abrir um save na ultima vez.
+            if (leftover is not null)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.StartupAsync(null, leftover, openLast: false), Avalonia.Threading.DispatcherPriority.Background);
         }
         base.OnFrameworkInitializationCompleted();
     }

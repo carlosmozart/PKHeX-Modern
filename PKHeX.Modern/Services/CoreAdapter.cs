@@ -534,7 +534,7 @@ public static class CoreAdapter
         {
             var clone = pk.Clone();
             if (clone.GetType() == sav.PKMType)
-                return clone;
+                return IsFormInGame(sav, clone, out error) ? clone : null;
             var converted = ConvertToType(clone, sav.PKMType, out var result);
             if (converted is null)
             {
@@ -546,6 +546,8 @@ public static class CoreAdapter
                 error = $"{SpeciesNames[pk.Species]} não existe em {GetGameName(sav)}.";
                 return null;
             }
+            if (!IsFormInGame(sav, converted, out error))
+                return null;
             sav.AdaptToSaveFile(converted);
             converted.RefreshChecksum();
             return converted;
@@ -555,6 +557,32 @@ public static class CoreAdapter
             error = ex.Message;
             return null;
         }
+    }
+
+    /// <summary>
+    /// A especie e a forma existem no jogo de destino? O Core converte, por exemplo, o Zoroark de Hisui (ou um
+    /// Chikorita) para o formato do Sword/Shield, que nao os tem, e o jogo trava ao mostrar o Pokemon (acampamento,
+    /// batalha). As tabelas do Core listam as formas de cada jogo, inclusive as cosmeticas (Unown, Vivillon...).
+    /// </summary>
+    private static bool IsFormInGame(SaveFile sav, PKM pk, out string? error)
+    {
+        error = null;
+        if (pk.Species == 0 || pk.Species > sav.MaxSpeciesID || sav.Personal.IsPresentInGame(pk.Species, pk.Form))
+            return true;
+        if (pk.Form == 0 || !sav.Personal.IsPresentInGame(pk.Species, 0))
+        {
+            error = $"{SpeciesNames[pk.Species]} não existe em {GetGameName(sav)}.";
+            return false;
+        }
+        string form;
+        try
+        {
+            var names = FormConverter.GetFormList(pk.Species, GameInfo.Strings.types, GameInfo.Strings.forms, GameInfo.GenderSymbolUnicode, pk.Context);
+            form = pk.Form < names.Length && !string.IsNullOrWhiteSpace(names[pk.Form]) ? names[pk.Form] : $"#{pk.Form}";
+        }
+        catch { form = $"#{pk.Form}"; }
+        error = $"{SpeciesNames[pk.Species]} ({form}) não existe em {GetGameName(sav)}.";
+        return false;
     }
 
     /// <summary>Grava um Pokemon vindo de arquivo num slot. Retorna erro ou null.</summary>

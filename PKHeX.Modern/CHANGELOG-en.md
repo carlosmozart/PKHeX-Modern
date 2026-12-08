@@ -5,6 +5,15 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## Next version
+
+### 🔧 Fixes
+- **Opening a save without freezing:** the save is read in the background, with an “Opening…” notice over the screen, and the interface keeps responding; on Android, a slow open no longer makes the system close the app as “not responding”. On desktop startup, the last save opens after the window appears.
+- **Species or form the game doesn't have:** moving a Pokémon into a game that doesn't have its species or form (Hisuian Zoroark or Paldean Wooper into Sword/Shield, for example) is now refused, with a message saying which form is missing. Before, it went in, and the game could freeze at the camp or in battle.
+
+### 📋 Diagnostics
+- **Notice when the app closes while opening a save:** if the app closes in the middle of opening a save, the next time it starts it says which save it was and offers to share the diagnostics. That save does not open automatically this time, so the app doesn't close again on every start. The diagnostics now also show the slow steps of opening a save (without file or trainer names).
+
 ## 0.5.9 — 2026-12-05
 
 ### 🔧 Fixes

@@ -11,12 +11,21 @@ namespace PKHeX.Modern.Services;
 /// </summary>
 public static class CrashLog
 {
-    public static string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PKHeX.Modern", "crash.log");
+    /// <summary>Pasta do crash.log e do marcador de abertura (OpenGuard); os testes apontam para uma pasta temporaria.</summary>
+    public static string Folder { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PKHeX.Modern");
+    public static string FilePath => Path.Combine(Folder, "crash.log");
+
+    /// <summary>
+    /// Ligado pelo Install (o app de verdade). Sem ele, as linhas informativas e o marcador de abertura nao sao
+    /// gravados: as suites headless nao sujam o crash.log nem deixam um opening.json na pasta do usuario.
+    /// </summary>
+    public static bool Active { get; set; }
 
     /// <summary>Instala os handlers. <paramref name="report"/> recebe a mensagem curta para a interface.</summary>
     public static void Install(Action<string> report)
     {
+        Active = true;
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             if (e.Exception is BoxLockedException)
@@ -41,11 +50,30 @@ public static class CrashLog
         };
     }
 
+    /// <summary>
+    /// Linha informativa (nao e erro), ex.: etapas lentas ao abrir um save. Formato "[data] [info] texto", que o
+    /// DiagnosticReport mantem. Nunca ponha caminho, nome de arquivo ou do treinador no texto.
+    /// </summary>
+    public static void Info(string text)
+    {
+        if (!Active)
+            return;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [info] {text}{Environment.NewLine}");
+        }
+        catch
+        {
+            // sem onde gravar: ignora
+        }
+    }
+
     public static void Write(Exception ex)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            Directory.CreateDirectory(Folder);
             File.AppendAllText(FilePath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}{Environment.NewLine}");
         }
         catch

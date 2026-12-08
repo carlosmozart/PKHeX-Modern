@@ -7,6 +7,15 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
+## Próxima versão
+
+### 🔧 Correções
+- **Abrir save sem travar:** o save é lido em segundo plano, com o aviso “Abrindo…” por cima da tela, e a interface continua respondendo; no Android, uma abertura demorada não faz mais o sistema fechar o app por “não está respondendo”. Na inicialização do desktop, o último save abre depois que a janela aparece.
+- **Espécie ou forma que o jogo não tem:** levar um Pokémon para um jogo que não tem a espécie ou a forma dele (o Zoroark de Hisui ou o Wooper de Paldea para o Sword/Shield, por exemplo) agora é recusado, com uma mensagem dizendo qual forma falta. Antes ele entrava, e o jogo podia travar no acampamento ou em batalha.
+
+### 📋 Diagnóstico
+- **Aviso quando o app fecha ao abrir um save:** se o app fechar no meio da abertura de um save, na abertura seguinte ele avisa qual save era e oferece compartilhar o diagnóstico. Esse save não abre sozinho dessa vez, para o app não fechar de novo a cada abertura. O diagnóstico também passa a mostrar as etapas lentas da abertura (sem nomes de arquivos nem do treinador).
+
 ## 0.5.9 — 2026-12-05
 
 ### 🔧 Correções

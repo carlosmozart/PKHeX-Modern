@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using PKHeX.Core;
 using PKHeX.Modern.Services;
 
@@ -950,8 +951,99 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = $"{tab.FileName} já estava aberto (aba ativada).";
             return;
         }
-        if (await ConfirmDiscardEditAsync())
-            Open(path);
+        if (IsOpening)
+        {
+            Status = string.Format(Loc.T("Aguarde: {0} ainda está abrindo."), OpeningName);
+            return;
+        }
+        if (!await ConfirmDiscardEditAsync())
+            return;
+        // Ler o save e so calculo: vai para outra thread, e a interface continua respondendo (no Android, a thread
+        // da interface parada por uns 5 s faz o sistema fechar o app). A aba e as paginas sao montadas na volta.
+        OpeningName = ZipSaves.DisplayName(path);
+        IsOpening = true;
+        Status = string.Format(Loc.T("Abrindo {0}…"), OpeningName);
+        OpenGuard.Begin(path);
+        LoadedSave result;
+        try
+        {
+            result = await Task.Run(() => LoadForOpen(path));
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write(ex);
+            result = new LoadedSave(null, path, null, 0, "Arquivo não reconhecido como save.");
+        }
+        finally
+        {
+            IsOpening = false;
+        }
+        FinishOpen(result);
+    }
+
+    private bool _isOpening;
+    /// <summary>Um save esta sendo lido em segundo plano (aviso "Abrindo…" por cima da tela).</summary>
+    public bool IsOpening { get => _isOpening; private set { if (Set(ref _isOpening, value)) Raise(nameof(OpeningText)); } }
+    private string _openingName = "";
+    private string OpeningName { get => _openingName; set { _openingName = value; Raise(nameof(OpeningText)); } }
+    public string OpeningText => string.Format(Loc.T("Abrindo {0}…"), _openingName);
+
+    /// <summary>Leitor do save (os testes trocam por um lento para conferir que a interface continua respondendo).</summary>
+    public static Func<string, SaveFile?> SaveLoader { get; set; } = path => CoreAdapter.LoadSave(path);
+
+    /// <summary>Resultado da parte pura da abertura: o save lido (ou o motivo da falha).</summary>
+    private sealed record LoadedSave(SaveFile? Sav, string Path, string? ZipNote, long LoadMs, string? Error = null);
+
+    /// <summary>Parte pura da abertura (sem interface, roda em qualquer thread): resolve o zip e le o save.</summary>
+    private static LoadedSave LoadForOpen(string path)
+    {
+        // Zip escolhido direto (Abrir save, arrastar, linha de comando): abre o save que estiver dentro.
+        string? zipNote = null;
+        if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(path))
+        {
+            var inside = ZipSaves.ReadAll(path).Select(x => x.Path).ToList();
+            if (inside.Count == 0)
+                return new LoadedSave(null, path, null, 0, "Nenhum save reconhecido dentro deste .zip.");
+            if (inside.Count > 1)
+                zipNote = $" O zip tem {inside.Count} saves; os outros aparecem no Save Manager se o zip estiver na pasta de saves.";
+            path = inside[0];
+        }
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var sav = SaveLoader(path);
+        return sav is null
+            ? new LoadedSave(null, path, zipNote, sw.ElapsedMilliseconds, "Arquivo não reconhecido como save.")
+            : new LoadedSave(sav, path, zipNote, sw.ElapsedMilliseconds);
+    }
+
+    /// <summary>Parte de interface da abertura: aba nova (ou a ja aberta), ativacao, Pokebola e recentes.</summary>
+    private void FinishOpen(LoadedSave result)
+    {
+        if (FindTab(result.Path) is { } existing)
+        {
+            OpenGuard.End();
+            StoreActiveTab();
+            ActivateTab(existing);
+            Status = $"{existing.FileName} já estava aberto (aba ativada).";
+            return;
+        }
+        if (result.Sav is not { } sav)
+        {
+            OpenGuard.End();
+            Status = result.Error ?? "Arquivo não reconhecido como save.";
+            return;
+        }
+        OpenGuard.Loaded(sav);
+        try
+        {
+            AddAndActivate(sav, result.Path, result.ZipNote, result.LoadMs);
+        }
+        catch
+        {
+            OpenGuard.End(); // erro tratado (o app continua aberto): nao e um fechamento para avisar depois
+            throw;
+        }
+        // O marcador sai depois que a tela desenha a aba nova (prioridade abaixo da do desenho).
+        Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(OpenGuard.End, DispatcherPriority.Background), DispatcherPriority.Background);
     }
 
     /// <summary>Troca de aba (pergunta antes de descartar uma edicao nao aplicada no editor).</summary>
@@ -1034,13 +1126,20 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Carrega uma aba nas paginas: ela passa a ser "o save aberto".</summary>
-    private void ActivateTab(SaveTabViewModel tab)
+    private void ActivateTab(SaveTabViewModel tab, (string Step, long Ms)? load = null)
     {
+        // Etapas cronometradas: as que passam de meio segundo vao para o crash.log (o diagnostico mostra onde demora).
+        var timings = new List<(string Step, long Ms)>();
+        if (load is { } l)
+            timings.Add(l);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        void Lap(string step) { timings.Add((step, sw.ElapsedMilliseconds)); sw.Restart(); }
         Pokedex.LivingDex?.InvalidateSources();
         Search.InvalidateSources();
         _activeTab = tab;
         tab.IsActive = true;
         CoreAdapter.Activate(tab.Sav); // legalidade, sprites e listas do PKHeX passam a ser deste save
+        Lap("Activate");
         _sav = tab.Sav;
         _history = tab.History;
         _isDirty = tab.IsDirty;
@@ -1052,14 +1151,22 @@ public sealed partial class MainViewModel : ViewModelBase
         OnHistoryChanged();
         _selectedSlot = null;
         Editor = null;
+        sw.Restart();
         foreach (var page in AllPages)
+        {
             page.Load(tab.Sav);
+            Lap(page.GetType().Name);
+        }
         Boxes.CurrentBox = tab.CurrentBox;
         if (Settings.AccentColor == Theme.AccentTheme.GameKey)
             ApplyAccent(); // destaque na cor do jogo deste save
         // Linha do tempo: registra o save na primeira vez que a aba fica ativa (o que mudou veio do jogo)
+        sw.Restart();
         tab.Timeline ??= SaveTimeline.Record(tab.Path, tab.Sav);
+        Lap("SaveTimeline");
         Home.Load(tab.Sav);
+        Lap("Home");
+        LogSlowSteps(load is null ? "Trocar de aba" : "Abrir save", tab, timings);
         CurrentPage = tab.LastPage ?? Home; // save recem-aberto cai no Inicio
         foreach (var p in (string[])[nameof(IsDirty), nameof(PendingActions), nameof(PendingText), nameof(HasSave), nameof(ShowLastSaveLink), nameof(ShowSidebarSaves), nameof(ShowEditorPanel), nameof(GameName), nameof(GameArt), nameof(TrainerInfo), nameof(Pages), nameof(ActiveTab)])
             Raise(p);
@@ -1069,6 +1176,20 @@ public sealed partial class MainViewModel : ViewModelBase
         CheckLegalityCommand.NotifyCanExecuteChanged();
         CreateCommand.NotifyCanExecuteChanged();
         _ = OfferShinyFoundAsync();
+    }
+
+    /// <summary>A partir de quanto uma etapa da abertura vai para o crash.log (as medicoes usam 0 para ver todas).</summary>
+    public static int SlowStepMs { get; set; } = 500;
+
+    /// <summary>Linha informativa com as etapas lentas (mais de 500 ms): tipo do save e da pagina, sem caminho nem treinador.</summary>
+    private static void LogSlowSteps(string what, SaveTabViewModel tab, List<(string Step, long Ms)> timings)
+    {
+        var slow = timings.Where(t => t.Ms > SlowStepMs).ToList();
+        if (slow.Count == 0)
+            return;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var steps = string.Join("; ", slow.Select(t => t.Step + " " + (t.Ms / 1000.0).ToString("0.0", inv) + " s"));
+        CrashLog.Info($"{what} ({tab.Sav.GetType().Name}, {OpenGuard.FormatSize(OpenGuard.FileSize(tab.Path))}): {steps}");
     }
 
     /// <summary>
@@ -1115,7 +1236,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         if (tab == _activeTab && !await ConfirmDiscardEditAsync())
             return;
-        if (CoreAdapter.LoadSave(path) is not { } sav)
+        if (await Task.Run(() => SaveLoader(path)) is not { } sav)
         {
             Status = "Arquivo não reconhecido como save.";
             return;
@@ -1127,35 +1248,27 @@ public sealed partial class MainViewModel : ViewModelBase
         Status = $"{tab.FileName} recarregado do disco.";
     }
 
+    /// <summary>Abertura sincrona (testes): as mesmas duas partes do OpenAsync, em sequencia e sem o marcador.</summary>
     public void Open(string path)
     {
-        // Zip escolhido direto (Abrir save, arrastar, linha de comando): abre o save que estiver dentro.
-        string? zipNote = null;
-        if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(path))
-        {
-            var inside = ZipSaves.ReadAll(path).Select(x => x.Path).ToList();
-            if (inside.Count == 0)
-            {
-                Status = "Nenhum save reconhecido dentro deste .zip.";
-                return;
-            }
-            if (inside.Count > 1)
-                zipNote = $" O zip tem {inside.Count} saves; os outros aparecem no Save Manager se o zip estiver na pasta de saves.";
-            path = inside[0];
-        }
-        if (FindTab(path) is { } existing)
+        var result = LoadForOpen(path);
+        if (FindTab(result.Path) is { } existing)
         {
             StoreActiveTab();
             ActivateTab(existing);
             Status = $"{existing.FileName} já estava aberto (aba ativada).";
             return;
         }
-        var sav = CoreAdapter.LoadSave(path);
-        if (sav is null)
+        if (result.Sav is not { } sav)
         {
-            Status = "Arquivo não reconhecido como save.";
+            Status = result.Error ?? "Arquivo não reconhecido como save.";
             return;
         }
+        AddAndActivate(sav, result.Path, result.ZipNote, result.LoadMs);
+    }
+
+    private void AddAndActivate(SaveFile sav, string path, string? zipNote, long loadMs)
+    {
         StoreActiveTab();
         SaveTabViewModel? tab = null;
         tab = new SaveTabViewModel(sav, path)
@@ -1165,7 +1278,7 @@ public sealed partial class MainViewModel : ViewModelBase
         };
         OpenSaves.Add(tab);
         Raise(nameof(HasTabs));
-        ActivateTab(tab);
+        ActivateTab(tab, ("LoadSave", loadMs));
         OpenToken++; // Pokébola abrindo (Controls/Effects.cs)
         Raise(nameof(OpenToken));
         Status = $"Aberto: {ZipSaves.DisplayName(path)}" + zipNote;

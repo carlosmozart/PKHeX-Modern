@@ -543,6 +543,16 @@
       </Border>
     </Border>
 
+    <!-- Abrindo um save (MainViewModel.OpenAsync le o save em segundo plano): a tela continua desenhando -->
+    <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Classes="dialogBackdrop" IsVisible="{Binding IsOpening}">
+      <Border Classes="card dialog" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" MaxWidth="520">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding OpeningText}" Classes="title" FontSize="16" TextWrapping="Wrap" />
+          <ProgressBar IsIndeterminate="True" />
+        </StackPanel>
+      </Border>
+    </Border>
+
     <!-- Comparar dois Pokemon (MainViewModel.Compare): cobre o app; Fechar ou Esc volta -->
     <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Classes="dialogBackdrop" IsVisible="{Binding HasCompare}">
       <Border Classes="card dialog" Margin="24" MaxWidth="1000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">

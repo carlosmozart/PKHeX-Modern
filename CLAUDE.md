@@ -70,12 +70,10 @@ O usuário delega levas de funções ao Codex com enunciados `TAREFA-CODEX-FUNCO
 
 Última release: **0.5.9** (05/12/2026). A issue 4 (Android fechando ao abrir um save, usuário chinês) teve como provável causa o Z-A lento corrigido na 0.5.9; falta o usuário confirmar o jogo. Nenhuma tarefa pedida ficou pela metade; o que segue são ideias e conferências ainda não feitas.
 
-- **Próxima tarefa (06/12/2026): `TAREFA-ABRIR-SAVE-ANDROID.md`**, na raiz. Ela traz:
-  - abrir o save fora da thread da interface, para evitar o “não está respondendo” no Android;
-  - o marcador `opening.json`, que avisa na abertura seguinte quando o app fechou ao abrir um save, oferece o diagnóstico e não reabre esse save sozinho;
-  - a fila do que vem depois.
-
-  Leia a tarefa inteira antes de começar e apague o arquivo quando a versão sair.
+- **`TAREFA-ABRIR-SAVE-ANDROID.md` feita em 07/12/2026** (em "Próxima versão", sem commit): o save é lido em segundo plano com o aviso “Abrindo…”, e o marcador `opening.json` (`Services/OpenGuard.cs`) avisa na abertura seguinte quando o app fechou ao abrir um save. Detalhes e tempos estão no `CONTINUAR.md`. Faltam:
+  - medir e conferir no celular;
+  - ao soltar a versão, apagar o arquivo da tarefa e responder na issue 4, em chinês e inglês;
+  - depois, a fila do fim da tarefa (copiada para cá quando o arquivo for apagado).
 
 - **No celular (testar no aparelho do usuário, tema ORAS + fonte Pokémon GB):** as telas da 0.4.26 e 0.4.27 (Início com status, barra lateral em grupos com ícones, resumo e fábrica de ovos da Pokédex, aba Nuzlocke, cartão e editor do modo Hardcore); também a tela cheia (0.4.18), o toque longo nos botões e o segurar-e-arrastar de slot (0.4.16); e os gestos da 0.5.0 (deslizar entre caixas sem atrapalhar o segurar-e-arrastar nem a rolagem, e puxar a lista de Saves para reler). Para conferir sem o aparelho, renderize o `MobileShell` em 892×412 (como o `Tools/PKHeX.Modern.Tests/Docs` faz com a captura `android.png`).
 - **Ideias vindas do PKForge** (github.com/sofianeelhor/PKForge, concorrente no Android, analisado em 16/10/2026), em ordem de interesse:
@@ -89,6 +87,7 @@ O usuário delega levas de funções ao Codex com enunciados `TAREFA-CODEX-FUNCO
     2. **Equipe aleatória legal:** gerar uma equipe para desafios com filtros (sem lendários, geração, tipo), pelo legalizador de encontros (`EncounterDatabase`); apelo público para o X.
     3. **Modelo de issue “save não encontrado”** (Android): pedir emulador, pasta e versão, para conferir a busca de `Services/EmulatorSaves.cs`.
     - Fora: conquistas e temas liberados por elas (fogem do estilo de ferramenta), choro dos Pokémon (o Avalonia não tem áudio pronto), ROM hacks e RNG.
+  - **PKForge 3.2.4** (07/12/2026, analisado no mesmo dia): ROM hack Quetzal, início mais rápido e a correção do Sword/Shield que travava com um Pokémon numa forma que o jogo não tem (Zoroark de Hisui). Nós tínhamos o mesmo bug: o `CoreAdapter.ConvertForSave` agora recusa espécie ou forma ausente no jogo de destino (`IsFormInGame`, pela tabela do Core; a PKForge converte para a forma normal), em "Próxima versão".
 - **"✨ Caçada shiny": etapas 1 e 2 feitas** (saíram na 0.4.29). Etapa 1: contador, chances por método (`Services/ShinyOdds.cs`), ficha do alvo e "Achei!" pelo save. Etapa 2: fases (à mão ou oferecidas pelo "Achei!" quando aparece shiny de outra espécie), troféus com "Ir" para o Pokémon e CSV (`ShinyHuntData` em `shiny-hunt.json`; o arquivo da etapa 1 ainda abre). Ficaram de fora, por falta de valores seguros: Poké Radar do XY/BDSP, DexNav, Ultra Wormholes, Number Battled/Brilliant Aura e os bônus do Z-A; e o som da contagem (o Avalonia não tem áudio pronto). Também fora, de propósito: contador flutuante sobre o jogo, atalhos globais, Stream Deck e receitas de sanduíche.
 - **macOS:** a 0.4.29 passou a assinar o bundle (ad-hoc) para tirar o aviso “danificado”. **Falta a confirmação de um usuário com Mac** (um usuário no macOS 26.6.2 reportou o problema). A notarização paga continua adiada.
 - **Save de teste inválido:** `saves/legends Arceus.sav` (345.600 bytes) não é reconhecido pelo Core; trocar por um save real de Legends: Arceus para cobrir o editor desse jogo.

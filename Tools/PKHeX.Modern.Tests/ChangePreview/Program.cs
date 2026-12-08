@@ -92,4 +92,19 @@ var cancel = vm.Editor!.PreviewLegalizeAsync(false);
 Wait(() => cancel.IsCompleted, () => vm.Dialog?.Complete(false));
 Check("cancelamento sem edição", before.SequenceEqual(Stored(vm.ActiveTab.Sav.GetBoxSlotAtIndex(0, 0))));
 win.Close();
+// Especie ou forma que o jogo de destino nao tem: recusada (o Sword/Shield travava com o Zoroark de Hisui)
+var shield = BlankSaveFile.Get(GameVersion.SH);
+PKM Make(PKM pk, Species species, byte form) { pk.Species = (ushort)species; pk.Form = form; pk.CurrentLevel = 50; pk.Version = GameVersion.SL; return pk; }
+string? why;
+Check("Zoroark de Hisui (PK9) recusado no Shield", CoreAdapter.ConvertForSave(shield, Make(new PK9(), Species.Zoroark, 1), out why) is null && why is not null && why.Contains("Zoroark (") && why.Contains("não existe em"));
+Check("Zoroark de Hisui (Legends: Arceus) recusado no Shield", CoreAdapter.ConvertForSave(shield, Make(new PA8(), Species.Zoroark, 1), out _) is null);
+Check("Wooper de Paldea recusado no Shield", CoreAdapter.ConvertForSave(shield, Make(new PK9(), Species.Wooper, 1), out _) is null);
+Check("PK8 já no formato com forma ausente recusado", CoreAdapter.ConvertForSave(shield, Make(new PK8(), Species.Growlithe, 1), out _) is null);
+Check("espécie fora do Shield recusada", CoreAdapter.ConvertForSave(shield, Make(new PK9(), Species.Chikorita, 0), out why) is null && why == $"{CoreAdapter.SpeciesNames[(int)Species.Chikorita]} não existe em {CoreAdapter.GetGameName(shield)}.");
+Check("forma de Galar e Zoroark normal aceitos", CoreAdapter.ConvertForSave(shield, Make(new PK9(), Species.Meowth, 2), out _) is { Form: 2 } && CoreAdapter.ConvertForSave(shield, Make(new PK9(), Species.Zoroark, 0), out _) is not null);
+Check("Zoroark de Hisui aceito no Scarlet", CoreAdapter.ConvertForSave(BlankSaveFile.Get(GameVersion.SL), Make(new PA8(), Species.Zoroark, 1), out _) is { Form: 1 });
+Check("Unown, Vivillon e Alcremie (formas cosméticas) aceitos", CoreAdapter.ConvertForSave(BlankSaveFile.Get(GameVersion.HG), Make(new PK4(), Species.Unown, 27), out _) is not null
+    && CoreAdapter.ConvertForSave(BlankSaveFile.Get(GameVersion.SL), Make(new PK7(), Species.Vivillon, 17), out _) is { Form: 17 }
+    && CoreAdapter.ConvertForSave(shield, Make(new PK9(), Species.Alcremie, 8), out _) is { Form: 8 });
+Check("Vivillon recusado no Shield (não está no jogo)", CoreAdapter.ConvertForSave(shield, Make(new PK7(), Species.Vivillon, 17), out _) is null);
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

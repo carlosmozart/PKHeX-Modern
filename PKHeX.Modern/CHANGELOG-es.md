@@ -5,6 +5,15 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## Próxima versión
+
+### 🔧 Correcciones
+- **Abrir una partida sin congelarse:** la partida se lee en segundo plano, con el aviso “Abriendo…” sobre la pantalla, y la interfaz sigue respondiendo; en Android, una apertura lenta ya no hace que el sistema cierre la app por “no responde”. Al iniciar en escritorio, la última partida se abre después de que aparece la ventana.
+- **Especie o forma que el juego no tiene:** llevar un Pokémon a un juego que no tiene su especie o su forma (el Zoroark de Hisui o el Wooper de Paldea a Sword/Shield, por ejemplo) ahora se rechaza, con un mensaje que indica qué forma falta. Antes entraba, y el juego podía congelarse en el campamento o en combate.
+
+### 📋 Diagnóstico
+- **Aviso cuando la app se cierra al abrir una partida:** si la app se cierra a mitad de abrir una partida, la próxima vez que se inicia avisa cuál era y ofrece compartir el diagnóstico. Esa partida no se abre sola esta vez, para que la app no vuelva a cerrarse en cada inicio. El diagnóstico también muestra ahora los pasos lentos de la apertura (sin nombres de archivos ni del entrenador).
+
 ## 0.5.9 — 2026-12-05
 
 ### 🔧 Correcciones
