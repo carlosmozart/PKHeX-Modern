@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Próxima versión
+## 0.5.10 — 2026-12-08
 
 ### 📖 Pokédex
 - **Marcar una especie como vista o capturada:** el panel de la especie ahora cambia la Pokédex de la partida abierta en los dos sentidos: además de “Quitar captura” y “Marcar como nunca vista”, hay “Marcar como vista” y “Marcar como capturada”. No pregunta antes (no borra nada), tiene Ctrl+Z y solo va al archivo con Guardar. Sugerencia de la comunidad en Discussions.

@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Next version
+## 0.5.10 — 2026-12-08
 
 ### 📖 Pokédex
 - **Mark a species as seen or caught:** the species panel now changes the open save's Pokédex both ways: besides “Remove caught” and “Mark as never seen”, there are “Mark as seen” and “Mark as caught”. It doesn't ask first (nothing is erased), has Ctrl+Z and only goes to the file with Save. A community suggestion from Discussions.

@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## 下一版本
+## 0.5.10 — 2026-12-08
 
 ### 📖 图鉴
 - **将单个宝可梦标记为见过或已捕获：** 宝可梦面板现在可以双向修改已打开存档的图鉴：除了“移除捕获”和“标记为从未见过”，还有“标记为见过”和“标记为已捕获”。因为不会删除任何内容，所以不会先询问；可用 Ctrl+Z 撤销，只有保存后才会写入文件。来自 Discussions 社区的建议。

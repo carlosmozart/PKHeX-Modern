@@ -68,13 +68,12 @@ O usuário delega levas de funções ao Codex com enunciados `TAREFA-CODEX-FUNCO
 
 ## Pendências em aberto (25/10/2026)
 
-Última release: **0.5.9** (05/12/2026). A issue 4 (Android fechando ao abrir um save, usuário chinês) teve como provável causa o Z-A lento corrigido na 0.5.9; falta o usuário confirmar o jogo. Nenhuma tarefa pedida ficou pela metade; o que segue são ideias e conferências ainda não feitas.
+Última release: **0.5.10** (08/12/2026). A issue 4 (Android fechando ao abrir um save, usuário chinês) teve como provável causa o Z-A lento corrigido na 0.5.9; a 0.5.10 lê o save em segundo plano e avisa se o app fechou ao abrir um save. Falta o usuário confirmar. Nenhuma tarefa pedida ficou pela metade; o que segue são ideias e conferências ainda não feitas.
 
-- **`TAREFA-ABRIR-SAVE-ANDROID.md` feita em 07/12/2026** (em "Próxima versão", sem commit): o save é lido em segundo plano com o aviso “Abrindo…”, e o marcador `opening.json` (`Services/OpenGuard.cs`) avisa na abertura seguinte quando o app fechou ao abrir um save. Detalhes e tempos estão no `CONTINUAR.md`. Faltam:
-  - medir e conferir no celular;
-  - ao soltar a versão, apagar o arquivo da tarefa e responder na issue 4, em chinês e inglês;
-  - depois, a fila do fim da tarefa (copiada para cá quando o arquivo for apagado).
-
+- **Abrir o save sem travar (0.5.10):** a tarefa `TAREFA-ABRIR-SAVE-ANDROID.md` saiu na 0.5.10 e o arquivo foi apagado. O save é lido em segundo plano, com o aviso “Abrindo…”, e o marcador `opening.json` (`Services/OpenGuard.cs`) avisa na abertura seguinte quando o app fechou ao abrir um save. Os tempos estão no `CONTINUAR.md`. Falta medir e conferir no celular. Fila seguinte, em ordem:
+  1. conferir no celular (lista abaixo, em “No celular”);
+  2. **exportar e importar tudo num arquivo**, em Ajustes: o Bank, as preferências, as caçadas shiny (`shiny-hunt.json`) e os conjuntos da mochila, num `.zip`. A importação mostra o que vai substituir e faz backup antes; ajuda quem troca de celular, o maior público;
+  3. speed tiers na página Equipe; 4. equipe aleatória legal; 5. modelo de issue “save não encontrado” (as três do PKForge 3.2.x, abaixo).
 - **No celular (testar no aparelho do usuário, tema ORAS + fonte Pokémon GB):** as telas da 0.4.26 e 0.4.27 (Início com status, barra lateral em grupos com ícones, resumo e fábrica de ovos da Pokédex, aba Nuzlocke, cartão e editor do modo Hardcore); também a tela cheia (0.4.18), o toque longo nos botões e o segurar-e-arrastar de slot (0.4.16); e os gestos da 0.5.0 (deslizar entre caixas sem atrapalhar o segurar-e-arrastar nem a rolagem, e puxar a lista de Saves para reler). Para conferir sem o aparelho, renderize o `MobileShell` em 892×412 (como o `Tools/PKHeX.Modern.Tests/Docs` faz com a captura `android.png`).
 - **Ideias vindas do PKForge** (github.com/sofianeelhor/PKForge, concorrente no Android, analisado em 16/10/2026), em ordem de interesse:
   1. ~~Achar sozinho os saves dos emuladores no Android~~: feito na 0.4.28 (`Services/EmulatorSaves.cs`). **Falta conferir no aparelho**: o pedido do “acesso a todos os arquivos”, as pastas reais de cada emulador e a gravação de volta.

@@ -7,7 +7,7 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
-## Próxima versão
+## 0.5.10 — 2026-12-08
 
 ### 📖 Pokédex
 - **Marcar uma espécie como vista ou capturada:** o painel da espécie agora muda a Pokédex do save aberto nos dois sentidos: além de “Tirar captura” e “Marcar como nunca vista”, há “Marcar como vista” e “Marcar como capturada”. Não pergunta antes (não apaga nada), tem Ctrl+Z e só vai para o arquivo com Salvar. Sugestão da comunidade nas Discussions.
