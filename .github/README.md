@@ -9,7 +9,9 @@ Feita em Avalonia, com tema escuro e claro, temas inspirados nos jogos e interfa
 [![Última versão](https://img.shields.io/github/v/release/carlosmozart/PKHeX-Modern?label=vers%C3%A3o&sort=semver)](https://github.com/carlosmozart/PKHeX-Modern/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/carlosmozart/PKHeX-Modern/total?label=downloads)](https://github.com/carlosmozart/PKHeX-Modern/releases)
 
-🌐 **Site do projeto: [allgenwiki.com/pkhex](https://allgenwiki.com/pkhex/)**
+[![Site do projeto](https://img.shields.io/badge/site-allgenwiki.com%2Fpkhex-e5484d)](https://allgenwiki.com/pkhex/)
+
+🌐 **Conheça o site do projeto: [allgenwiki.com/pkhex](https://allgenwiki.com/pkhex/)**. Ele mostra cada função com uma captura e tem o download que já marca o pacote do seu sistema, em português, inglês, espanhol e chinês.
 
 ![Início](/PKHeX.Modern/docs/home.png)
 
@@ -33,7 +35,7 @@ O PKHeX original é só para Windows. O PKHeX Modern roda nos quatro sistemas, s
 - **Caixas, equipe e editor lado a lado**, com arrastar e soltar, desfazer/refazer, busca global (Ctrl+F) e verificação de legalidade do save inteiro.
 - **Save Manager**: todos os saves da pasta com o selo de cada jogo, saves dentro de .zip (JKSV), backups automáticos antes de salvar e restauração, com **comparar o backup com o save atual** (Pokémon, shinies, insígnias, Pokédex, horas e dinheiro) antes de restaurar.
 - **Bank local** em bancos e caixas, pastas de `.pk*` como banco e um segundo save aberto para trocar Pokémon entre jogos, com conversão de geração.
-- **Pokédex centralizada** juntando todos os saves e o bank, com living dex, shiny dex, formas e gêneros, um **planejador de Living Dex** que organiza as caixas do save com prévia e um único desfazer, e **completar a Pokédex do save** (vistas, capturadas, formas, gêneros e idiomas) em um clique.
+- **Pokédex centralizada** juntando todos os saves e o bank, com living dex, shiny dex, formas e gêneros, um **planejador de Living Dex** que organiza as caixas do save com prévia e um único desfazer, e **completar a Pokédex do save** (vistas, capturadas, formas, gêneros e idiomas) em um clique. Cada espécie também pode ser marcada ou desmarcada sozinha, e os cartões mostram de relance o que foi visto (colorido), capturado (Pokébola) e guardado (caixa).
 - **Pesquisa em todos os saves e no bank**, com **auditoria de duplicados** (cópias idênticas, backups e anexados) e **Edição em lote** (inclusive legalizar vários de uma vez).
 - **Banco de encontros e eventos** para gerar Pokémon legais a partir de encontros reais e Mystery Gifts, com **Ver todos** para listar tudo o que aparece no jogo do save, filtrado por local.
 - **Página Jogo**: flags e valores de evento com nome, recordes, atalhos de eventos (lendários de novo, itens, títulos), Hall da Fama editável, Battle Frontier, Pokétch e Pokéwalker, medalhas do Pokéathlon, base secreta e atalhos de **liberar tudo** (O-Powers, Super Training, Zygarde Cells, Underground).
@@ -73,6 +75,21 @@ Mais capturas, a lista completa de funções, como compilar e a arquitetura est�
 
 > **Faça backup dos seus saves antes de editar.** O app já guarda uma cópia antes de salvar por cima, mas um backup seu nunca é demais.
 
+## Site do projeto
+
+[![PKHeX Modern: o site do projeto](/PKHeX.Modern/docs/social.png)](https://allgenwiki.com/pkhex/)
+
+O **[site do PKHeX Modern](https://allgenwiki.com/pkhex/)** apresenta o app numa página só, fácil de compartilhar:
+
+- a **Pokédex de funções**, com uma entrada para cada função e a captura da tela correspondente;
+- as capturas dos temas inspirados nos jogos e do app no celular;
+- o **download de cada sistema**, que já marca o pacote do seu computador ou celular;
+- a página inteira em português, inglês, espanhol e chinês simplificado.
+
+Se o PKHeX Modern te ajudou, mandar o link do site para um amigo ou postar nas redes é a melhor forma de ajudar o projeto a crescer.
+
+O site fica no **[All Gen Wiki](https://allgenwiki.com/)**, o outro projeto do autor: uma wiki Pokémon que sabe qual jogo você está jogando. Escolha o seu e veja a Pokédex, os mapas, os treinadores, os TMs e o roteiro daquele jogo, de Red/Blue a Legends: Z-A. As descrições em português de golpes, habilidades e itens do PKHeX Modern vêm de lá.
+
 ## Problemas, dúvidas e ideias
 
 - **Encontrou um erro ou uma tradução errada?** [Abra uma issue](https://github.com/carlosmozart/PKHeX-Modern/issues/new/choose). Há modelos para erros e para correções de tradução. Anexe o diagnóstico do app (Ajuda › Sobre › 📋), que traz a versão, o sistema e o idioma sem dados pessoais.
@@ -86,6 +103,8 @@ O PKHeX Modern é gratuito e de código aberto. Se ele te ajudou, você pode [pa
 ## English
 
 **PKHeX Modern** is a modern UI for the [PKHeX](https://github.com/kwsch/PKHeX) Pokémon save editor, running on **Windows, Linux, macOS and Android** (the original PKHeX is Windows-only). It is built on top of the unmodified `PKHeX.Core`, so save handling and legality checks are the same as PKHeX. Features include a legal mode, drag and drop between boxes and party, a save manager, a local bank, a combined Pokédex, encounter and event databases (with every encounter of the save's game, filtered by location), event flag editors, an editable Hall of Fame, Battle Frontier, Pokéathlon and secret base editors, trainer badges, one-click Pokédex completion, a Nuzlocke report, a Hardcore mode (move only, for challenges and RetroAchievements), an egg factory, a shiny hunt counter with real odds per method, a party type analysis (weaknesses, resistances and move coverage), backup comparison before restoring, game-inspired themes, legal Pokémon from pasted Showdown sets, automatic emulator save detection on Android and automatic updates. The interface is available in Portuguese, English, Spanish and Simplified Chinese (🌐 at the bottom of the sidebar). [Download the latest release](https://github.com/carlosmozart/PKHeX-Modern/releases/latest) or visit the [project site](https://allgenwiki.com/pkhex/).
+
+**Project site:** [allgenwiki.com/pkhex](https://allgenwiki.com/pkhex/) shows every feature with a screenshot, the themes and the Android app, and a download button that highlights the package for your system, in English, Portuguese, Spanish and Simplified Chinese. If PKHeX Modern helped you, sharing the site with a friend is the best way to help the project grow. It lives on [All Gen Wiki](https://allgenwiki.com/), the author's other project: a Pokémon wiki that knows which game you're playing.
 
 **Bugs, translation fixes and ideas:** [open an issue](https://github.com/carlosmozart/PKHeX-Modern/issues/new/choose) (attach the app's diagnostics from Help › About › 📋) or start a [discussion](https://github.com/carlosmozart/PKHeX-Modern/discussions). Portuguese, English, Spanish or Chinese are all fine.
 

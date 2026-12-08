@@ -150,7 +150,8 @@ o download no navegador.
 
 **Pokédex centralizada**
 - Página **Pokédex** com as 1025 espécies, juntando a Pokédex de todos os saves da pasta, o save aberto e o bank.
-- Mostra o que você **possui** (caixas, equipe e bank), o que foi **capturado** ou **visto** em cada jogo e os **shiny**.
+- Mostra o que você **possui** (caixas, equipe e bank), o que foi **capturado** ou **visto** em cada jogo e os **shiny**. Nos cartões, a espécie nunca vista fica em cinza e a vista, colorida; a Pokébola marca a capturada e a caixa verde, a guardada, com uma legenda embaixo das contagens.
+- **Uma espécie só**: no painel da espécie, “Na Pokédex do save aberto” marca como vista ou capturada, tira a captura ou marca como nunca vista (da Gen 4 em diante, com formas, gêneros e idiomas), com Ctrl+Z.
 - Filtros por situação (faltando para a living dex ou shiny dex, alpha...), geração, tipo e fonte; detalhes de onde está cada Pokémon, com **Ir** para abrir no editor.
 - **Formas e gêneros** como entradas próprias (Vulpix de Alola, Unown A–?, Pyroar ♀...), para living dex completa.
 - **Planejador de Living Dex**: escolha o jogo alvo, formas e shiny e veja o melhor candidato de cada espécie entre saves e bank, os faltantes e outros exemplares. **Aplicar** organiza as caixas do save aberto em ordem nacional, com prévia exata (movimentos, cópias de fora, ocupantes realocados), slots protegidos respeitados e um único desfazer.
