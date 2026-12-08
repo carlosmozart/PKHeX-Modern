@@ -7,6 +7,10 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Next version
 
+### 📖 Pokédex
+- **Mark a species as seen or caught:** the species panel now changes the open save's Pokédex both ways: besides “Remove caught” and “Mark as never seen”, there are “Mark as seen” and “Mark as caught”. It doesn't ask first (nothing is erased), has Ctrl+Z and only goes to the file with Save. A community suggestion from Discussions.
+- **Card legend:** in the Pokédex grid, a never-seen species shows in gray and a seen one in color; the Poké Ball in the left corner means caught, and the green box in the right corner means stored (with the count). Before, “seen” and “caught but not stored” looked the same. A legend below the counts explains each icon.
+
 ### 🔧 Fixes
 - **Opening a save without freezing:** the save is read in the background, with an “Opening…” notice over the screen, and the interface keeps responding; on Android, a slow open no longer makes the system close the app as “not responding”. On desktop startup, the last save opens after the window appears.
 - **Species or form the game doesn't have:** moving a Pokémon into a game that doesn't have its species or form (Hisuian Zoroark or Paldean Wooper into Sword/Shield, for example) is now refused, with a message saying which form is missing. Before, it went in, and the game could freeze at the camp or in battle.

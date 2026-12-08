@@ -141,6 +141,45 @@ public static class SpriteService
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ushort, byte, int, bool), AvaloniaBitmap?> Species = new();
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ushort, byte, int), AvaloniaBitmap?> GraySpecies = new();
+
+    /// <summary>
+    /// Sprite da especie em tons de cinza (Pokedex: especie nunca vista, pedido da discussion 3). Cacheado; pode ser
+    /// chamado fora da thread da interface, como o <see cref="GetSpeciesSprite"/>.
+    /// </summary>
+    public static AvaloniaBitmap? GetGraySpeciesSprite(ushort species, byte form = 0, int gender = 0, EntityContext context = EntityContext.None)
+    {
+        if (GraySpecies.TryGetValue((species, form, gender), out var cached))
+            return cached;
+        AvaloniaBitmap? bmp;
+        lock (SpeciesLock)
+        {
+            if (GraySpecies.TryGetValue((species, form, gender), out cached))
+                return cached;
+            try
+            {
+                var img = BuilderFor(species).GetSprite(species, form, (byte)gender, 0, 0, false, Shiny.Never, context).Clone();
+                var px = img.Pixels;
+                for (int i = 0; i + 3 < px.Length; i += 4)
+                {
+                    int y = (px[i] * 29 + px[i + 1] * 150 + px[i + 2] * 77) >> 8;
+                    px[i] = px[i + 1] = px[i + 2] = (byte)(72 + y * 2 / 5); // cinza medio, ainda com os detalhes
+                }
+                bmp = Convert(img, false, CacheScale);
+            }
+            catch
+            {
+                bmp = null;
+            }
+            GraySpecies[(species, form, gender)] = bmp;
+        }
+        return bmp;
+    }
+
+    /// <summary>Ja gerado em cinza? (a grade da Pokedex mostra na hora, sem esperar o segundo plano)</summary>
+    public static bool TryGetCachedGraySpeciesSprite(ushort species, out AvaloniaBitmap? sprite, byte form = 0, int gender = 0)
+        => GraySpecies.TryGetValue((species, form, gender), out sprite);
+
     /// <summary>Sprite da especie ja gerado (ou null se ainda nao foi). Nao gera nada.</summary>
     public static bool TryGetCachedSpeciesSprite(ushort species, bool shiny, out AvaloniaBitmap? sprite, byte form = 0, int gender = 0)
         => Species.TryGetValue((species, form, gender, shiny), out sprite);

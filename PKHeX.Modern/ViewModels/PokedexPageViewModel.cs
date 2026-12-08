@@ -153,6 +153,20 @@ public sealed class PokedexPageViewModel : PageViewModel
             return;
         var species = card.Entry.Species;
         var name = GameInfo.Strings.Species[species];
+        if (action is DexSpeciesAction.Seen or DexSpeciesAction.Caught)
+        {
+            // Marcar nao apaga nada: sem pergunta (Ctrl+Z desfaz)
+            bool caught = action == DexSpeciesAction.Caught;
+            var marked = caught ? $"{name} marcada como capturada" : $"{name} marcada como vista";
+            EditSave(marked, () => DexCompletion.ApplySpecies(sav, species, action));
+            bool changed = caught ? sav.GetCaught(species) : sav.GetSeen(species) || sav.GetCaught(species);
+            Raise(nameof(DexCounts));
+            RaiseSelectedDex();
+            _report(changed ? $"{marked}. {DexCountText(sav)}. Salve para gravar."
+                       : $"{name} não está na Pokédex deste jogo: nada mudou.");
+            await RefreshAsync();
+            return;
+        }
         var details = sav.Generation >= 4 ? " Vale para todas as formas, gêneros e idiomas da espécie." : "";
         var (title, message, ok, done) = action switch
         {
@@ -231,6 +245,10 @@ public sealed class PokedexPageViewModel : PageViewModel
     public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); SyncCommand.NotifyCanExecuteChanged(); SyncAllCommand.NotifyCanExecuteChanged(); } }
     public string Summary { get; private set; } = "";
     public string Stats { get; private set; } = "";
+    // Legenda dos cartoes: o mesmo Pokemon em cinza (nunca vista) e colorido (vista), e a Poke Ball (capturada)
+    public Avalonia.Media.Imaging.Bitmap? LegendUnseen => SpriteService.GetGraySpeciesSprite(25);
+    public Avalonia.Media.Imaging.Bitmap? LegendSeen => SpriteService.GetSpeciesSprite(25, false);
+    public Avalonia.Media.Imaging.Bitmap? LegendBall => SpriteService.GetBallSprite(4);
 
     // Filtros
     public IReadOnlyList<string> StatusOptions { get; } =
@@ -349,7 +367,11 @@ public sealed class PokedexPageViewModel : PageViewModel
     public async Task RefreshAsync()
     {
         if (IsBusy)
+        {
+            _refreshAgain = true; // mudou durante a leitura (ex.: marcar vista e logo capturada): le de novo no fim
             return;
+        }
+        _refreshAgain = false;
         IsBusy = true;
         Summary = "Lendo saves e bank...";
         Raise(nameof(Summary));
@@ -390,7 +412,10 @@ public sealed class PokedexPageViewModel : PageViewModel
         {
             IsBusy = false;
         }
+        if (_refreshAgain)
+            await RefreshAsync();
     }
+    private bool _refreshAgain;
 
     /// <summary>Mesmos cartoes com dados novos (a grade nao e recriada); cria se a quantidade mudou.</summary>
     private static IReadOnlyList<DexCardViewModel> Reuse(IReadOnlyList<DexCardViewModel> cards, IReadOnlyList<DexEntry> entries)
@@ -684,25 +709,40 @@ public sealed class DexCardViewModel(DexEntry entry) : ViewModelBase
 
     private Bitmap? _sprite;
     private bool _spriteRequested;
-    /// <summary>Gerado em segundo plano na primeira vez que o cartao aparece na tela (a grade fica fluida).</summary>
+    /// <summary>O sprite pedido e o cinza (especie nunca vista)?</summary>
+    private bool _spriteGray;
+    /// <summary>
+    /// Gerado em segundo plano na primeira vez que o cartao aparece na tela (a grade fica fluida). Especie nunca vista
+    /// sai em tons de cinza; ao virar vista, o cartao pede o colorido.
+    /// </summary>
     public Bitmap? Sprite
     {
         get
         {
-            if (_spriteRequested)
+            bool gray = !IsSeen;
+            if (_spriteRequested && _spriteGray == gray)
                 return _sprite;
             _spriteRequested = true;
+            _spriteGray = gray;
             var (species, form, gender, context) = (Entry.Species, Entry.Form, Math.Max(0, (int)Entry.Gender), Entry.Context);
-            if (SpriteService.TryGetCachedSpeciesSprite(species, false, out var cached, form, gender))
+            Bitmap? cached;
+            if (gray ? SpriteService.TryGetCachedGraySpeciesSprite(species, out cached, form, gender)
+                     : SpriteService.TryGetCachedSpeciesSprite(species, false, out cached, form, gender))
                 return _sprite = cached;
-            _ = Task.Run(() => SpriteService.GetSpeciesSprite(species, false, form, gender, context)).ContinueWith(t =>
+            _ = Task.Run(() => gray ? SpriteService.GetGraySpeciesSprite(species, form, gender, context)
+                                    : SpriteService.GetSpeciesSprite(species, false, form, gender, context)).ContinueWith(t =>
             {
+                if (_spriteGray != gray || Entry.Species != species || Entry.Form != form)
+                    return; // o cartao mudou enquanto gerava
                 _sprite = t.Result;
                 Raise(nameof(Sprite));
             }, TaskScheduler.FromCurrentSynchronizationContext());
-            return null;
+            return _sprite; // o anterior fica ate o novo chegar (sem piscar)
         }
     }
+
+    /// <summary>Icone da Poke Ball no cartao: a especie esta capturada (na Pokedex de algum save ou guardada).</summary>
+    public Bitmap? CaughtIcon => IsCaught ? SpriteService.GetBallSprite(4) : null;
     public Bitmap? ShinySprite => SpriteService.GetSpeciesSprite(Entry.Species, true, Entry.Form, Math.Max(0, (int)Entry.Gender), Entry.Context);
 
     public IReadOnlyList<TypeChip> Types
@@ -755,9 +795,11 @@ public sealed class DexCardViewModel(DexEntry entry) : ViewModelBase
         IsSeen = IsCaught || seenIn.Count > 0;
         CaughtText = caughtIn.Count == 0 ? "nenhum save" : string.Join(", ", caughtIn.Select(s => s.Name));
         SeenText = seenIn.Count == 0 ? "nenhum save" : string.Join(", ", seenIn.Select(s => s.Name));
-        foreach (var p in (string[])[nameof(OwnedCount), nameof(OtherOriginCount), nameof(IsOwned), nameof(IsShinyOwned), nameof(IsAlphaOwned), nameof(FormName), nameof(HasFormName), nameof(Number), nameof(Name), nameof(IsCaught), nameof(IsSeen), nameof(IsMissing),
+        foreach (var p in (string[])[nameof(OwnedCount), nameof(OtherOriginCount), nameof(IsOwned), nameof(IsShinyOwned), nameof(IsAlphaOwned), nameof(FormName), nameof(HasFormName), nameof(Number), nameof(Name), nameof(IsCaught), nameof(IsSeen), nameof(IsMissing), nameof(CaughtIcon),
                      nameof(OwnedText), nameof(CaughtText), nameof(SeenText), nameof(StatusText), nameof(Tooltip)])
             Raise(p);
+        if (_spriteRequested && _spriteGray == IsSeen)
+            Raise(nameof(Sprite)); // virou vista (ou deixou de ser): troca o sprite cinza/colorido
     }
 }
 

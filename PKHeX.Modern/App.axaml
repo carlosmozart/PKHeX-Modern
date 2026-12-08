@@ -1138,7 +1138,32 @@
           <CheckBox Content="Cremes da Alcremie" IsChecked="{Binding IncludeAlcremie}" ToolTip.Tip="Os 9 cremes da Alcremie (os doces não são contados)" />
         </WrapPanel>
         <Border DockPanel.Dock="Top" Classes="card dexStats" Margin="0,0,0,10">
-          <TextBlock Text="{Binding Stats}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding Stats}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+            <!-- Legenda dos cartoes (discussion 3) -->
+            <WrapPanel ItemSpacing="14" LineSpacing="4">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Image Source="{Binding LegendUnseen}" Width="18" Height="18" VerticalAlignment="Center" />
+                <TextBlock Text="Cinza: nunca vista" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Image Source="{Binding LegendSeen}" Width="18" Height="18" VerticalAlignment="Center" />
+                <TextBlock Text="Colorida: vista" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Image Source="{Binding LegendBall}" Width="14" Height="14" VerticalAlignment="Center" />
+                <TextBlock Text="Pokébola: capturada" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <c:LineIcon Kind="▦" Width="14" Height="14" StrokeWidth="2.2" Foreground="{DynamicResource TintGoodForeground}" VerticalAlignment="Center" />
+                <TextBlock Text="Caixa: guardada (×2 = quantas)" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock Text="★" Classes="shiny" FontSize="11" VerticalAlignment="Center" />
+                <TextBlock Text="shiny guardado" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              </StackPanel>
+            </WrapPanel>
+          </StackPanel>
         </Border>
         <Panel>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -1159,11 +1184,19 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
                           <TextBlock Text="★" Classes="shiny" FontSize="11" IsVisible="{Binding IsShinyOwned}" />
                           <TextBlock Text="α" Classes="alpha" FontSize="11" FontWeight="Bold" IsVisible="{Binding IsAlphaOwned}" ToolTip.Tip="Alpha" />
-                          <TextBlock Text="{Binding OwnedText}" Classes="muted" FontSize="10" />
-                          <TextBlock Text="●" Classes="dexOwned" FontSize="10" IsVisible="{Binding IsOwned}" />
                         </StackPanel>
                       </Grid>
-                      <Image Grid.Row="1" Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource DexSpriteSize}" Margin="2" />
+                      <!-- Estado em cantos separados (discussion 3): Pokébola = capturada, caixa = guardada -->
+                      <Panel Grid.Row="1">
+                        <Image Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource DexSpriteSize}" Margin="2" />
+                        <Image Source="{Binding CaughtIcon}" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                               IsVisible="{Binding IsCaught}" ToolTip.Tip="Capturada" />
+                        <StackPanel Orientation="Horizontal" Spacing="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    IsVisible="{Binding IsOwned}" ToolTip.Tip="Guardada">
+                          <TextBlock Text="{Binding OwnedText}" Classes="muted" FontSize="10" VerticalAlignment="Center" />
+                          <c:LineIcon Kind="▦" Width="14" Height="14" StrokeWidth="2.2" Foreground="{DynamicResource TintGoodForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Panel>
                       <StackPanel Grid.Row="2" HorizontalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding FormName}" Classes="muted" FontSize="9" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -1285,6 +1318,12 @@
                 <TextBlock Text="NA POKÉDEX DO SAVE ABERTO" Classes="section" Margin="0" FontSize="10" />
                 <TextBlock Text="{Binding SelectedDexText}" FontSize="12" TextWrapping="Wrap" />
                 <WrapPanel ItemSpacing="6" LineSpacing="6">
+                  <Button Classes="small" Content="Marcar como vista" Command="{Binding SpeciesDexCommand}" CommandParameter="Seen"
+                          IsVisible="{Binding !SelectedSeenInSave}"
+                          ToolTip.Tip="Marca esta espécie como vista na Pokédex do save aberto, sem marcar como capturada" />
+                  <Button Classes="small accent" Content="Marcar como capturada" Command="{Binding SpeciesDexCommand}" CommandParameter="Caught"
+                          IsVisible="{Binding !SelectedCaughtInSave}"
+                          ToolTip.Tip="Marca esta espécie como vista e capturada na Pokédex do save aberto (formas e gêneros vistos, no idioma do save)" />
                   <Button Classes="small" Content="Tirar captura" Command="{Binding SpeciesDexCommand}" CommandParameter="NotCaught"
                           IsVisible="{Binding SelectedCaughtInSave}"
                           ToolTip.Tip="Desmarca esta espécie como capturada na Pokédex do save aberto; ela continua vista" />

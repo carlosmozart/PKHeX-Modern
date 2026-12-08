@@ -99,6 +99,22 @@ foreach (var file in new[] { "red.sav", "cr.sav", "em.sav", "hg.sav", "bw.sav", 
             Check($"[{file}] formas da espécie desmarcadas", z4.GetForms(sp).All(f => f == byte.MaxValue), string.Join(",", z4.GetForms(sp)));
         var reopened = Reopen(file);
         Check($"[{file}] espécie desmarcada gravada", !reopened.GetSeen(sp) && !reopened.GetCaught(sp) && others.All(reopened.GetCaught));
+        // E no outro sentido (discussion 3, segunda sugestão): marcar como vista e depois como capturada
+        Check($"[{file}] oferece marcar de volta", !dex.SelectedSeenInSave && !dex.SelectedCaughtInSave);
+        dex.SpeciesDexCommand.Execute("Seen");
+        Check($"[{file}] marcar uma espécie como vista", Wait(() => Seen(sp)) && !Caught(sp) && dex.SelectedDexText == "Vista, não capturada", dex.SelectedDexText);
+        Check($"[{file}] as outras não mudam ao marcar vista", others.All(s => Seen(s) && Caught(s)) && DexCompletion.Count(Active()) == (start.Seen, start.Caught - 1), $"{DexCompletion.Count(Active())}");
+        dex.SpeciesDexCommand.Execute("Caught");
+        Check($"[{file}] marcar uma espécie como capturada", Wait(() => Caught(sp)) && Seen(sp) && dex.SelectedDexText == "Capturada", dex.SelectedDexText);
+        Check($"[{file}] contagem volta ao início", DexCompletion.Count(Active()) == start, $"{DexCompletion.Count(Active())}");
+        Wait(() => dex.Selected is { IsCaught: true });
+        Check($"[{file}] cartão mostra a Pokébola de capturada", dex.Selected is { IsCaught: true, IsSeen: true, CaughtIcon: not null });
+        var marked = Reopen(file);
+        Check($"[{file}] espécie marcada gravada", marked.GetSeen(sp) && marked.GetCaught(sp) && others.All(marked.GetCaught));
+        vm.UndoCommand.Execute(null); Pump();
+        Check($"[{file}] Ctrl+Z desfaz o marcar capturada", !Caught(sp) && Seen(sp));
+        vm.UndoCommand.Execute(null); Pump();
+        Check($"[{file}] Ctrl+Z desfaz o marcar vista", !Caught(sp) && !Seen(sp));
         vm.UndoCommand.Execute(null); Pump();
         vm.UndoCommand.Execute(null); Pump();
         Check($"[{file}] Ctrl+Z volta a espécie", Caught(sp) && Seen(sp) && DexCompletion.Count(Active()) == start, $"{DexCompletion.Count(Active())}");
@@ -118,6 +134,11 @@ foreach (var file in new[] { "red.sav", "cr.sav", "em.sav", "hg.sav", "bw.sav", 
         Check("[y.sav] limpar zera vistas e capturadas", DexCompletion.Count(Active()) == (0, 0), $"{DexCompletion.Count(Active())}");
     }
 }
+
+// Cartões: nunca vista em cinza (sprite próprio), vista colorida
+var gray = SpriteService.GetGraySpeciesSprite(25); var color = SpriteService.GetSpeciesSprite(25, false);
+Check("sprite cinza da espécie nunca vista", gray is not null && color is not null && !ReferenceEquals(gray, color) && gray.PixelSize == color.PixelSize);
+Check("legenda dos cartões", dex.LegendUnseen is not null && dex.LegendSeen is not null && dex.LegendBall is not null);
 
 // Legends: Arceus (sintetico): Pokedex de pesquisa por tarefas, sem "completar tudo" no PKHeX.
 var pla = BlankSaveFile.Get(GameVersion.PLA);

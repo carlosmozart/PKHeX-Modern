@@ -9,6 +9,10 @@ Formato: "## versão — data", "### seção", "- item".
 
 ## Próxima versão
 
+### 📖 Pokédex
+- **Marcar uma espécie como vista ou capturada:** o painel da espécie agora muda a Pokédex do save aberto nos dois sentidos: além de “Tirar captura” e “Marcar como nunca vista”, há “Marcar como vista” e “Marcar como capturada”. Não pergunta antes (não apaga nada), tem Ctrl+Z e só vai para o arquivo com Salvar. Sugestão da comunidade nas Discussions.
+- **Legenda dos cartões:** na grade da Pokédex, a espécie nunca vista aparece em cinza e a vista, colorida; a Pokébola no canto esquerdo mostra que está capturada, e a caixa verde no canto direito, que está guardada (com a quantidade). Antes, “vista” e “capturada, mas não guardada” ficavam iguais. Uma legenda embaixo das contagens explica cada ícone.
+
 ### 🔧 Correções
 - **Abrir save sem travar:** o save é lido em segundo plano, com o aviso “Abrindo…” por cima da tela, e a interface continua respondendo; no Android, uma abertura demorada não faz mais o sistema fechar o app por “não está respondendo”. Na inicialização do desktop, o último save abre depois que a janela aparece.
 - **Espécie ou forma que o jogo não tem:** levar um Pokémon para um jogo que não tem a espécie ou a forma dele (o Zoroark de Hisui ou o Wooper de Paldea para o Sword/Shield, por exemplo) agora é recusado, com uma mensagem dizendo qual forma falta. Antes ele entrava, e o jogo podia travar no acampamento ou em batalha.

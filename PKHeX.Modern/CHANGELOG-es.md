@@ -7,6 +7,10 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Próxima versión
 
+### 📖 Pokédex
+- **Marcar una especie como vista o capturada:** el panel de la especie ahora cambia la Pokédex de la partida abierta en los dos sentidos: además de “Quitar captura” y “Marcar como nunca vista”, hay “Marcar como vista” y “Marcar como capturada”. No pregunta antes (no borra nada), tiene Ctrl+Z y solo va al archivo con Guardar. Sugerencia de la comunidad en Discussions.
+- **Leyenda de las tarjetas:** en la cuadrícula de la Pokédex, la especie nunca vista aparece en gris y la vista, en color; la Poké Ball en la esquina izquierda indica que está capturada, y la caja verde en la esquina derecha, que está guardada (con la cantidad). Antes, “vista” y “capturada, pero no guardada” se veían iguales. Una leyenda debajo de los recuentos explica cada icono.
+
 ### 🔧 Correcciones
 - **Abrir una partida sin congelarse:** la partida se lee en segundo plano, con el aviso “Abriendo…” sobre la pantalla, y la interfaz sigue respondiendo; en Android, una apertura lenta ya no hace que el sistema cierre la app por “no responde”. Al iniciar en escritorio, la última partida se abre después de que aparece la ventana.
 - **Especie o forma que el juego no tiene:** llevar un Pokémon a un juego que no tiene su especie o su forma (el Zoroark de Hisui o el Wooper de Paldea a Sword/Shield, por ejemplo) ahora se rechaza, con un mensaje que indica qué forma falta. Antes entraba, y el juego podía congelarse en el campamento o en combate.

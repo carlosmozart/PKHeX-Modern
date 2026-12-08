@@ -2770,5 +2770,22 @@
   "jogo não identificado": "未识别的游戏",
   "O save é lido em segundo plano, com o aviso “Abrindo…” por cima da tela, e a interface continua respondendo. Se mesmo assim o app fechar no meio da abertura (no Android, o sistema fecha o app que fica muito tempo sem responder ou sem memória), na abertura seguinte aparece o aviso “O app fechou ao abrir um save”, com o nome do arquivo e o jogo. “Compartilhar diagnóstico” abre a mesma prévia de Ajuda › Sobre, que passa a incluir essa linha e as etapas lentas da abertura (sem nomes de arquivos nem do treinador). Nessa vez, o último save não abre sozinho, mesmo com “Abrir último save ao iniciar” ligado, para o app não fechar de novo a cada abertura; abra-o pela lista de saves quando quiser tentar outra vez.": "存档在后台读取，屏幕上显示“正在打开…”提示，界面保持响应。如果应用仍在打开过程中关闭（在 Android 上，系统会关闭长时间无响应或内存不足的应用），下次启动时会出现“应用在打开存档时关闭了”的提示，并显示文件名和游戏。“分享诊断信息”会打开与 帮助 › 关于 相同的预览，其中现在包含这一行以及打开时较慢的步骤（不含文件名和训练家名字）。这一次，即使开启了“启动时打开上次的存档”，上次的存档也不会自动打开，以免应用每次启动都再次关闭；想再试时，请从存档列表中打开。",
   "Espécie ou forma que o jogo não tem": "游戏中没有的种类或样子",
-  "Um Pokémon só entra num save se a espécie e a forma existem naquele jogo: o Zoroark de Hisui ou o Wooper de Paldea não vão para o Sword/Shield, e um Chikorita também não, porque o jogo não tem esses Pokémon e pode travar ao mostrá-los. A mensagem diz qual Pokémon e qual forma não existem no jogo, e ele continua onde estava. Formas cosméticas que o jogo tem, como as letras do Unown e os padrões do Vivillon, passam normalmente.": "只有当宝可梦的种类和样子在该游戏中存在时，它才能进入存档：Hisui 的 Zoroark 或 Paldea 的 Wooper 不能进入 Sword/Shield，Chikorita 也不能，因为游戏中没有这些宝可梦，显示它们时可能卡住。提示会说明哪只宝可梦和哪种样子在游戏中不存在，宝可梦会留在原处。游戏中有的外观样子，例如 Unown 的字母和 Vivillon 的花纹，可以正常通过。"
+  "Um Pokémon só entra num save se a espécie e a forma existem naquele jogo: o Zoroark de Hisui ou o Wooper de Paldea não vão para o Sword/Shield, e um Chikorita também não, porque o jogo não tem esses Pokémon e pode travar ao mostrá-los. A mensagem diz qual Pokémon e qual forma não existem no jogo, e ele continua onde estava. Formas cosméticas que o jogo tem, como as letras do Unown e os padrões do Vivillon, passam normalmente.": "只有当宝可梦的种类和样子在该游戏中存在时，它才能进入存档：Hisui 的 Zoroark 或 Paldea 的 Wooper 不能进入 Sword/Shield，Chikorita 也不能，因为游戏中没有这些宝可梦，显示它们时可能卡住。提示会说明哪只宝可梦和哪种样子在游戏中不存在，宝可梦会留在原处。游戏中有的外观样子，例如 Unown 的字母和 Vivillon 的花纹，可以正常通过。",
+  "Marcar como vista": "标记为见过",
+  "Marca esta espécie como vista na Pokédex do save aberto, sem marcar como capturada": "在已打开存档的图鉴中将此宝可梦标记为见过，但不标记为已捕获",
+  "Marcar como capturada": "标记为已捕获",
+  "Marca esta espécie como vista e capturada na Pokédex do save aberto (formas e gêneros vistos, no idioma do save)": "在已打开存档的图鉴中将此宝可梦标记为见过并已捕获（形态和性别标记为见过，语言为存档的语言）",
+  "{0} marcada como capturada": "{0}已标记为已捕获",
+  "{0} marcada como vista": "{0}已标记为见过",
+  "{0} não está na Pokédex deste jogo: nada mudou.": "此游戏的图鉴中没有{0}：没有任何改变。",
+  "Cinza: nunca vista": "灰色：从未见过",
+  "Colorida: vista": "彩色：见过",
+  "Pokébola: capturada": "精灵球：已捕获",
+  "Caixa: guardada (×2 = quantas)": "盒子：已保存（×2 = 数量）",
+  "shiny guardado": "已保存发光宝可梦",
+  "Guardada": "已保存",
+  "Marcar uma espécie": "标记单个宝可梦",
+  "No painel da espécie, “Na Pokédex do save aberto” também marca no outro sentido: “Marcar como vista” marca a espécie como vista, sem capturar, e “Marcar como capturada” marca como vista e capturada (da Gen 4 em diante, com as formas e os gêneros vistos e o idioma do save). Não pergunta antes, porque não apaga nada: Ctrl+Z desfaz, e só vai para o arquivo com Salvar. Se o jogo não tiver a espécie na Pokédex dele, nada muda e o app avisa.": "在宝可梦面板中，“已打开存档的图鉴”也可以反向标记：“标记为见过”把该宝可梦标记为见过但不捕获，“标记为已捕获”把它标记为见过并已捕获（从第4世代起，会标记见过的形态和性别以及存档的语言）。因为不会删除任何内容，所以不会先询问：Ctrl+Z 可撤销，只有保存后才会写入文件。如果游戏的图鉴中没有该宝可梦，则不会有任何改变，应用会提示。",
+  "Legenda dos cartões": "卡片图例",
+  "Na grade da Pokédex, cada cartão mostra a situação da espécie sem precisar abri-la: em cinza, nunca vista; colorida, vista; a Pokébola no canto esquerdo, capturada; a caixa verde no canto direito, guardada nas caixas, na equipe ou no bank (com ×2, ×3... quando há mais de uma); e a ★, um shiny guardado. A legenda fica embaixo das contagens.": "在图鉴网格中，每张卡片无需打开就能显示该宝可梦的状态：灰色为从未见过；彩色为见过；左下角的精灵球为已捕获；右下角的绿色盒子为保存在盒子、同行或 Bank 中（不止一只时显示 ×2、×3……）；★ 为已保存的发光宝可梦。图例位于统计数字下方。"
 }

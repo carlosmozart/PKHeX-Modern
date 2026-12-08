@@ -22,6 +22,10 @@ public enum DexSpeciesAction
     NotCaught,
     /// <summary>Nem vista nem capturada.</summary>
     Unseen,
+    /// <summary>Vista, sem marcar como capturada (discussion 3: mudar nos dois sentidos).</summary>
+    Seen,
+    /// <summary>Vista e capturada.</summary>
+    Caught,
 }
 
 /// <summary>
@@ -76,6 +80,15 @@ public static class DexCompletion
     {
         if (species == 0 || species > sav.MaxSpeciesID)
             return;
+        if (action is DexSpeciesAction.Seen or DexSpeciesAction.Caught)
+        {
+            bool wasCaught = sav.GetCaught(species);
+            MarkSpecies(sav, species);
+            // "Vista": marca a entrada inteira e tira so a captura, pelo mesmo caminho ja conferido do "Tirar captura"
+            if (action == DexSpeciesAction.Seen && !wasCaught)
+                ApplySpecies(sav, species, DexSpeciesAction.NotCaught);
+            return;
+        }
         bool unseen = action == DexSpeciesAction.Unseen;
         switch (sav)
         {
@@ -143,6 +156,40 @@ public static class DexCompletion
                     sav.SetSeen(species, false);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Marca uma especie como vista e capturada, como o "Completar" do Core faz para cada especie (formas e generos
+    /// vistos, sem shiny); o idioma marcado e o do save. Especie fora da Pokedex do jogo (ex.: fora da Galar Dex) nao muda.
+    /// </summary>
+    private static void MarkSpecies(SaveFile sav, ushort species)
+    {
+        switch (sav)
+        {
+            case SAV4 s: s.Dex.SetDexEntryAll(species); break;
+            case SAV5 s:
+                s.Zukan.CompleteSeen(species, false, sav.Personal[species]);
+                s.Zukan.CompleteObtained(species, (LanguageID)sav.Language, allLanguages: false);
+                break;
+            case SAV6XY s: Mark6(s.Zukan, species, sav); break;
+            case SAV6AO s: Mark6(s.Zukan, species, sav); break;
+            case SAV7 s: s.Zukan.SetDexEntryAll(species); break;
+            case SAV7b s: s.Zukan.SetDexEntryAll(species); break;
+            case SAV8SWSH s: s.Zukan.SetDexEntryAll(species); break;
+            case SAV8BS s: s.Zukan.SetDexEntryAll(species); break;
+            case SAV9SV s: s.Zukan.SetDexEntryAll(species); break;
+            case SAV9ZA s: s.Zukan.SetDexEntryAll(species); break;
+            default: // Gen 1 a 3
+                sav.SetSeen(species, true);
+                sav.SetCaught(species, true);
+                break;
+        }
+    }
+
+    private static void Mark6(Zukan6 dex, ushort species, SaveFile sav)
+    {
+        dex.CompleteSeen(species, false, sav.Personal[species]);
+        dex.CompleteObtained(species, (LanguageID)sav.Language, allLanguages: false);
     }
 
     private static void Clear6(Zukan6 dex, ushort species, bool unseen)
