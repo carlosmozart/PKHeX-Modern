@@ -7,6 +7,9 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Próxima versión
 
+### 📦 Copia de la app
+- **Exportar e importar todo en un archivo:** en ⚙, “📦 Exportar todo” guarda en un .zip todo el Bank (con los anexados y las variantes), las cazas shiny y los trofeos y las preferencias; “📥 Importar” lo lleva todo a otro móvil u ordenador. Antes de importar, la app muestra de cuándo es el archivo, lo que tiene y lo que va a sustituir, y guarda lo que existe en una copia de seguridad, en la carpeta app-backups. Las partidas y las rutas que solo valen en un dispositivo se quedan fuera. En Android, el Bank se borra al desinstalar la app: ahora puedes llevarlo contigo. También desde la paleta de comandos (Ctrl+K).
+
 ### 🔄 PKHeX actualizado
 - **PKHeX del 13/12/2026:** el regalo del Yveltal shiny de Legends: Z-A pasa a reconocerse, con sus fechas de distribución (del 10/12/2026 al 05/02/2027), y los regalos de cumpleaños del PokéCenter (Fidough y Audino) valen desde el 31/10/2026. Los regalos de Legends: Z-A también comprueban el español de Latinoamérica. En Sword/Shield, el generador de encuentros puede crear Pokémon salvajes shiny cuando se pide shiny, y se rehízo la comprobación de los Pokémon del PokéSpot de XD.
 

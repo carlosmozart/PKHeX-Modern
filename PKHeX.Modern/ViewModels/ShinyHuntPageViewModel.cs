@@ -435,6 +435,19 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
 
     private void Save() => ShinyHuntStore.Save(_data);
 
+    /// <summary>Rele as caçadas do disco (depois de importar um pacote): a página não regrava as antigas por cima.</summary>
+    public void ReloadFromDisk()
+    {
+        var fresh = ShinyHuntStore.Load();
+        _data.Current = fresh.Current;
+        _data.Trophies = fresh.Trophies;
+        _undo.Clear();
+        if (_sav is { } sav)
+            Load(sav);
+        else
+            RaiseAll();
+    }
+
     private void RaiseCount()
     {
         foreach (var p in (string[])[nameof(Count), nameof(CountText), nameof(ChanceNow), nameof(ChanceText), nameof(OverOddsText), nameof(NextMilestoneText),

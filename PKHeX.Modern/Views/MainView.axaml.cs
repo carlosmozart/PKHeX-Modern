@@ -94,6 +94,8 @@ public sealed partial class MainView : UserControl
                     vm.Status = "Set Showdown copiado.";
                 }
             };
+            vm.SaveTransferFile = SaveTransferFileAsync;
+            vm.PickTransferFile = PickTransferFileAsync;
             vm.Game.ExportCardFile = ExportCardFileAsync;
             vm.SaveQrImage = SaveQrImageAsync;
             vm.SaveShowcaseImage = SaveShowcaseImageAsync;

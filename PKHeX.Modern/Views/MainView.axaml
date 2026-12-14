@@ -226,6 +226,15 @@
                               ToolTip.Tip="Ao clicar num Pokémon ilegal, mostra a prévia do Legalizar. Desligado, o Pokémon só abre no editor (o botão Legalizar continua lá)." />
                     <CheckBox Content="Modo Hardcore (só mover Pokémon)" FontSize="12" IsChecked="{Binding Hardcore}"
                               ToolTip.Tip="Para desafios (Nuzlocke) e RetroAchievements: desliga toda edição de dados. O editor só mostra os dados e Treinador, Mochila, Jogo e Edição em lote saem da barra lateral; mover, trocar, soltar e ordenar continuam." />
+                    <!-- Backup do app: Bank, caçadas e preferências num .zip, para trocar de celular ou de computador -->
+                    <TextBlock Text="BACKUP DO APP" Classes="section" Margin="0,8,0,0" />
+                    <TextBlock Text="Bank, caçadas shiny e preferências num arquivo .zip, para trocar de celular ou de computador." FontSize="11" Classes="muted" TextWrapping="Wrap" />
+                    <UniformGrid Columns="2" Margin="0,2,0,0">
+                      <Button Classes="ghost small" Margin="0,0,2,0" HorizontalAlignment="Stretch" Content="📦 Exportar tudo" Command="{Binding ExportAppDataCommand}"
+                              ToolTip.Tip="Grava o Bank inteiro, as caçadas shiny e as preferências num .zip. Os saves não entram." />
+                      <Button Classes="ghost small" Margin="2,0,0,0" HorizontalAlignment="Stretch" Content="📥 Importar" Command="{Binding ImportAppDataCommand}"
+                              ToolTip.Tip="Substitui o Bank e as caçadas pelos do arquivo e aplica as preferências. Mostra antes o que muda e guarda um backup do que existe." />
+                    </UniformGrid>
                   </StackPanel>
                   </ScrollViewer>
                 </Flyout>
