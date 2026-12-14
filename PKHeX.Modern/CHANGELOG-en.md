@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## Next version
+
+### 🔄 PKHeX updated
+- **PKHeX of 12/13/2026:** the Legends: Z-A shiny Yveltal gift is now recognized, with its distribution dates (12/10/2026 to 02/05/2027), and the PokéCenter birthday gifts (Fidough and Audino) are valid from 10/31/2026. Legends: Z-A gifts also check Latin American Spanish. In Sword/Shield, the encounter generator can create shiny wild Pokémon when shiny is requested, and the check for XD's PokéSpot Pokémon was redone.
+
 ## 0.5.10 — 2026-12-08
 
 ### 📖 Pokédex

@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## 下一版本
+
+### 🔄 PKHeX 已更新
+- **2026/12/13 的 PKHeX：** 现在可以识别 Legends: Z-A 的发光 Yveltal 礼物及其配信日期（2026/12/10 至 2027/02/05），PokéCenter 的生日礼物（Fidough 和 Audino）从 2026/10/31 起有效。Legends: Z-A 的礼物也会检查拉丁美洲西班牙语。在 Sword/Shield 中，要求发光时遭遇生成器可以生成发光的野生宝可梦；XD 的 PokéSpot 宝可梦检查也已重写。
+
 ## 0.5.10 — 2026-12-08
 
 ### 📖 图鉴
