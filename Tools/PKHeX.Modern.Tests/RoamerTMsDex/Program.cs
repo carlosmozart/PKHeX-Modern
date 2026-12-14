@@ -39,6 +39,23 @@ var tms=tm.Items.Where(i=>i.Index!=0).ToList();
 Check("99 de cada TM, HMs com 1",tms.Count(i=>i.Count==99)==50&&tms.Count(i=>i.Count==1)==8);
 Check("ordem numerica",tms.Select(i=>i.Index).SequenceEqual(tms.Select(i=>i.Index).OrderBy(x=>x)));
 Check("mensagem",tmMsg is not null&&tmMsg.Contains("TM"));
+// TM adicionado a mao: na Gen 3/4 vai para o save em ordem numerica (o jogo nao deixa reordenar; issue 112 da PKForge)
+var fr2=CoreAdapter.LoadSave(frPath)!;var bag2=new BagPageViewModel(s=>msg=s);bag2.Load(fr2);
+var pv=bag2.Pouches.First(p=>p.Type==InventoryType.TMHMs);
+foreach(var it in pv.Items)it.Selected=pv.Options[0];
+var ids=pv.Options.Where(o=>o.Id!=0).Select(o=>o.Id).OrderBy(x=>x).ToList();
+void Put(int slot,int id){pv.Items[slot].Selected=pv.Options.First(o=>o.Id==id);pv.Items[slot].Count=1;}
+Put(0,ids[9]);Put(1,ids[1]);Put(5,ids[0]);
+bag2.SaveCommand.Execute(null);
+var saved2=CoreAdapter.GetBag(fr2).Pouches.First(p=>p.Type==InventoryType.TMHMs).Items;
+Check("TMs a mao em ordem no save",saved2.Take(3).Select(i=>i.Index).SequenceEqual(new[]{ids[0],ids[1],ids[9]})&&saved2.Skip(3).All(i=>i.Index==0||i.Count==0));
+Check("tela mostra a ordem do save",bag2.Pouches.First(p=>p.Type==InventoryType.TMHMs).Items.Take(3).Select(i=>i.Selected?.Id).SequenceEqual(new int?[]{ids[0],ids[1],ids[9]}));
+Check("mensagem da ordem",msg is not null&&msg.Contains("ordem numérica"));
+bag2.SaveCommand.Execute(null);
+Check("ja em ordem: mensagem normal",msg=="Mochila aplicada. Lembre-se de salvar.");
+var bw=BlankSaveFile.Get(GameVersion.B);var bwBag=CoreAdapter.GetBag(bw);var bwTm=bwBag.Pouches.First(p=>p.Type==InventoryType.TMHMs);
+bwTm.Items[0].Index=bwTm.GetAllItems()[5];bwTm.Items[0].Count=1;bwTm.Items[1].Index=bwTm.GetAllItems()[0];bwTm.Items[1].Count=1;
+Check("Gen 5 nao reordena",!CoreAdapter.SortTMsLikeTheGame(bw,bwBag)&&bwTm.Items[0].Index==bwTm.GetAllItems()[5]);
 var gen1=BlankSaveFile.Get(GameVersion.RD);var bag1=new BagPageViewModel(_=>{});bag1.Load(gen1);
 Check("sem bolso de TMs: desabilitado",!bag1.GiveAllTMsCommand.CanExecute(null));
 

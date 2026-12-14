@@ -674,7 +674,33 @@ public static class CoreAdapter
 
     // Mochila
     public static PlayerBag GetBag(SaveFile sav) => sav.Inventory;
-    public static void SaveBag(SaveFile sav, PlayerBag bag) => bag.CopyTo(sav);
+    public static void SaveBag(SaveFile sav, PlayerBag bag)
+    {
+        SortTMsLikeTheGame(sav, bag);
+        bag.CopyTo(sav);
+    }
+
+    /// <summary>
+    /// Na Gen 3 e 4, o jogo guarda os TMs e HMs em ordem numérica e não deixa reordenar: um TM gravado no fim do bolso
+    /// fica fora do lugar para sempre. Ordena o bolso pelo número (vagas vazias no fim, sem mudar a ordem entre elas).
+    /// Retorna true se a ordem mudou.
+    /// </summary>
+    public static bool SortTMsLikeTheGame(SaveFile sav, PlayerBag bag)
+    {
+        if (sav.Generation is not (3 or 4))
+            return false;
+        bool changed = false;
+        foreach (var pouch in bag.Pouches.Where(p => p.Type == InventoryType.TMHMs))
+        {
+            var items = pouch.Items;
+            var sorted = items.OrderBy(i => i.Index == 0 || i.Count == 0 ? int.MaxValue : i.Index).ToArray();
+            if (sorted.SequenceEqual(items))
+                continue;
+            sorted.CopyTo(items, 0);
+            changed = true;
+        }
+        return changed;
+    }
     public static bool IsBagItemIdEditable(SaveFile sav) => sav is not (SAV9ZA or SAV9SV);
 
     /// <summary>

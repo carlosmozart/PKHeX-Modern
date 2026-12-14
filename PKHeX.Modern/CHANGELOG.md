@@ -12,6 +12,9 @@ Formato: "## versão — data", "### seção", "- item".
 ### 📦 Backup do app
 - **Exportar e importar tudo num arquivo:** no ⚙, “📦 Exportar tudo” grava num .zip o Bank inteiro (com os anexados e as variantes), as caçadas shiny e os troféus e as preferências; “📥 Importar” leva tudo para outro celular ou computador. Antes de importar, o app mostra de quando é o arquivo, o que ele tem e o que vai substituir, e guarda o que existe num backup, na pasta app-backups. Os saves e os caminhos que só valem num aparelho ficam de fora. No Android, o Bank some ao desinstalar o app: agora dá para levá-lo junto. Também pela paleta de comandos (Ctrl+K).
 
+### 🔧 Correções
+- **TMs em ordem na Gen 3 e 4:** um TM adicionado à mão na Mochila ia para o fim do bolso, e o jogo não deixa reordenar. Agora, ao aplicar a mochila, os TMs e HMs desses jogos vão em ordem numérica, como o jogo guarda. Problema relatado por um usuário da PKForge (issue 112 de lá), que nós também tínhamos.
+
 ### 🔄 PKHeX atualizado
 - **PKHeX de 13/12/2026:** o presente do Yveltal shiny do Legends: Z-A passa a ser reconhecido, com as datas de distribuição (10/12/2026 a 05/02/2027), e os presentes de aniversário do PokéCenter (Fidough e Audino) valem desde 31/10/2026. Os presentes do Legends: Z-A conferem também o espanhol latino-americano. No Sword/Shield, o gerador de encontros consegue criar Pokémon selvagens shiny quando o shiny é pedido, e a checagem dos Pokémon do PokéSpot do XD foi refeita.
 

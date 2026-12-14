@@ -418,9 +418,20 @@ public sealed class BagPageViewModel(Action<string> status) : PageViewModel
     {
         if (_sav is null || _bag is null)
             return;
+        bool sorted = CoreAdapter.SortTMsLikeTheGame(_sav, _bag);
         CoreAdapter.SaveBag(_sav, _bag);
         HasPendingChanges = false;
         Changed?.Invoke();
+        if (sorted)
+        {
+            // A tela mostra a ordem que foi para o save
+            var type = SelectedPouch?.Type;
+            Pouches.Clear();
+            FillPouches(_sav, _bag);
+            SelectedPouch = Pouches.FirstOrDefault(p => p.Type == type) ?? Pouches.FirstOrDefault();
+            status("Mochila aplicada, com os TMs e HMs em ordem numérica, como o jogo guarda. Lembre-se de salvar.");
+            return;
+        }
         status("Mochila aplicada. Lembre-se de salvar.");
     }
 }
