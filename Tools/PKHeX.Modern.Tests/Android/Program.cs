@@ -12,7 +12,7 @@ using PKHeX.Modern.Views;
 using System.IO.Compression;
 using System.Reflection;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var artifactRoot = args.FirstOrDefault() ?? Path.Combine(Path.GetTempPath(), "pkhex-android-tests");
 var work = Path.Combine(artifactRoot, Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(work);
@@ -166,13 +166,13 @@ foreach (var page in vm.Pages.Where(p => p != vm.SaveManager && p != vm.Batch))
     Check("pagina cabe na tela: " + page.Title, mobile.View.Bounds.Width >= MobileShell.DesignWidth - 1 && mobile.Bounds.Width <= 892 && mobile.Bounds.Height <= 412);
 }
 vm.CurrentPage = vm.Boxes; Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
-window.CaptureRenderedFrame()?.Save(Path.Combine(artifactRoot, "android-landscape.png"));
-// Fontes de simbolos do Android (MainActivity.FontFallbacks): os nomes precisam achar os arquivos embutidos.
+window.CaptureRenderedFrame()?.Save(Path.Combine(artifactRoot, "android-landscape.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+// Fontes de simbolos do Android (Theme/FontFallbacks): os nomes precisam achar os arquivos embutidos.
 foreach (var (family, text) in new[] { ("Noto Sans Symbols 2", "⭳⭱⌨◐"), ("Noto Emoji", "🗑💾❔🔍♂♀") })
 {
     var tf = new Avalonia.Media.Typeface(new Avalonia.Media.FontFamily("avares://PKHeX.Modern.UI/Assets/Fonts#" + family));
     var ok = Avalonia.Media.FontManager.Current.TryGetGlyphTypeface(tf, out var glyphs) && glyphs!.FamilyName == family;
-    var missing = ok ? string.Concat(text.EnumerateRunes().Where(r => !glyphs!.TryGetGlyph((uint)r.Value, out var g) || g == 0)) : "(fonte nao carregou)";
+    var missing = ok ? string.Concat(text.EnumerateRunes().Where(r => !glyphs!.CharacterToGlyphMap.TryGetGlyph(r.Value, out var g) || g == 0)) : "(fonte nao carregou)";
     Check($"fonte embutida {family} {missing}", missing.Length == 0);
 }
 window.Close();

@@ -16,7 +16,7 @@ using PKHeX.Modern.Views;
 
 // Encontros › "Ver todos": todos os encontros do jogo do save, de todas as especies, agrupados por especie e local,
 // com os filtros de local e de nome. Saves sinteticos (FireRed, Black e Brilliant Diamond).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {name} {extra}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-encbrowse-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -83,9 +83,9 @@ if (withVariants is not null)
     Check("detalhes mostram as variações", enc.Detail is { HasVariants: true } d && d.VariantsHint.Contains(withVariants.Variants.Count.ToString())
         && d.Variants.Count < withVariants.Variants.Count && d.Variants.Any(l => l.EndsWith("(×4)")), string.Join(" | ", enc.Detail?.Variants ?? []));
 }
-var nameBox = win.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Watermark == "Filtrar por nome...");
+var nameBox = win.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.PlaceholderText == "Filtrar por nome...");
 Check("campo Filtrar por nome visível no Ver todos", nameBox is { IsEffectivelyVisible: true });
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "encounters_all.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "encounters_all.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 enc.ClearFiltersCommand.Execute(null); Pump();
 Check("limpar filtros volta à lista inteira", !enc.IsFiltered && enc.Results.Count == 90 && enc.LocationFilter == "Todos os locais");
 // Escolher uma especie sai do "Ver todos"
@@ -93,7 +93,7 @@ enc.Species = "Eevee";
 for (int i = 0; i < 2000 && (enc.IsBusy || enc.IsShowingAll); i++) { Pump(1); System.Threading.Thread.Sleep(5); }
 Pump();
 Check("busca por espécie sai do Ver todos", !enc.IsShowingAll && enc.Results.All(c => c.Title.StartsWith("Eevee")) && enc.Summary.Contains("Eevee"), enc.Summary);
-nameBox = win.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Watermark == "Filtrar por nome...");
+nameBox = win.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.PlaceholderText == "Filtrar por nome...");
 Check("campo de nome some na busca por espécie", nameBox is null || !nameBox.IsEffectivelyVisible);
 win.Close();
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

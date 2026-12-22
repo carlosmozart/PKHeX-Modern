@@ -10,7 +10,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups"); int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 foreach (var file in new[] { "em.sav", "sa.sav" })
@@ -29,6 +29,6 @@ foreach (var file in new[] { "em.sav", "sa.sav" })
 }
 var demo = BlankSaveFile.Get(GameVersion.E); var vm = new GamePageViewModel((_, _, _) => Task.FromResult(true), _ => { }); vm.Load(demo); vm.Tab = 7; vm.InitialClock!.Hour = 8; vm.ElapsedClock!.Day = 734;
 var win = new Window { Content = new ContentControl { Content = vm, Margin = new Thickness(16) }, Width = 948, Height = 620 }; win.Show();
-for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "clock.png")); win.Close();
+for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "clock.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 vm.Load(BlankSaveFile.Get(GameVersion.FR)); Check("FireRed esconde relógio", !vm.HasClock); vm.Load(BlankSaveFile.Get(GameVersion.B)); Check("outros jogos escondem relógio", !vm.HasClock);
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

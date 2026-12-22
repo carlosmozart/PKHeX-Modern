@@ -15,7 +15,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Tela inicial (Inicio) e temas completos, com saves sinteticos.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-home-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -37,7 +37,7 @@ var settings = new AppSettings { SavesFolder = lib, CheckForUpdates = false };
 var vm = new MainViewModel(settings);
 var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show();
 void Pump(int n = 10) { for (int i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
-void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png")); }
+void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 
 vm.Open(white); Pump();
 vm.Open(black); Pump();

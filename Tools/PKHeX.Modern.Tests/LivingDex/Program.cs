@@ -13,7 +13,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string n, bool ok, string more = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n} {more}"); if (!ok) fails++; }
@@ -78,7 +78,7 @@ bool Wait(Func<bool> done)
 }
 Check("plano em segundo plano", Wait(() => !dex.IsBusy && dex.Plan is not null), dex.Progress);
 Check("interface conta fontes abertas e Bank", dex.Plan?.Owned == 3 && dex.Plan.Others == 3);
-void Shot(string name) { win.UpdateLayout(); for (int i = 0; i < 15; i++) Pump(); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png")); }
+void Shot(string name) { win.UpdateLayout(); for (int i = 0; i < 15; i++) Pump(); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 dex.FilterIndex = 3; dex.Selected = dex.Rows.First(); Shot("living-dex-duplicates");
 dex.FilterIndex = 1; dex.Selected = dex.Rows.First(); Shot("living-dex-missing");
 dex.Selected.FindCommand.Execute(null);

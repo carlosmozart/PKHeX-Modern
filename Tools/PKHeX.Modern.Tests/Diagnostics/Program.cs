@@ -11,7 +11,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string n, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n}"); if (!ok) fails++; }
@@ -43,7 +43,7 @@ void Wait(Task task, bool answer, bool capture)
         if (vm.Dialog is { } d)
         {
             Check("prévia mostra o texto exato", string.Join(Environment.NewLine, d.Details) == text);
-            if (capture) { win.UpdateLayout(); for (int i = 0; i < 10; i++) Pump(); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "diagnostic-preview.png")); }
+            if (capture) { win.UpdateLayout(); for (int i = 0; i < 10; i++) Pump(); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "diagnostic-preview.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
             d.Complete(answer);
         }
         System.Threading.Thread.Sleep(10);

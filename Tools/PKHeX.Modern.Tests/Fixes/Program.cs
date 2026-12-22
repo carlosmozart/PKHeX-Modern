@@ -1,6 +1,6 @@
 using System; using System.IO; using System.Linq; using System.Diagnostics; using Avalonia; using Avalonia.Headless; using Avalonia.Threading; using Avalonia.Controls; using Avalonia.VisualTree;
 using PKHeX.Core; using PKHeX.Modern; using PKHeX.Modern.Services; using PKHeX.Modern.ViewModels; using PKHeX.Modern.Views;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0]; int fails = 0;
 void Check(string n, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {n} {extra}"); if (!ok) fails++; }
 SaveBackup.Folder = Path.Combine(dir, "backups"); BankStorage.Root = Path.Combine(dir, "bank");
@@ -32,7 +32,7 @@ Check("Whismur abre com avisos", ed.HasWarnings && ed.ShowLegalize, Issues());
 Run(ed.LegalizeCommand); ed = vm.Editor!;
 Check("Legalizar tira os avisos", ed.IsLegal && !ed.HasWarnings && ed.LegalityIssues.Count == 0, $"{Issues()} | {vm.Status}");
 Check("Legalizar manteve o PID (sem trocar o encontro)", ed.PID == pid0, ed.PID + " vs " + pid0);
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "whismur_after.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "whismur_after.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 // 2) Botoes de correcao num Pokemon com golpes ilegais (modo legal desligado para quebrar)
 vm.LegalMode = false; Pump();
 var target = EntitySearch.ReadAll(Sav()).Where(x => x.Box >= 0 && !x.Pkm.IsEgg && x.Pkm.Species != 0).First(x => new LegalityAnalysis(x.Pkm).Valid && x.Pkm.CurrentLevel > 10);
@@ -40,7 +40,7 @@ Select(target); ed = vm.Editor!;
 Console.WriteLine($"-- alvo: {ed.SpeciesName} Lv{ed.Level}");
 ed.Move1 = 94; Pump(); // Psychic: ilegal para quase todos
 Check("golpe ilegal quebra", !ed.IsLegal, Issues());
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "fix_before.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "fix_before.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Run(ed.SuggestMovesCommand);
 Check("Golpes sugeridos conserta", ed.IsLegal, $"{Issues()} | {vm.Status}");
 var lvl = ed.Level;
@@ -59,7 +59,7 @@ Check("Modo legal: Golpes sugeridos mantem legal", ed.IsLegal, vm.Status);
 Run(ed.MaxIVsCommand); // selvagem Gen 3 -> pergunta ovo (dialogo respondido sim) ou aplica
 Check("Modo legal: IVs máximos termina legal", ed.IsLegal, vm.Status);
 Console.WriteLine("   status: " + vm.Status);
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "fix_after.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "fix_after.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
 // 3) Gen 8: golpes de reaprender
 vm.LegalMode = false; Pump();

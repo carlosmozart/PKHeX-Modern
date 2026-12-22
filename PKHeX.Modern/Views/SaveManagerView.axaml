@@ -24,7 +24,7 @@
         </StackPanel>
       </Grid>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-        <TextBox Text="{Binding Search}" Watermark="Buscar por jogo, treinador ou arquivo" />
+        <TextBox Text="{Binding Search}" PlaceholderText="Buscar por jogo, treinador ou arquivo" />
         <ItemsControl Grid.Column="1" ItemsSource="{Binding Generations}" VerticalAlignment="Center">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>

@@ -14,9 +14,9 @@
     <RunAOTCompilation>false</RunAOTCompilation>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia.Android" Version="11.3.24" />
-    <PackageReference Include="SkiaSharp" Version="3.119.0" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.0" />
+    <PackageReference Include="Avalonia.Android" Version="12.2.2" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.4" />
     <ProjectReference Include="../PKHeX.Modern/PKHeX.Modern.csproj" />
   </ItemGroup>
 </Project>

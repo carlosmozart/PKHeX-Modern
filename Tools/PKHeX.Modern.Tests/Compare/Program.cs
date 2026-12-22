@@ -14,7 +14,7 @@ using PKHeX.Modern.Views;
 
 // Comparar dois Pokemon: o servico (campos, tipos, atributos calculados), dois marcados (save + Bank), o ⚖ do editor
 // (guardar, comparar, soltar) e o da consulta do Bank. Save e Bank sinteticos; capturas em pt e en na pasta de trabalho.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }
@@ -74,7 +74,7 @@ Check("compara os dois marcados", vm.Compare is { } c1 && c1.Left.Pkm.Nature == 
 var cmp = vm.Compare!;
 cmp.OnlyDifferences = true;
 Check("Só as diferenças", cmp.Rows.Count == differs.Length && cmp.Rows.All(r => r.Differs));
-Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-pt.png"));
+Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-pt.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 cmp.SwapCommand.Execute(null);
 Check("trocar lados", cmp.Left.Pkm.Nature == Nature.Jolly && cmp.Rows.First(r => r.Row.Field == "Natureza").Left.Contains("Jolly"));
 cmp.CloseCommand.Execute(null);
@@ -89,7 +89,7 @@ editor.CompareCommand.Execute(null);
 Check("primeiro ⚖ guarda", editor.HasComparePin && vm.ComparePinLabel!.StartsWith("Pikachu") && !vm.HasCompare, vm.ComparePinLabel ?? "");
 Wait(vm.SelectSlotAsync(vm.Boxes.Slots[1]));
 Check("o outro editor mostra o guardado", vm.Editor!.HasComparePin && vm.Editor.ComparePinText.Contains("Pikachu"));
-Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "editor-pin.png"));
+Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "editor-pin.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 vm.Editor.CompareCommand.Execute(null);
 Check("segundo ⚖ compara o guardado com o aberto", vm.Compare is { } c2 && c2.Left.Pkm.Nature == Nature.Modest && c2.Right.Pkm.Nature == Nature.Jolly);
 vm.CloseCompare();
@@ -118,11 +118,11 @@ vm.CompareMarked(); Pump(20);
 Check("em inglês", vm.Compare!.Summary.Contains("fields differ") && vm.Compare.Rows.Any(r => r.Field == "Nature") && vm.Compare.Rows.Any(r => r.Field == "Stats"),
     vm.Compare.Summary + " | " + string.Join(", ", vm.Compare.Rows.Take(6).Select(r => r.Field)));
 Check("Shiny Sim/Não traduzido", Loc.T("Sim") == "Yes" && Loc.T("Não") == "No");
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-en.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-en.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Loc.Load(Loc.Portuguese);
 App.ShowShortcuts = false;
 var phone = new Avalonia.Controls.Window { Width = 892, Height = 412, Content = new MobileShell(vm) }; phone.Show(); Pump(20);
-phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-mobile.png")); phone.Close();
+phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); phone.Close();
 
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

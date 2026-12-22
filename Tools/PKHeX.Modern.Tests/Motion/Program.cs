@@ -15,7 +15,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Animações curtas: Pokébola ao abrir, pulinho do slot que recebe um Pokémon, brilho ✦ no editor e a opção que desliga.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "data", "backups"); ShinyHuntStore.Folder = Path.Combine(work, "data");
 void Check(string n, bool ok, string detail = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n} {detail}"); if (!ok) fails++; }
@@ -24,7 +24,7 @@ static long Pixels(Avalonia.Layout.Layoutable v, int w, int h)
 {
     v.Measure(new Size(w, h)); v.Arrange(new Rect(0, 0, w, h));
     using var rtb = new RenderTargetBitmap(new PixelSize(w, h)); rtb.Render(v);
-    using var ms = new MemoryStream(); rtb.Save(ms); return ms.Length;
+    using var ms = new MemoryStream(); rtb.Save(ms, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); return ms.Length;
 }
 
 var sav = BlankSaveFile.Get(GameVersion.B); sav.OT = "Demo";
@@ -73,7 +73,7 @@ Check("slot ocupado = trocar", DragPreviewViewModel.Describe(DropMode.Move, full
 Check("copiar, sobrescrever e seta de caixa", DragPreviewViewModel.Describe(DropMode.Copy, full, src, false) == "+ Copiar"
     && DragPreviewViewModel.Describe(DropMode.Overwrite, emptySlot, src, false) == "Sobrescrever" && DragPreviewViewModel.Describe(DropMode.Move, null, src, true) == "Trocar de caixa…"
     && DragPreviewViewModel.Describe(DropMode.Move, src, src, false) == "");
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "drag-preview.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "drag-preview.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 preview.End(); Pump();
 Check("fim do arraste: some e restaura a origem", !preview.IsVisible && !src.IsDimmed);
 preview.Begin(src, 3, touch: true); preview.Move(new Point(400, 300), "Mover");

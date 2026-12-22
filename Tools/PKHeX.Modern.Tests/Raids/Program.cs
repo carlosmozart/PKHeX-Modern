@@ -13,7 +13,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -82,7 +82,7 @@ foreach (var version in new[] { GameVersion.SH, GameVersion.SL })
     }
     var win = new Window { Content = new ContentControl { Content = page, Margin = new Thickness(16) }, Width = 948, Height = 620 }; win.Show();
     for (int i = 0; i < 15; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-    win.CaptureRenderedFrame()!.Save(Path.Combine(work, "raids-" + version + ".png")); win.Close();
+    win.CaptureRenderedFrame()!.Save(Path.Combine(work, "raids-" + version + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 }
 // Edicao pela tela (bindings reais): desmarcar "Raid ativa" de uma raid de evento estourava a pilha e fechava o app
 // (lista de tipos recriada a cada leitura + TypeIndex sem conferir valor igual = laco infinito).

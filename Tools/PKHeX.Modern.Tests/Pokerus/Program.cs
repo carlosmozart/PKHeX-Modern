@@ -10,7 +10,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0];
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 int fails = 0;
@@ -53,5 +53,5 @@ var demoPath = Path.Combine(work, "demo.sav"); File.WriteAllBytes(demoPath, demo
 var main = new MainViewModel(); main.Open(demoPath); main.CurrentPage = main.Boxes; main.SelectSlotAsync(main.Boxes.Slots[0]).GetAwaiter().GetResult(); main.Editor!.SelectedTab = 5;
 var win = new MainWindow { DataContext = main, Width = 1440, Height = 1000 }; win.Show();
 for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-win.CaptureRenderedFrame()!.Save(Path.Combine(work, "pokerus.png")); win.Close();
+win.CaptureRenderedFrame()!.Save(Path.Combine(work, "pokerus.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

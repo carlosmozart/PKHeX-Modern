@@ -28,7 +28,7 @@ bool zh = lang == Loc.ChineseSimplified;
 // Idiomas com dicionario proprio conferido contra o en.json e com nomes do jogo do PKHeX.Core no mesmo idioma.
 bool foreign = es || zh;
 string Pick(string en, string esText, string zhText) => zh ? zhText : es ? esText : en;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-lang-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -103,7 +103,7 @@ void Scan(string page, Control? popup = null)
         var texts = new List<string?>();
         if (v is TextBlock tb && tb.IsEffectivelyVisible) texts.Add(tb.Text);
         if (v is Control c && ToolTip.GetTip(c) is string tip) texts.Add(tip);
-        if (v is TextBox box) texts.Add(box.Watermark);
+        if (v is TextBox box) texts.Add(box.PlaceholderText);
         if (v is ComboBox cb) texts.Add(cb.PlaceholderText);
         foreach (var t in texts)
         {
@@ -122,7 +122,7 @@ foreach (var page in vm.Pages)
         vm.SelectSlotAsync(vm.Boxes.Slots[5]).GetAwaiter().GetResult();
         for (int t = 0; t < 7; t++) { vm.Editor!.SelectedTab = t; Scan("Editor " + t); }
         vm.Editor!.SelectedTab = 0;
-        win.CaptureRenderedFrame()?.Save(Path.Combine(work, $"boxes_{lang}.png"));
+        win.CaptureRenderedFrame()?.Save(Path.Combine(work, $"boxes_{lang}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 }
 vm.CurrentPage = vm.Pokedex; vm.Pokedex.RefreshAsync().GetAwaiter().GetResult(); Scan("Pokédex");
@@ -156,7 +156,7 @@ Check("tipos de encontro traduzidos", new[] { "Selvagem", "Troca", "Evento", "Ra
     .All(k => Loc.T(k) != k || (k == "Evento" && es) || (k == "Raid" && lang == Loc.English)));
 // Novidades (aba 1) e o changelog: fica em portugues, com um aviso; so a aba Funcoes e Sobre sao conferidas.
 vm.OpenHelp(); foreach (var t in new[] { 0, 2 }) { vm.Help.SelectedTab = t; Scan("Help " + t); }
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, $"help_{lang}.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, $"help_{lang}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 // Campo editavel nunca e traduzido: um apelido em portugues continua igual.
 vm.CloseHelpCommand.Execute(null); vm.CurrentPage = vm.Boxes; vm.SelectSlotAsync(vm.Boxes.Slots[0]).GetAwaiter().GetResult(); Pump();
 var nick = win.GetVisualDescendants().OfType<TextBox>().First(b => b.Text == "Snivy" && b.IsEffectivelyVisible);

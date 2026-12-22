@@ -713,7 +713,7 @@
         <TextBlock Text="{Binding Progress}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="5" />
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Text="{Binding Search}" Watermark="Buscar por nome ou número" />
+          <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número" />
           <ComboBox Grid.Column="1" ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" MinWidth="170" />
         </Grid>
       </StackPanel>
@@ -782,7 +782,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
                     <c:FullListAutoComplete Text="{Binding TargetName}" ItemsSource="{Binding SpeciesNames}" MaxDropDownHeight="320"
-                                            Watermark="Toque ou digite" />
+                                            PlaceholderText="Toque ou digite" />
                     <Button Classes="small" Content="Nova caçada" Command="{Binding NewHuntCommand}" HorizontalAlignment="Left"
                             ToolTip.Tip="Apaga a caçada atual (contador e tempo) para escolher outro alvo" />
                   </StackPanel>
@@ -842,7 +842,7 @@
                     <TextBlock Text="Saiu um shiny que não era o alvo?" FontSize="12" FontWeight="SemiBold" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <c:FullListAutoComplete Text="{Binding PhaseSpeciesName}" ItemsSource="{Binding SpeciesNames}" MaxDropDownHeight="320"
-                                              Watermark="Espécie (opcional)" />
+                                              PlaceholderText="Espécie (opcional)" />
                       <Button Grid.Column="1" Content="✨ Registrar fase" Command="{Binding LogPhaseCommand}"
                               ToolTip.Tip="Guarda o shiny como fase no encontro atual, sem zerar a caçada" />
                     </Grid>
@@ -939,7 +939,7 @@
                         </StackPanel>
                       </StackPanel>
                       <c:FullListAutoComplete Grid.Column="1" Text="{Binding SpeciesName}" ItemsSource="{Binding SpeciesNames}" MaxDropDownHeight="320"
-                                              Watermark="Qual shiny?" VerticalAlignment="Center" />
+                                              PlaceholderText="Qual shiny?" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="small" Content="✕" Command="{Binding RemoveCommand}" VerticalAlignment="Center"
                               ToolTip.Tip="Remove esta fase" />
                     </Grid>
@@ -1099,7 +1099,7 @@
           </WrapPanel>
         </StackPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="3*,2*,1.4*,2*" ColumnSpacing="8" Margin="0,0,0,8">
-          <TextBox Text="{Binding Search}" Watermark="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
+          <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
           <ComboBox Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="0"
                     ToolTip.Tip="Situação: possuída (está numa caixa, equipe ou no bank), capturada/vista (pela Pokédex dos saves)" />
           <ComboBox Grid.Column="2" ItemsSource="{Binding TypeOptions}" SelectedIndex="{Binding TypeIndex}" HorizontalAlignment="Stretch" MinWidth="0" />
@@ -1384,7 +1384,7 @@
         </StackPanel>
       </Grid>
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-        <TextBox Text="{Binding Query}" Watermark="Buscar: espécie, apelido, golpe, item, habilidade, treinador... (ex.: garchomp earthquake shiny, #25)" />
+        <TextBox Text="{Binding Query}" PlaceholderText="Buscar: espécie, apelido, golpe, item, habilidade, treinador... (ex.: garchomp earthquake shiny, #25)" />
         <ComboBox Grid.Column="1" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" MinWidth="200" MaxWidth="300"
                   ToolTip.Tip="Procurar em tudo ou só num save (ou num banco do bank)" />
         <ComboBox Grid.Column="2" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SortIndex}" MinWidth="170" />
@@ -1397,9 +1397,9 @@
         <ComboBox ItemsSource="{Binding BallOptions}" SelectedIndex="{Binding BallIndex}" MinWidth="140" MaxDropDownHeight="400" />
         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
           <TextBlock Text="Nível" Classes="muted" VerticalAlignment="Center" />
-          <NumericUpDown Value="{Binding MinLevel}" Minimum="1" Maximum="100" Width="120" Watermark="mín." FormatString="0" />
+          <NumericUpDown Value="{Binding MinLevel}" Minimum="1" Maximum="100" Width="120" PlaceholderText="mín." FormatString="0" />
           <TextBlock Text="a" Classes="muted" VerticalAlignment="Center" />
-          <NumericUpDown Value="{Binding MaxLevel}" Minimum="1" Maximum="100" Width="120" Watermark="máx." FormatString="0" />
+          <NumericUpDown Value="{Binding MaxLevel}" Minimum="1" Maximum="100" Width="120" PlaceholderText="máx." FormatString="0" />
         </StackPanel>
         <CheckBox Content="Incluir ovos" IsChecked="{Binding IncludeEggs}" VerticalAlignment="Center" />
       </WrapPanel>
@@ -1537,7 +1537,7 @@
         <Button Classes="small" Classes.accent="{Binding IsSecretBaseTab}" Content="🏠 Base secreta" IsVisible="{Binding HasSecretBase}" Command="{Binding SetTabCommand}" CommandParameter="14" />
       </WrapPanel>
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding ShowFilters}">
-        <TextBox Text="{Binding Query}" Watermark="Buscar pelo nome ou número (ex.: surf, #120)" />
+        <TextBox Text="{Binding Query}" PlaceholderText="Buscar pelo nome ou número (ex.: surf, #120)" />
         <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedIndex="{Binding CategoryIndex}" MinWidth="190"
                   IsVisible="{Binding ShowCategory}" />
       </Grid>
@@ -1641,7 +1641,7 @@
               <Grid ColumnDefinitions="Auto,200,Auto,160,Auto,80,Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding HasFameSelection}">
                 <TextBlock Text="{Binding FameSelectionTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <AutoCompleteBox Grid.Column="1" ItemsSource="{Binding SpeciesOptions}" Text="{Binding FameSpecies}" FilterMode="ContainsOrdinal"
-                                 Watermark="Espécie" MinimumPrefixLength="1" />
+                                 PlaceholderText="Espécie" MinimumPrefixLength="1" />
                 <TextBlock Grid.Column="2" Text="Apelido" VerticalAlignment="Center" IsVisible="{Binding FameHasNickname}" />
                 <TextBox Grid.Column="3" Text="{Binding FameNickname}" MaxLength="{Binding FameCaps.NicknameLength}" IsVisible="{Binding FameHasNickname}" />
                 <TextBlock Grid.Column="4" Text="Nível" VerticalAlignment="Center" IsVisible="{Binding FameHasNickname}" />
@@ -1906,7 +1906,7 @@
       <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
         <TextBlock Text="Medalhas do Pokéathlon por espécie: uma por percurso. As mudanças valem na hora; Salvar grava o arquivo." Classes="muted" TextWrapping="Wrap" />
         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-          <TextBox Text="{Binding Query}" Watermark="Buscar espécie (nome ou número)" />
+          <TextBox Text="{Binding Query}" PlaceholderText="Buscar espécie (nome ou número)" />
           <CheckBox Grid.Column="1" Content="Só incompletas" IsChecked="{Binding OnlyMissing}" VerticalAlignment="Center" />
           <Button Grid.Column="2" Classes="small" Content="Todas as medalhas" Command="{Binding AllCommand}" />
           <Button Grid.Column="3" Classes="small" Content="Tirar todas" Command="{Binding ClearCommand}" />
@@ -2031,7 +2031,7 @@
       <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,12">
         <TextBlock Text="{Binding Note}" Classes="muted" TextWrapping="Wrap" />
         <ComboBox ItemsSource="{Binding CategoryNames}" SelectedIndex="{Binding CategoryIndex}" HorizontalAlignment="Stretch" />
-        <TextBox Text="{Binding Query}" Watermark="Buscar peça por nome ou ID" />
+        <TextBox Text="{Binding Query}" PlaceholderText="Buscar peça por nome ou ID" />
         <WrapPanel ItemSpacing="8" LineSpacing="8"><Button Content="Liberar todas desta categoria" Command="{Binding UnlockCategoryCommand}" /><Button Content="Liberar todas" Command="{Binding UnlockAllCommand}" /></WrapPanel>
         <TextBlock Text="{Binding Count}" Classes="muted" />
       </StackPanel>
@@ -2169,10 +2169,10 @@
               <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                          Text="Uma instrução por linha. =Prop=valor filtra (! diferente, &gt; maior, &lt; menor); .Prop=valor altera. Linha vazia separa conjuntos. Ex.: =Species=Pikachu, !IsShiny=True, .CurrentLevel=100, .Ball=Poke Ball, .PID=$shiny" />
               <TextBox Text="{Binding Script}" AcceptsReturn="True" MinHeight="110" FontFamily="Consolas,Menlo,monospace" FontSize="13"
-                       Watermark="=Species=Pikachu&#x0a;.CurrentLevel=100" TextWrapping="NoWrap" />
+                       PlaceholderText="=Species=Pikachu&#x0a;.CurrentLevel=100" TextWrapping="NoWrap" />
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                 <AutoCompleteBox ItemsSource="{Binding PropertyNames}" Text="{Binding Property}" FilterMode="ContainsOrdinal"
-                                 Watermark="Propriedade (ex.: CurrentLevel)" MinimumPrefixLength="1" />
+                                 PlaceholderText="Propriedade (ex.: CurrentLevel)" MinimumPrefixLength="1" />
                 <Button Grid.Column="1" Classes="small" Content="＝ Filtro" Command="{Binding AddFilterCommand}"
                         ToolTip.Tip="Acrescenta =Propriedade= ao script" />
                 <Button Grid.Column="2" Classes="small" Content="✎ Alterar" Command="{Binding AddChangeCommand}"
@@ -2229,7 +2229,7 @@
       </StackPanel>
       <Grid Grid.Row="1" ColumnDefinitions="320,Auto,Auto,*" ColumnSpacing="12">
         <AutoCompleteBox ItemsSource="{Binding SpeciesNames}" Text="{Binding Species}" FilterMode="ContainsOrdinal"
-                         Watermark="Espécie (ex.: Pikachu)" MinimumPrefixLength="1" />
+                         PlaceholderText="Espécie (ex.: Pikachu)" MinimumPrefixLength="1" />
         <Button Grid.Column="1" Content="Ver todos" Command="{Binding ShowAllCommand}" IsEnabled="{Binding !IsBusy}"
                 ToolTip.Tip="Lista todos os encontros do jogo deste save, de todas as espécies: um cartão por espécie e local. Use os filtros de local e tipo para achar o que tem em cada lugar." />
         <CheckBox Grid.Column="2" Content="Só deste jogo" IsChecked="{Binding OnlyThisGame}" IsVisible="{Binding !IsShowingAll}"
@@ -2241,10 +2241,10 @@
         <ComboBox ItemsSource="{Binding VersionOptions}" SelectedItem="{Binding VersionFilter}" MinWidth="170" ToolTip.Tip="Versão do jogo" />
         <ComboBox ItemsSource="{Binding LocationOptions}" SelectedItem="{Binding LocationFilter}" MinWidth="200" MaxDropDownHeight="420"
                   IsVisible="{Binding HasLocationOptions}" ToolTip.Tip="Local do encontro: mostra tudo o que aparece nele" />
-        <TextBox Text="{Binding NameFilter}" Width="180" Watermark="Filtrar por nome..." IsVisible="{Binding IsShowingAll}"
+        <TextBox Text="{Binding NameFilter}" Width="180" PlaceholderText="Filtrar por nome..." IsVisible="{Binding IsShowingAll}"
                  ToolTip.Tip="Mostra só os cartões com este nome de espécie" />
         <AutoCompleteBox ItemsSource="{Binding MoveNames}" Text="{Binding MoveFilter}" FilterMode="ContainsOrdinal" MinimumPrefixLength="1"
-                         Width="220" Watermark="Vem com o golpe..." ToolTip.Tip="Só encontros que já vêm sabendo este golpe" />
+                         Width="220" PlaceholderText="Vem com o golpe..." ToolTip.Tip="Só encontros que já vêm sabendo este golpe" />
         <Button Classes="ghost small" Content="✕ Limpar filtros" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding IsFiltered}" />
       </WrapPanel>
       <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -2273,7 +2273,7 @@
         <TextBlock Text="Banco de Mystery Gift do PKHeX (eventos oficiais distribuídos)." Classes="muted" FontSize="12" />
       </StackPanel>
       <Grid Grid.Row="1" ColumnDefinitions="320,Auto,*" ColumnSpacing="12">
-        <TextBox Text="{Binding Search}" Watermark="Buscar por espécie, título ou jogo" />
+        <TextBox Text="{Binding Search}" PlaceholderText="Buscar por espécie, título ou jogo" />
         <CheckBox Grid.Column="1" Content="Só deste jogo" IsChecked="{Binding OnlyThisGame}"
                   ToolTip.Tip="Só eventos que podem existir neste jogo" />
         <TextBlock Grid.Column="2" Text="{Binding Summary}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -2282,7 +2282,7 @@
         <ComboBox ItemsSource="{Binding KindOptions}" SelectedItem="{Binding KindFilter}" MinWidth="170" ToolTip.Tip="Tipo do encontro" />
         <ComboBox ItemsSource="{Binding VersionOptions}" SelectedItem="{Binding VersionFilter}" MinWidth="170" ToolTip.Tip="Versão do jogo" />
         <AutoCompleteBox ItemsSource="{Binding MoveNames}" Text="{Binding MoveFilter}" FilterMode="ContainsOrdinal" MinimumPrefixLength="1"
-                         Width="220" Watermark="Vem com o golpe..." ToolTip.Tip="Só encontros que já vêm sabendo este golpe" />
+                         Width="220" PlaceholderText="Vem com o golpe..." ToolTip.Tip="Só encontros que já vêm sabendo este golpe" />
         <Button Classes="ghost small" Content="✕ Limpar filtros" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding IsFiltered}" />
       </WrapPanel>
       <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -2772,7 +2772,7 @@
       <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedTab}">
         <TabItem Header="Funções">
           <DockPanel Margin="0,12,0,0">
-            <TextBox DockPanel.Dock="Top" Text="{Binding Filter}" Watermark="🔍  Procurar uma função (ex.: bank, shiny, legalizar)"
+            <TextBox DockPanel.Dock="Top" Text="{Binding Filter}" PlaceholderText="🔍  Procurar uma função (ex.: bank, shiny, legalizar)"
                      MaxWidth="920" HorizontalAlignment="Left" Width="920" Margin="0,0,0,12" />
             <TextBlock DockPanel.Dock="Top" Text="Nenhuma função encontrada." Classes="muted" IsVisible="{Binding HasNoResults}" />
             <ScrollViewer>

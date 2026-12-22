@@ -11,7 +11,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups"); int fails = 0, confirms = 0; bool accept = true;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 var sav = (SAV9ZA)CoreAdapter.LoadSave(Path.Combine(work, "za.sav"))!; CoreAdapter.Activate(sav);
@@ -28,5 +28,5 @@ string output = Path.Combine(work, "out-za.sav"); File.WriteAllBytes(output, sav
 Check("reabre com checksums e efeito", read.ChecksumsValid && read.Donuts.GetDonut(0).Flavor0 == donuts.Effect!.Hash && DonutPocketViewModel.Occupied(read.Donuts.GetDonut(998)));
 var demo = BlankSaveFile.Get(GameVersion.ZA); CoreAdapter.Activate(demo); page.Load(demo); page.Tab = 9; page.Donuts!.GenerateCommand.Execute(null);
 var win = new Window { Content = new ContentControl { Content = page, Margin = new Thickness(16) }, Width = 948, Height = 700 }; win.Show();
-for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "donuts.png")); win.Close();
+for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "donuts.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

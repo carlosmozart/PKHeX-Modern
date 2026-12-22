@@ -298,7 +298,7 @@ public static class Loc
     }
 
     /// <summary>
-    /// Instala a traducao na tela: todo texto de TextBlock, dica (ToolTip) e texto de espera (Watermark/Placeholder)
+    /// Instala a traducao na tela: todo texto de TextBlock, dica (ToolTip) e texto de espera (PlaceholderText)
     /// passa pelo dicionario. Usa SetCurrentValue, que nao desfaz as ligacoes (bindings) com os ViewModels.
     /// Campos de texto editaveis (TextBox.Text) nunca sao traduzidos.
     /// </summary>
@@ -313,7 +313,7 @@ public static class Loc
             if (e.NewValue is string s)
                 Apply(c, ToolTip.TipProperty, s);
         });
-        TextBox.WatermarkProperty.Changed.AddClassHandler<TextBox>((tb, e) => Apply(tb, TextBox.WatermarkProperty, e.NewValue as string));
+        TextBox.PlaceholderTextProperty.Changed.AddClassHandler<TextBox>((tb, e) => Apply(tb, TextBox.PlaceholderTextProperty, e.NewValue as string));
         ComboBox.PlaceholderTextProperty.Changed.AddClassHandler<ComboBox>((cb, e) => Apply(cb, ComboBox.PlaceholderTextProperty, e.NewValue as string));
         Window.TitleProperty.Changed.AddClassHandler<Window>((w, e) => Apply(w, Window.TitleProperty, e.NewValue as string));
     }

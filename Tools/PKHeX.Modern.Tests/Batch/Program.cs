@@ -12,7 +12,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Edição em lote: escopos, ações rápidas, script do PKHeX, pré-visualização sem gravar, aplicar, desfazer e modo legal.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {name} {extra}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-batch-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -38,7 +38,7 @@ var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.S
 void Pump(int k = 10) { for (int i = 0; i < k; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 bool answer = true;
 bool Wait(Func<bool> done, int ms = 20000) { var sw = Stopwatch.StartNew(); while (sw.ElapsedMilliseconds < ms && !done()) { Pump(2); if (vm.Dialog is { } d) d.Complete(answer); System.Threading.Thread.Sleep(10); } return done(); }
-void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png")); }
+void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 SaveFile Sav() => vm.ActiveTab!.Sav;
 int Level(int box, int slot) => CoreAdapter.GetBoxSlot(Sav(), box, slot).CurrentLevel;
 

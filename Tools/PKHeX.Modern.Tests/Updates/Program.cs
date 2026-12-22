@@ -14,7 +14,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 void Pump() { for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
@@ -30,7 +30,7 @@ Check("notas antes de baixar", !pending.IsCompleted && vm.Dialog is { HasDetails
 Check("conteúdo legível", vm.Dialog!.Details[1] == "- Renomear caixas e escolher papel de parede.");
 Check("comandos bloqueados durante janela", !vm.Help.InstallUpdateCommand.CanExecute(null) && !vm.Help.OpenLatestCommand.CanExecute(null));
 await vm.Help.InstallUpdateAsync();
-win.CaptureRenderedFrame()!.Save(Path.Combine(args[0], "update-notes.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(args[0], "update-notes.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 vm.Dialog!.Complete(false); pending.GetAwaiter().GetResult(); Pump();
 Check("Depois cancela e mantém aviso", vm.Dialog is null && vm.Help.ShowUpdateBanner && !vm.Help.IsDownloading && !vm.Help.IsReviewingUpdate);
 vm.Help.SetLatest(release with { Notes = null });

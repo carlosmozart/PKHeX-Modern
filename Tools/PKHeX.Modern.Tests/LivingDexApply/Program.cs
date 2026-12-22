@@ -11,7 +11,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
 var work=args[0];Directory.CreateDirectory(work);int fails=0;
 BankStorage.Root=Path.Combine(work,"bank");SaveBackup.Folder=Path.Combine(work,"backups");BankLinks.Reset();
 void Check(string n,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {n}");if(!ok)fails++;}
@@ -81,8 +81,8 @@ void Pump(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTi
 void Wait(Func<bool> done){var end=DateTime.UtcNow.AddSeconds(60);while(!done()&&DateTime.UtcNow<end){Pump();System.Threading.Thread.Sleep(10);}}
 Wait(()=>!vm.Pokedex.LivingDex!.IsBusy);var dex=vm.Pokedex.LivingDex!;dex.ReserveMissing=false;
 var task=dex.PreviewApplicationAsync();Wait(()=>task.IsCompleted);Check("real active save preview",dex.ApplicationPreview?.Target==vm.ActiveTab!.Sav&&dex.CanApplyPlan);
-var desk=new PKHeX.Modern.Views.MainWindow{DataContext=vm,Width=1440,Height=950};desk.Show();for(int i=0;i<10;i++)Pump();Wait(()=>!dex.IsBusy);task=dex.PreviewApplicationAsync();Wait(()=>task.IsCompleted);desk.CaptureRenderedFrame()?.Save(Path.Combine(work,"livingdex-apply-desktop.png"));desk.Hide();
-App.ShowShortcuts=false;var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new PKHeX.Modern.Views.MobileShell(vm)};phone.Show();for(int i=0;i<10;i++)Pump();Wait(()=>!dex.IsBusy);task=dex.PreviewApplicationAsync();Wait(()=>task.IsCompleted);for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"livingdex-apply-mobile.png"));
+var desk=new PKHeX.Modern.Views.MainWindow{DataContext=vm,Width=1440,Height=950};desk.Show();for(int i=0;i<10;i++)Pump();Wait(()=>!dex.IsBusy);task=dex.PreviewApplicationAsync();Wait(()=>task.IsCompleted);desk.CaptureRenderedFrame()?.Save(Path.Combine(work,"livingdex-apply-desktop.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);desk.Hide();
+App.ShowShortcuts=false;var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new PKHeX.Modern.Views.MobileShell(vm)};phone.Show();for(int i=0;i<10;i++)Pump();Wait(()=>!dex.IsBusy);task=dex.PreviewApplicationAsync();Wait(()=>task.IsCompleted);for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"livingdex-apply-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 var memoryHash=SHA256.HashData(File.ReadAllBytes(path));
 var applyTask=dex.ApplyPreviewAsync();var limit=DateTime.UtcNow.AddSeconds(60);while(!applyTask.IsCompleted&&DateTime.UtcNow<limit){Pump();if(vm.Dialog is {} d)d.Complete(true);System.Threading.Thread.Sleep(10);}
 Check("UI Apply confirms and marks dirty",applyTask.IsCompletedSuccessfully&&applyTask.Result&&vm.IsDirty&&vm.ActiveTab!.History.Count==1);

@@ -11,7 +11,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
 var work=args[0];Directory.CreateDirectory(work);int fails=0;
 BankStorage.Root=Path.Combine(work,"bank");SaveBackup.Folder=Path.Combine(work,"backups");BankLinks.Reset();
 void Check(string n,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {n}");if(!ok)fails++;}
@@ -54,12 +54,12 @@ var vm=new MainViewModel(new AppSettings{SavesFolder=folder,CheckForUpdates=fals
 void Pump(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();}
 var end=DateTime.UtcNow.AddSeconds(60);while(vm.Search.IsBusy&&DateTime.UtcNow<end){Pump();System.Threading.Thread.Sleep(10);}vm.Search.ShowDuplicates=true;
 Check("UI duplicate groups",vm.Search.DuplicateGroups.Count>0);
-var desk=new PKHeX.Modern.Views.MainWindow{DataContext=vm,Width=1440,Height=950};desk.Show();for(int i=0;i<10;i++)Pump();desk.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-desktop.png"));desk.Hide();
-App.ShowShortcuts=false;var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new PKHeX.Modern.Views.MobileShell(vm)};phone.Show();for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-mobile.png"));
+var desk=new PKHeX.Modern.Views.MainWindow{DataContext=vm,Width=1440,Height=950};desk.Show();for(int i=0;i<10;i++)Pump();desk.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-desktop.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);desk.Hide();
+App.ShowShortcuts=false;var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new PKHeX.Modern.Views.MobileShell(vm)};phone.Show();for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 var refresh=vm.Search.RefreshAsync();end=DateTime.UtcNow.AddSeconds(60);while(!refresh.IsCompleted&&DateTime.UtcNow<end){Pump();System.Threading.Thread.Sleep(10);}
 Check("groups after refresh",vm.Search.DuplicateGroups.Count>0);
-phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-mobile.png"));
-vm.Search.DuplicateGroups.First().SelectCommand.Execute(null);for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-backup-mobile.png"));
+phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+vm.Search.DuplicateGroups.First().SelectCommand.Execute(null);for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-backup-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 if(vm.Search.SelectedDuplicate is {HasChildren:true} group)group.Children.First().SelectCommand.Execute(null);
-for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-detail-mobile.png"));phone.Close();
+for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-detail-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);phone.Close();
 Console.WriteLine(fails==0?"TUDO OK":$"{fails} FALHAS");return fails==0?0:1;

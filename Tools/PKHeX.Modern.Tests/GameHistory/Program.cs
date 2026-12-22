@@ -10,7 +10,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -61,5 +61,5 @@ memory.Execute("Flag SV", () => flagBlock.ChangeBooleanType(oldType == SCTypeCod
 for (int i = 0; i < 40; i++) memory.Execute("Seed", () => synthetic.RaidPaldea.CurrentSeed++);
 Check("limite e memória", memory.Count == 30 && memory.StoredBytes < 65536); Console.WriteLine("Histórico SV: " + memory.StoredBytes + " bytes para 30 passos; buffer do save: " + synthetic.Write().Length);
 var demo = BlankSaveFile.Get(GameVersion.B); var path = Path.Combine(work, "demo.sav"); File.WriteAllBytes(path, demo.Write().ToArray()); vm.Open(path); vm.CurrentPage = vm.Game;
-vm.Game.FlagRows[0].IsSet = !vm.Game.FlagRows[0].IsSet; var win = new MainWindow { DataContext = vm, Width = 1180, Height = 720 }; win.Show(); Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(work, "game-history.png")); win.Close();
+vm.Game.FlagRows[0].IsSet = !vm.Game.FlagRows[0].IsSet; var win = new MainWindow { DataContext = vm, Width = 1180, Height = 720 }; win.Show(); Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(work, "game-history.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

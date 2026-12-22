@@ -12,7 +12,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Modo Hardcore (so mover) e relatorio de Nuzlocke, com saves sinteticos.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-hardcore-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -75,7 +75,7 @@ vm.ReadClipboard = () => Task.FromResult<string?>("Pikachu @ Light Ball\nAbility
 vm.WriteClipboard = t => { copied = t; return Task.CompletedTask; };
 void Pump(int n = 10) { for (int i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 void Wait(Task t) { for (int i = 0; i < 4000 && !t.IsCompleted; i++) { Pump(2); System.Threading.Thread.Sleep(2); } t.GetAwaiter().GetResult(); Pump(); }
-void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png")); }
+void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 vm.Open(black); Pump();
 
 // Aba Nuzlocke da Pokedex

@@ -246,7 +246,7 @@
         <!-- Busca global (Ctrl+F) -->
         <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6" IsVisible="{Binding HasSave}">
           <Grid ColumnDefinitions="*,Auto,Auto">
-            <TextBox x:Name="SearchBox" Text="{Binding SearchText}" Watermark="🔍  Buscar (Ctrl+F)"
+            <TextBox x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="🔍  Buscar (Ctrl+F)"
                      ToolTip.Tip="Espécie, apelido, golpe ou item em todas as caixas e na equipe. Também: shiny, ovo" />
             <Button Grid.Column="1" Classes="ghost small" Content="✕" Margin="4,0,0,0" Command="{Binding ClearSearchCommand}"
                     IsVisible="{Binding HasSearch}" ToolTip.Tip="Limpar busca" />

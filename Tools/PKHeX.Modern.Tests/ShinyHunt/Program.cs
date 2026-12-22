@@ -12,7 +12,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Caçada shiny: chances por método, gravação da caçada, contador, ficha do alvo e o "Achei!" pelo save (saves sintéticos).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-shiny-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -74,7 +74,7 @@ void Run(Func<Task> action, bool answer = true)
     // O "Achei!" pergunta depois de abrir, e pode perguntar mais de uma vez (fase e conclusão)
     for (int i = 0; i < 100; i++) { Pump(2); if (vm.Dialog is { } late) { lastDialog = late; late.Complete(answer); } System.Threading.Thread.Sleep(2); }
 }
-void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png")); }
+void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 vm.Open(first); Pump();
 var hunt = vm.ShinyHunt;
 Check("página no fim da barra lateral, sem atalho", vm.Pages.Last() == hunt && hunt.Shortcut == "" && PKHeX.Modern.Controls.LineIcon.HasPath(hunt.Icon));

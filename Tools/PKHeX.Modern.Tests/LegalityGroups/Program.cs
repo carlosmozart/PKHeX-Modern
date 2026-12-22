@@ -10,7 +10,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string n, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n}"); if (!ok) fails++; }
@@ -32,7 +32,7 @@ var select = vm.SelectSlotAsync(vm.Boxes.Slots[0]);
 var sw = System.Diagnostics.Stopwatch.StartNew();
 while (!select.IsCompleted && sw.ElapsedMilliseconds < 60000) { Dispatcher.UIThread.RunJobs(); vm.Dialog?.Complete(false); System.Threading.Thread.Sleep(10); }
 win.UpdateLayout(); for (int i = 0; i < 12; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "legality-groups.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "legality-groups.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 editor.LegalityGroups.First(g => g.Topic == "Golpes").Action!.Execute(null);
 Check("correção de golpes limpa grupo", editor.LegalityGroups.All(g => g.Topic != "Golpes"));
 Check("botão chama Pokébola legal", editor.LegalityGroups.First(g => g.Topic == "Bola").ActionText == "Pokébola legal");

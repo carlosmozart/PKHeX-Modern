@@ -11,7 +11,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string n, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n}"); if (!ok) fails++; }
@@ -112,11 +112,11 @@ Check("arquivo não foi gravado", File.ReadAllBytes(path).SequenceEqual(sav.Writ
 
 // Capturas: desktop e celular (o botão 📋 Showdown cabe no cabeçalho da caixa e da equipe).
 vm.CurrentPage = vm.Boxes; var desk = new PKHeX.Modern.Views.MainWindow { DataContext = vm, Width = 1440, Height = 950 }; desk.Show();
-for (int i = 0; i < 6; i++) Pump(); desk.CaptureRenderedFrame()?.Save(Path.Combine(work, "showdown-box-desktop.png")); desk.Hide(); // fechar perguntaria sobre as alterações
+for (int i = 0; i < 6; i++) Pump(); desk.CaptureRenderedFrame()?.Save(Path.Combine(work, "showdown-box-desktop.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); desk.Hide(); // fechar perguntaria sobre as alterações
 App.ShowShortcuts = false;
 var phone = new Avalonia.Controls.Window { Width = 892, Height = 412, Content = new PKHeX.Modern.Views.MobileShell(vm) }; phone.Show();
-for (int i = 0; i < 6; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "showdown-box-mobile.png"));
-vm.CurrentPage = vm.Party; for (int i = 0; i < 6; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "showdown-party-mobile.png")); phone.Close();
+for (int i = 0; i < 6; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "showdown-box-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+vm.CurrentPage = vm.Party; for (int i = 0; i < 6; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "showdown-party-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); phone.Close();
 
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;
 

@@ -55,42 +55,60 @@ public sealed class App : Application
             window.Opened += (_, _) => _ = vm.StartupAsync(path, leftover, openLast: true);
             desktop.MainWindow = window;
         }
-        if (ApplicationLifetime is ISingleViewApplicationLifetime mobile)
-        {
-            var settings = Services.AppSettings.Load();
-            if (!settings.AndroidUpdatesReady)
-            {
-                settings.CheckForUpdates = settings.AutoUpdate = settings.AndroidUpdatesReady = true;
-                settings.Save();
-            }
-            var root = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "PKHeX.Modern");
-            settings.SavesFolder = System.IO.Path.Combine(root, "documents");
-            Services.SaveBackup.Folder = System.IO.Path.Combine(root, "backups");
-            Services.BankStorage.Root = System.IO.Path.Combine(root, "bank");
-            ChooseFirstLanguage(settings);
-            Services.Loc.Load(settings.UiLanguage);
-            Services.Loc.Hook();
-            RequestedThemeVariant = settings.DarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
-            Theme.AppTheme.SetFont(settings.FontKey);
-            Theme.AppTheme.Apply(Theme.AppTheme.Find(settings.ThemeKey));
-            Theme.AccentTheme.Apply(Theme.AccentTheme.Find(settings.AccentColor));
-            // Pastas externas no Android sao copias privadas sincronizadas (Services/MobileBankFolders); caminhos de outro sistema nao valem.
-            MainViewModel? created = null;
-            var bankFolders = new Services.MobileBankFolders(root, msg => { if (created is not null) created.Status = msg; });
-            settings.ExternalBankFolders.RemoveAll(p => !bankFolders.IsMirror(p));
-            var vm = created = new MainViewModel(settings);
-            Services.CrashLog.Install(msg => vm.Status = msg);
-            var leftover = Services.OpenGuard.TakeLeftover();
-            MainView.BankFolders = bankFolders;
-            MainView.Documents = new Services.MobileDocuments(root);
-            MainView.SaveFolder = new Services.MobileSaveFolder(root, MainView.Documents);
-            ShowShortcuts = false;
-            mobile.MainView = new MobileShell(vm);
-            // O celular nao abre save sozinho: so o aviso, se o app fechou ao abrir um save na ultima vez.
-            if (leftover is not null)
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.StartupAsync(null, leftover, openLast: false), Avalonia.Threading.DispatcherPriority.Background);
-        }
+        // Android: cada Activity pede a tela a esta funcao. A preparacao fica aqui, e nao na criacao do processo, que
+        // o sistema tambem sobe sem tela nenhuma (ex.: o instalador lendo o APK pelo FileProvider).
+        if (ApplicationLifetime is IActivityApplicationLifetime mobile)
+            mobile.MainViewFactory = MobileView;
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private MobileShell? _mobileShell;
+
+    /// <summary>A tela do Android, uma so: uma Activity nova recebe a mesma (outra repetiria os eventos da primeira).</summary>
+    private Avalonia.Controls.Control MobileView()
+    {
+        if (_mobileShell is null)
+            return _mobileShell = CreateMobileShell();
+        if (_mobileShell.Parent is Avalonia.Controls.ContentControl previous)
+            previous.Content = null; // a Activity anterior ainda nao foi destruida
+        return _mobileShell;
+    }
+
+    private MobileShell CreateMobileShell()
+    {
+        var settings = Services.AppSettings.Load();
+        if (!settings.AndroidUpdatesReady)
+        {
+            settings.CheckForUpdates = settings.AutoUpdate = settings.AndroidUpdatesReady = true;
+            settings.Save();
+        }
+        var root = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "PKHeX.Modern");
+        settings.SavesFolder = System.IO.Path.Combine(root, "documents");
+        Services.SaveBackup.Folder = System.IO.Path.Combine(root, "backups");
+        Services.BankStorage.Root = System.IO.Path.Combine(root, "bank");
+        ChooseFirstLanguage(settings);
+        Services.Loc.Load(settings.UiLanguage);
+        Services.Loc.Hook();
+        RequestedThemeVariant = settings.DarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
+        Theme.AppTheme.SetFont(settings.FontKey);
+        Theme.AppTheme.Apply(Theme.AppTheme.Find(settings.ThemeKey));
+        Theme.AccentTheme.Apply(Theme.AccentTheme.Find(settings.AccentColor));
+        // Pastas externas no Android sao copias privadas sincronizadas (Services/MobileBankFolders); caminhos de outro sistema nao valem.
+        MainViewModel? created = null;
+        var bankFolders = new Services.MobileBankFolders(root, msg => { if (created is not null) created.Status = msg; });
+        settings.ExternalBankFolders.RemoveAll(p => !bankFolders.IsMirror(p));
+        var vm = created = new MainViewModel(settings);
+        Services.CrashLog.Install(msg => vm.Status = msg);
+        var leftover = Services.OpenGuard.TakeLeftover();
+        MainView.BankFolders = bankFolders;
+        MainView.Documents = new Services.MobileDocuments(root);
+        MainView.SaveFolder = new Services.MobileSaveFolder(root, MainView.Documents);
+        ShowShortcuts = false;
+        var shell = new MobileShell(vm);
+        // O celular nao abre save sozinho: so o aviso, se o app fechou ao abrir um save na ultima vez.
+        if (leftover is not null)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.StartupAsync(null, leftover, openLast: false), Avalonia.Threading.DispatcherPriority.Background);
+        return shell;
     }
 
     /// <summary>Alterna entre claro e escuro em tempo real. Retorna true se ficou escuro.</summary>

@@ -12,7 +12,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -78,7 +78,7 @@ Wait(() => task.IsCompleted, () =>
     if (vm.Dialog is not { } dialog) return;
     candidate = vm.Editor!.PreviewCandidate;
     Check("pergunta tem comparação", dialog.Details.Any(t => t.Contains("→")));
-    if (!shot) { win.UpdateLayout(); for (int i = 0; i < 8; i++) Pump(); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "change-preview.png")); shot = true; }
+    if (!shot) { win.UpdateLayout(); for (int i = 0; i < 8; i++) Pump(); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "change-preview.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); shot = true; }
     dialog.Complete(true);
 });
 byte[] Stored(PKM p) { var data = new byte[p.SIZE_STORED]; p.WriteDecryptedDataStored(data); return data; }

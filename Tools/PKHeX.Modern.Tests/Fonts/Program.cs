@@ -15,7 +15,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Seletor de fonte (⚙ › Fonte): independente do tema, salvo nas preferencias. Save sintetico (Black).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-fonts-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -53,7 +53,7 @@ Check("Pokémon GB nos títulos", boxTitle.FontFamily.Name.Contains("Pokemon Cla
 Check("Pokémon GB: texto normal fica na Inter", NavFont().Contains("Inter"), NavFont());
 var logo = win.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "PKHeX");
 Check("Pokémon GB no logo", logo.FontFamily.Name.Contains("Pokemon Classic"), logo.FontFamily.Name);
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "pokemongb.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "pokemongb.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Opt("theme").SelectCommand.Execute(null); Pump();
 string TitleFont() => win.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("title") && t.Text == vm.Boxes.BoxName).FontFamily.Name;
 Check("volta ao tema: título na Fredoka (0.5.0), texto na Inter", TitleFont().Contains("Fredoka") && NavFont().Contains("Inter"), $"{TitleFont()} / {NavFont()}");
@@ -68,7 +68,7 @@ vm.ThemeOptions.First(t => t.Preset.Key == "default").SelectCommand.Execute(null
 var prefs = win.GetVisualDescendants().OfType<Button>().First(b => b.Name == "PrefsButton");
 prefs.Flyout!.ShowAt(prefs); Pump(20);
 var items = win.GetVisualDescendants().Concat(TopLevel.GetTopLevel(win)!.GetVisualDescendants()).OfType<Button>().Count(b => b.DataContext is FontOptionViewModel);
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "prefs.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "prefs.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Check("menu ⚙ lista as fontes", items >= 3 || vm.FontOptions.Count >= 3, $"{items} botões");
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

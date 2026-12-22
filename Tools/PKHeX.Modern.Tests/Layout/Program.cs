@@ -10,7 +10,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0];
 SaveBackup.Folder = Path.Combine(dir, "backups");
 BankStorage.Root = Path.Combine(dir, "bank");
@@ -40,7 +40,7 @@ foreach (var file in new[] { "fr.sav", "hg.sav", "sh.sav" })
     boxes.Prompt = (_, _, _) => Task.FromResult<string?>(null);
     boxes.RenameCommand.Execute(null);
     Check(file + " cancelar mantém nome", boxes.BoxName == "Colecao");
-    Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(dir, file + ".png"));
+    Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(dir, file + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 }
 var first = vm.OpenSaves[0];
 vm.SwitchToAsync(first).GetAwaiter().GetResult(); Pump();

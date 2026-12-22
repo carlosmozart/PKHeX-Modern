@@ -461,6 +461,17 @@
     <Setter Property="Padding" Value="6" />
   </Style>
 
+  <!-- Texto de espera: no Avalonia 12 o tema usa uma cor mais escura por cima dos 50% de opacidade, e ele quase sumia.
+       Volta a cor do texto (com a mesma opacidade), como era na 11. -->
+  <Style Selector="TextBox">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
+  </Style>
+  <Style Selector="AutoCompleteBox">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
+  </Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
+  </Style>
   <Style Selector="TextBox, ComboBox, NumericUpDown">
     <Setter Property="CornerRadius" Value="{DynamicResource Radius8}" />
   </Style>

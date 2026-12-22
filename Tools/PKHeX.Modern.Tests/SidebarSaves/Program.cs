@@ -15,7 +15,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Sem save aberto: a barra lateral lista os saves da pasta (Save Manager) e abre com um clique. Saves sinteticos.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-sidesaves-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -38,7 +38,7 @@ bool SaveAsVisible() => win.GetVisualDescendants().OfType<Button>().Any(b => b.C
 
 Check("lista da pasta carregada", Wait(() => SideSaves().Length == 2), $"{SideSaves().Length} saves");
 Check("sem save aberto: “Salvar como...” escondido", !SaveAsVisible());
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "sem-save.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "sem-save.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
 // clique real no segundo save da barra lateral
 var target = SideSaves()[1];

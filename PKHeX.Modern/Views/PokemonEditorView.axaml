@@ -146,7 +146,7 @@
                 <TextBlock Grid.Row="1" Text="Espécie" VerticalAlignment="Center" />
                 <!-- Lista inteira ao tocar; digitar filtra (contém, ex.: chu) -->
                 <c:FullListAutoComplete Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SpeciesNames}"
-                                        SelectedItem="{Binding SelectedSpeciesName}" MaxDropDownHeight="320" Watermark="Toque ou digite"
+                                        SelectedItem="{Binding SelectedSpeciesName}" MaxDropDownHeight="320" PlaceholderText="Toque ou digite"
                                         ToolTip.Tip="Toque para ver todas as espécies; digite parte do nome (ex.: chu) para filtrar" />
                 <TextBlock Grid.Row="2" Text="Nível" VerticalAlignment="Center" />
                 <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -162,7 +162,7 @@
                          ToolTip.Tip="{Binding HeldItemTip}" />
                   <c:FullListAutoComplete Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ItemOptions}" SelectedItem="{Binding SelectedItem}"
                                           ValueMemberBinding="{Binding Text, x:DataType=core:ComboItem}" MaxDropDownHeight="320"
-                                          Watermark="Toque ou digite"
+                                          PlaceholderText="Toque ou digite"
                                           ToolTip.Tip="Toque para ver todos os itens; digite parte do nome para filtrar">
                     <c:FullListAutoComplete.ItemTemplate>
                       <DataTemplate x:DataType="core:ComboItem">
@@ -399,7 +399,7 @@
                                            ItemsSource="{Binding $parent[UserControl].((vm:PokemonEditorViewModel)DataContext).MoveOptions}"
                                            ValueMemberBinding="{Binding Name, x:DataType=vm:MoveOption}"
                                            FilterMode="ContainsOrdinal" MinimumPrefixLength="0" MaxDropDownHeight="360"
-                                           Watermark="Digite para buscar o golpe"
+                                           PlaceholderText="Digite para buscar o golpe"
                                            ToolTip.Tip="{Binding FullTip}">
                             <AutoCompleteBox.ItemTemplate>
                               <DataTemplate x:DataType="vm:MoveOption">
@@ -598,7 +598,7 @@
                 <Button Classes="small" Content="✕ Remover todas" Command="{Binding RemoveAllRibbonsCommand}" />
                 <CheckBox Content="Só as que tem" IsChecked="{Binding OnlyOwnedRibbons}" FontSize="12" />
               </WrapPanel>
-              <TextBox Text="{Binding RibbonFilter}" Watermark="Procurar fita..." />
+              <TextBox Text="{Binding RibbonFilter}" PlaceholderText="Procurar fita..." />
               <ScrollViewer MaxHeight="420">
                 <ItemsControl ItemsSource="{Binding Ribbons}">
                   <ItemsControl.ItemTemplate>

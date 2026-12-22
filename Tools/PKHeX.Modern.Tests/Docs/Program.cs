@@ -16,7 +16,7 @@ using PKHeX.Modern.Views;
 // Public documentation captures use generated saves only; no personal save or desktop capture.
 // Uso: -- <pasta> [idioma]. Com o idioma (en, es ou zh-Hans), as mesmas capturas saem na interface desse idioma em <pasta>/<idioma>/,
 // para a pagina de divulgacao naquele idioma (menos a captura "english").
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
 var lang = args.Length > 1 ? args[1] : null;
 var output = Path.GetFullPath(lang is null ? args[0] : Path.Combine(args[0], lang)); Directory.CreateDirectory(output);
 if (lang is not null && (!Loc.Load(lang) || !Loc.IsTranslating))
@@ -70,7 +70,9 @@ var win = new MainWindow { DataContext = vm, Width = 1500, Height = 1100 }; win.
 string Name(ushort species) => CoreAdapter.SpeciesNames[species];
 void Pump() { for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 void Wait(Task task) { for (int i = 0; i < 6000 && !task.IsCompleted; i++) { Pump(); System.Threading.Thread.Sleep(5); } if (!task.IsCompleted) throw new TimeoutException(); task.GetAwaiter().GetResult(); Pump(); }
-void Shot(string name) { Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(output, name + ".png")); Console.WriteLine(name); }
+// A pagina ja comeca a ler ao abrir; um RefreshAsync nessa hora volta sem esperar essa leitura.
+void Until(Func<bool> done) { for (int i = 0; i < 6000 && !done(); i++) { Pump(); System.Threading.Thread.Sleep(5); } if (!done()) throw new TimeoutException(); }
+void Shot(string name) { Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(output, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); Console.WriteLine(name); }
 vm.Open(black); Shot("home"); vm.CurrentPage = vm.Boxes; Wait(vm.SelectSlotAsync(vm.Boxes.Slots[0])); Shot("boxes"); Shot("friendship");
 vm.Editor!.SelectedTab = 2; Shot("moves");
 vm.Editor.SelectedTab = 6; Shot("ribbons");
@@ -79,7 +81,7 @@ vm.Editor.SelectedTab = 0;
 vm.SearchText = Name(133); vm.RunSearch(); Shot("search"); vm.SearchText = ""; vm.RunSearch();
 vm.CurrentPage = vm.Party; Wait(vm.SelectSlotAsync(vm.Party.Slots[0])); Shot("party");
 vm.CurrentPage = vm.Bank; vm.Bank.SelectedBank = bank; vm.Bank.Reload(); Shot("bank");
-vm.CurrentPage = vm.Pokedex; Wait(vm.Pokedex.RefreshAsync()); Shot("pokedex");
+vm.CurrentPage = vm.Pokedex; Until(() => !vm.Pokedex.IsBusy); Wait(vm.Pokedex.RefreshAsync()); Shot("pokedex");
 var trainer = (TrainerPageViewModel)vm.Pages.First(p => p is TrainerPageViewModel); vm.CurrentPage = trainer;
 foreach (var b in trainer.BadgeGroups[0].Badges.Take(5)) b.Has = true; trainer.BP = 248; trainer.GenderIndex = 1; Shot("trainer");
 vm.CurrentPage = vm.Encounters; vm.Encounters.Species = Name(133); Wait(vm.Encounters.SearchAsync()); Shot("encounters");
@@ -184,7 +186,7 @@ vm.ThemeOptions.First(o => o.Preset.Key == "default").SelectCommand.Execute(null
 // Android: o layout do celular (MobileShell) em paisagem, numa janela com a proporção de um celular
 var phone = new Avalonia.Controls.Window { Width = 1536, Height = 650, Content = new MobileShell(vm) }; phone.Show();
 vm.CurrentPage = vm.Party; Wait(vm.SelectSlotAsync(vm.Party.Slots[1]));
-Pump(); phone.UpdateLayout(); Pump(); phone.CaptureRenderedFrame()!.Save(Path.Combine(output, "android.png")); Console.WriteLine("android");
+Pump(); phone.UpdateLayout(); Pump(); phone.CaptureRenderedFrame()!.Save(Path.Combine(output, "android.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); Console.WriteLine("android");
 phone.Content = null; phone.Close();
 if (lang is not null)
 {

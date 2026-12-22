@@ -13,7 +13,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Abas das caixas: centralizadas quando cabem; quando nao cabem, rolam ate a caixa atual. Save sintetico (Black, 24 caixas).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-boxtabs-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -44,7 +44,7 @@ sv = Tabs(); cur = Current();
 Check("última caixa visível (rolagem no fim)", cur.TranslatePoint(new Point(cur.Bounds.Width, 0), sv)!.Value.X <= sv.Viewport.Width + 1, $"offset {sv.Offset.X:0}");
 vm.Boxes.CurrentBox = 0; Pump(20);
 Check("primeira caixa volta ao começo", Tabs().Offset.X < 1, $"offset {Tabs().Offset.X:0}");
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "narrow.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "narrow.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
 // 2) Janela larga: tudo cabe e fica centralizado com o título da caixa
 win.Width = 2600; Pump(20);
@@ -54,6 +54,6 @@ Check("24 caixas cabem na janela larga", sv.Extent.Width <= sv.Viewport.Width + 
 // O titulo e a contagem ficam lado a lado (cabecalho numa linha): o conjunto e que fica no centro.
 var titleGroup = (Control)Title().Parent!;
 Check("abas centralizadas com o título", Math.Abs(CenterX(items) - CenterX(titleGroup)) < 3, $"abas {CenterX(items):0} título {CenterX(titleGroup):0}");
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "wide.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "wide.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

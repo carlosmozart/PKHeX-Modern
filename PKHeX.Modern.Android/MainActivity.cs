@@ -1,8 +1,6 @@
 using Android.App;
 using Android.Content.PM;
-using Avalonia;
 using Avalonia.Android;
-using Avalonia.Media;
 using AndroidBuild = global::Android.OS.Build;
 
 namespace PKHeX.Modern.Android;
@@ -13,7 +11,7 @@ namespace PKHeX.Modern.Android;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode
         // Controle ou teclado Bluetooth conectando nao reinicia o app (perderia a edicao em andamento).
         | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.Navigation)]
-public sealed class MainActivity : AvaloniaMainActivity<App>
+public sealed class MainActivity : AvaloniaMainActivity
 {
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
@@ -94,7 +92,8 @@ public sealed class MainActivity : AvaloniaMainActivity<App>
     {
         if (Window is not { } window)
             return;
-        var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+        if (AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView) is not { } controller)
+            return;
         controller.SystemBarsBehavior = AndroidX.Core.View.WindowInsetsControllerCompat.BehaviorShowTransientBarsBySwipe;
         controller.Hide(AndroidX.Core.View.WindowInsetsCompat.Type.SystemBars());
     }
@@ -107,8 +106,6 @@ public sealed class MainActivity : AvaloniaMainActivity<App>
             EnterFullscreen();
     }
 
-    // Simbolos e emoji que a Inter nao tem vem de fontes embutidas (Noto, OFL): a busca na fonte de emoji do sistema
-    // desenhava "≣" no lugar de ♂/♀ e dos icones dos botoes.
     /// <summary>Abre o instalador do Android com o APK baixado (o sistema pede para permitir apps desta origem, se preciso).</summary>
     private bool InstallApk(string path)
     {
@@ -127,7 +124,4 @@ public sealed class MainActivity : AvaloniaMainActivity<App>
             return false;
         }
     }
-
-    protected override AppBuilder CustomizeAppBuilder(AppBuilder builder) => base.CustomizeAppBuilder(builder).WithInterFont()
-        .With(PKHeX.Modern.Theme.FontFallbacks.Options(android: true));
 }

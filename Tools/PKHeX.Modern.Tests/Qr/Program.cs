@@ -11,7 +11,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -39,5 +39,5 @@ main.ShowPokemonQr(demoPk); Check("sobreposição aberta", main.HasQr && main.Qr
 main.Qr!.SaveCommand.Execute(null); Check("salvar imagem usa bytes do PNG", saved is not null && saved.SequenceEqual(main.Qr.Png) && !main.IsDirty);
 var win = new MainWindow { DataContext = main, Width = 1180, Height = 720 }; win.Show();
 for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-win.CaptureRenderedFrame()!.Save(Path.Combine(work, "qr-overlay.png")); main.CloseQr(); Check("fecha sobreposição", !main.HasQr); win.Close();
+win.CaptureRenderedFrame()!.Save(Path.Combine(work, "qr-overlay.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); main.CloseQr(); Check("fecha sobreposição", !main.HasQr); win.Close();
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

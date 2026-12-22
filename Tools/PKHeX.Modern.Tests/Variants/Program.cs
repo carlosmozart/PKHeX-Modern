@@ -1,6 +1,6 @@
 using System; using System.IO; using System.Linq; using System.Threading.Tasks; using Avalonia; using Avalonia.Headless; using Avalonia.Threading;
 using PKHeX.Core; using PKHeX.Modern; using PKHeX.Modern.Services; using PKHeX.Modern.ViewModels; using PKHeX.Modern.Views;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0]; int fails = 0;
 SaveBackup.Folder = Path.Combine(dir, "backups");
 void Check(string n, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {n} {extra}"); if (!ok) fails++; }
@@ -34,7 +34,7 @@ void Run(Func<Task> f, params bool[] answers)
     if (!t.IsCompleted) throw new TimeoutException("tarefa nao terminou");
     t.GetAwaiter().GetResult(); Pump();
 }
-void Shot(string n) { Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(dir, n)); }
+void Shot(string n) { Pump(); win.CaptureRenderedFrame()!.Save(Path.Combine(dir, n), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 
 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 SaveFile Sav() => (SaveFile)typeof(MainViewModel).GetField("_sav", flags)!.GetValue(vm)!;

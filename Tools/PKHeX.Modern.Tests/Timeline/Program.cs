@@ -12,7 +12,7 @@ using PKHeX.Modern.Views;
 
 // Linha do tempo do save: primeira abertura sem linha, abrir de novo sem mudar nao cria linha, jogar cria "No jogo",
 // salvar no app cria "Salvo no app", backup vira o ponto de partida. Save sintetico (Black em branco).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "data", "backups"); ShinyHuntStore.Folder = Path.Combine(work, "data");
 void Check(string n, bool ok, string detail = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n} {detail}"); if (!ok) fails++; }

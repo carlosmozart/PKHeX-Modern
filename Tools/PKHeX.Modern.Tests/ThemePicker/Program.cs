@@ -15,7 +15,7 @@ using PKHeX.Modern.Theme;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work=args[0]; int fails=0;
 BankStorage.Root=Path.Combine(work,"bank"); SaveBackup.Folder=Path.Combine(work,"backups");
 void Check(string n,bool ok) { Console.WriteLine($"{(ok?"OK":"FAIL")} {n}"); if(!ok) fails++; }
@@ -25,7 +25,7 @@ var originalTheme=AppTheme.Current;
 foreach(var dark in new[]{true,false})
 foreach(var theme in AppTheme.Presets)
 {
-    var bitmap=ThemePreview.Get(theme,dark); using var bytes=new MemoryStream(); bitmap.Save(bytes);
+    var bitmap=ThemePreview.Get(theme,dark); using var bytes=new MemoryStream(); bitmap.Save(bytes, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     var data=bytes.ToArray(); hashes.Add(Convert.ToHexString(SHA256.HashData(data)));
     Check($"miniatura {theme.Key} {(dark?"dark":"light")} renderizada",data.Length>1000 && bitmap.PixelSize==new PixelSize(232,126));
     Check("miniatura em cache",ReferenceEquals(bitmap,ThemePreview.Get(theme,dark)));
@@ -69,7 +69,7 @@ foreach(var kind in EmptyArt.Kinds)
     var art=new EmptyArt{Kind=kind,Width=120,Height=100,Stroke=Avalonia.Media.Brushes.White,Accent=Avalonia.Media.Brushes.Red,Glow=Avalonia.Media.Brushes.DarkRed};
     art.Measure(new Size(120,100)); art.Arrange(new Rect(0,0,120,100));
     using var rtb=new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(120,100)); rtb.Render(art);
-    using var ms=new MemoryStream(); rtb.Save(ms);
+    using var ms=new MemoryStream(); rtb.Save(ms, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     Check($"desenho {kind} ({ms.Length} bytes)",ms.Length>800);
 }
 // Destaque "Cor do jogo do save": segue a versão do save ativo, com o brilho no alto; as outras cores tiram o brilho
@@ -97,5 +97,5 @@ var again=new MainViewModel(settings); Check("preferência ao reabrir",again.Wal
 Check("papel do jogo preservado",vm.ActiveTab!.Sav is IBoxDetailWallpaper wp && wp.GetBoxWallpaper(0)==((IBoxDetailWallpaper)sav).GetBoxWallpaper(0) && !vm.IsDirty);
 var before=vm.ThemeOptions[0].Preview; vm.ToggleThemeCommand.Execute(null); Pump(); Check("miniatura acompanha claro/escuro",!ReferenceEquals(before,vm.ThemeOptions[0].Preview));
 var prefs=window.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="PrefsButton"); prefs.Flyout!.ShowAt(prefs); Pump(); window.UpdateLayout(); for(int i=0;i<8;i++)Pump();
-window.CaptureRenderedFrame()?.Save(Path.Combine(work,"theme-picker.png")); prefs.Flyout.Hide(); window.Close();
+window.CaptureRenderedFrame()?.Save(Path.Combine(work,"theme-picker.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); prefs.Flyout.Hide(); window.Close();
 Console.WriteLine(fails==0?"TUDO OK":$"{fails} FALHAS"); return fails==0?0:1;

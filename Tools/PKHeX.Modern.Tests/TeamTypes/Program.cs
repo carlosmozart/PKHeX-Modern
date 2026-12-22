@@ -16,7 +16,7 @@ using static PKHeX.Modern.Services.TypeChart;
 
 // Analise de tipos da equipe: tabela de tipos por geracao, golpes de status fora da cobertura e o cartao na pagina
 // Equipe. Saves sinteticos (Black, Red).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .WithInterFont().With(FontFallbacks.Options(android: false)).SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }
@@ -93,7 +93,7 @@ Check("cartão aparece com três Pokémon", vm.Party.HasTypeAnalysis && vm.Party
 Check("resumo do ataque", vm.Party.CoverageSummary.Contains("super efetivos contra"), vm.Party.CoverageSummary);
 var texts = win.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
 Check("tabela na tela", texts.Contains("Fracos") && texts.Contains("Resistem") && texts.Contains("4×"));
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "party.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "party.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
 // Trocar um golpe no slot atualiza a analise
 var slot = vm.Party.Slots[2];

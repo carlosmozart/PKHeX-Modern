@@ -13,7 +13,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // "Comparar" de um backup no Save Manager: o que so o save atual tem e o que so o backup tem. Saves sinteticos (Black, Red).
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
 int fails = 0;
 void Pump(int n = 12) { for (int i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
@@ -91,10 +91,10 @@ var main = new MainViewModel(new AppSettings { CheckForUpdates = false, SavesFol
 var win = new MainWindow { DataContext = main, Width = 1440, Height = 900 }; win.Show();
 main.CurrentPage = main.SaveManager; main.SaveManager.OpenBackupsCommand.Execute(null);
 for (int i = 0; i < 400 && main.SaveManager.IsLoading; i++) { Pump(); System.Threading.Thread.Sleep(5); }
-Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "backups.png"));
+Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "backups.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 var shown = main.SaveManager.CompareAsync(new BackupEntryViewModel(info, null));
 for (int i = 0; i < 400 && main.Dialog is null; i++) { Pump(); System.Threading.Thread.Sleep(5); }
-Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare.png"));
+Pump(20); win.CaptureRenderedFrame()?.Save(Path.Combine(work, "compare.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Check("janela do app aberta com o botão Restaurar", main.Dialog is { } dlg && dlg.ConfirmText.Contains("Restaurar"));
 main.Dialog?.Complete(false); Wait(shown);
 Check("Fechar não restaura", CoreAdapter.LoadSave(path)!.Money == 9000);

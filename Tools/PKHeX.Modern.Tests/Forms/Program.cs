@@ -1,6 +1,6 @@
 using System; using System.IO; using System.Linq; using System.Threading.Tasks; using System.Diagnostics; using Avalonia; using Avalonia.Headless; using Avalonia.Threading; using Avalonia.Input; using Avalonia.VisualTree; using Avalonia.LogicalTree; using Avalonia.Controls;
 using PKHeX.Core; using PKHeX.Modern; using PKHeX.Modern.Services; using PKHeX.Modern.ViewModels; using PKHeX.Modern.Views;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0]; int fails = 0;
 SaveBackup.Folder = Path.Combine(dir, "backups");
 BankStorage.Root = Path.Combine(dir, "bank");
@@ -39,7 +39,7 @@ var ed = vm.Editor!;
 Check("Vulpix tem formas com sprite", ed.HasForms && ed.FormOptions.All(f => f.Sprite is not null), string.Join(", ", ed.FormOptions.Select(f => f.Text)));
 var combo = win.GetVisualDescendants().OfType<ComboBox>().First(c => c.ItemsSource == ed.FormOptions);
 combo.IsDropDownOpen = true; Pump(); Pump();
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "forms_open.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "forms_open.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 foreach (var tl in TopLevel.GetTopLevel(combo)!.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>()) { }
 combo.IsDropDownOpen = false; Pump();
 
@@ -81,7 +81,7 @@ void CheckMeowth(string game)
 }
 Select(0, 2);
 CheckMeowth("Shield");
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "meowth.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "meowth.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
 // Espécie: um clique mostra a lista inteira com o nome selecionado; digitar substitui o nome e filtra por qualquer parte
 {

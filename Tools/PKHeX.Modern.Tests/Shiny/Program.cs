@@ -1,6 +1,6 @@
 using System; using System.IO; using System.Linq; using System.Threading.Tasks; using System.Diagnostics; using Avalonia; using Avalonia.Headless; using Avalonia.Threading; using Avalonia.Input; using Avalonia.VisualTree; using Avalonia.Controls;
 using PKHeX.Core; using PKHeX.Modern; using PKHeX.Modern.Services; using PKHeX.Modern.ViewModels; using PKHeX.Modern.Views;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(dir, "bank");
 void Check(string n, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {n} {extra}"); if (!ok) fails++; }
@@ -44,9 +44,9 @@ var d = S(); Check("Gen8 Shift+clique: quadrado ◆", d.Shiny && d.Symbol == "�
 ClickStar(RawInputModifiers.None);
 ClickStar(RawInputModifiers.Control);
 var f = S(); Check("Gen8 Ctrl+clique: estrela ★", f.Shiny && f.Symbol == "★" && f.Legal, $"{f} | {vm.Status}");
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "star.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "star.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 ClickStar(RawInputModifiers.None);
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "star_off.png"));
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "star_off.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;
 record ShinySummary(string Symbol, bool Shiny, bool Legal, string Pid);

@@ -34,6 +34,7 @@ public sealed class SlotDragController
     private readonly DispatcherTimer _boxHover = new() { Interval = TimeSpan.FromMilliseconds(550) };
 
     private SlotViewModel? _pressed;
+    private PointerPressedEventArgs? _pressArgs; // o arraste comeca a partir do evento do toque inicial
     private bool _released;
     private Point _pressPoint;
     private KeyModifiers _pressMods;
@@ -92,6 +93,7 @@ public sealed class SlotDragController
         if (SlotAt(e.Source) is { IsEmpty: false } slot)
         {
             _pressed = slot;
+            _pressArgs = e;
             _released = false;
             _pressPoint = e.GetPosition(_window);
             _pressMods = e.KeyModifiers;
@@ -105,6 +107,7 @@ public sealed class SlotDragController
         var pressed = _pressed;
         _hold.Stop();
         _pressed = null;
+        _pressArgs = null;
         _released = true;
         if (_scrolling) { e.Handled = true; return; }
         if (_held && _dragging is null) { e.Handled = true; return; }
@@ -119,7 +122,7 @@ public sealed class SlotDragController
 
     private async void OnMoved(object? sender, PointerEventArgs e)
     {
-        if (_pressed is null || _dragging is not null)
+        if (_pressed is null || _dragging is not null || _pressArgs is not { } press)
             return;
         var d = e.GetPosition(_window) - _pressPoint;
         var threshold = _touchPress ? 18 : Threshold;
@@ -151,7 +154,7 @@ public sealed class SlotDragController
             if (_released)
                 return; // o botao foi solto enquanto o arquivo era gravado (ex.: duplo clique rapido)
             data.Add(item);
-            await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Move | DragDropEffects.Copy);
+            await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move | DragDropEffects.Copy);
         }
         catch (Exception ex)
         {

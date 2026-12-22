@@ -13,7 +13,7 @@ using PKHeX.Modern.ViewModels;
 
 // Pokedex: Origin Dex (so conta o Pokemon obtido na geracao de estreia da especie ou da forma) e as categorias da
 // lista "Formas e generos" (regionais, genero, outras, Alcremie). Saves e bank sinteticos.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .WithInterFont().With(PKHeX.Modern.Theme.FontFallbacks.Options(android: false)).SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }

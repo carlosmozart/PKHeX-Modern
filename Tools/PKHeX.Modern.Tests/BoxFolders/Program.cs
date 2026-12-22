@@ -16,7 +16,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 int fails = 0, questions = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -93,7 +93,7 @@ var demo = BlankSaveFile.Get(GameVersion.B); var demoPath = Path.Combine(work, "
 vm.Open(demoPath); vm.CurrentPage = vm.Boxes;
 var win = new MainWindow { DataContext = vm, Width = 1440, Height = 950 }; win.Show(); for (int i = 0; i < 10; i++) Pump();
 var menu = win.GetVisualDescendants().OfType<Button>().First(b => b.Name == "BoxFolderButton"); menu.Flyout!.ShowAt(menu); for (int i = 0; i < 10; i++) Pump();
-win.CaptureRenderedFrame()!.Save(Path.Combine(work, "box-folders.png")); menu.Flyout.Hide(); win.Close();
+win.CaptureRenderedFrame()!.Save(Path.Combine(work, "box-folders.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); menu.Flyout.Hide(); win.Close();
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;
 
 public sealed class StorageNode

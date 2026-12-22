@@ -14,7 +14,7 @@ using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
 // Bola no editor: sprites na lista de bolas e o clique na bola da ficha levando para a aba Encontro.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string n, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n} {extra}"); if (!ok) fails++; }
@@ -51,7 +51,7 @@ if (combo is not null) { combo.IsDropDownOpen = true; Pump(12); }
 var all = TopLevel.GetTopLevel(win)!.GetVisualDescendants().OfType<ComboBoxItem>()
     .Count(i => i.GetVisualDescendants().OfType<Image>().Any(img => img.Source is not null));
 Check("sem modo legal: todas as bolas visíveis têm sprite", ed.BallList.Count > 10 && all >= 8, $"{all} itens com sprite, {ed.BallList.Count} bolas");
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "balls.png"));
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "balls.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 if (combo is not null) combo.IsDropDownOpen = false;
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"FALHAS: {fails}");
 return fails == 0 ? 0 : 1;

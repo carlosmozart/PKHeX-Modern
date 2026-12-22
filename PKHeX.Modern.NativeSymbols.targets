@@ -1,0 +1,9 @@
+<Project>
+  <!-- O SkiaSharp e o HarfBuzzSharp trazem .pdb nativos (100 MB por arquitetura) que o app nao usa: ficam fora da saida e do pacote. -->
+  <Target Name="RemoveNativeSymbols" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+</Project>

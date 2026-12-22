@@ -1,7 +1,7 @@
 using Avalonia.VisualTree; using System; using System.Diagnostics; using System.IO; using System.Linq; using Avalonia; using Avalonia.Headless; using Avalonia.Threading;
 using PKHeX.Modern; using PKHeX.Modern.Services; using PKHeX.Modern.ViewModels; using PKHeX.Modern.Views;
 // Animacao da atualizacao (demonstracao, "Continuar usando", bolas cinzas) e backups separados por save de mesmo nome.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(dir, "bank"); SaveBackup.Folder = Path.Combine(dir, "backups");
 void Check(string n, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {n} {extra}"); if (!ok) fails++; }

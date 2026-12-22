@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using PKHeX.Modern.Services;
@@ -48,7 +49,7 @@ public sealed partial class MainView : UserControl
         // Clicar fora da paleta fecha
         PaletteBackdrop.PointerPressed += (_, e) => { if (e.Source == PaletteBackdrop) VM.ClosePalette(); };
         if (!App.ShowShortcuts)
-            SearchBox.Watermark = Loc.T("🔍  Buscar");
+            SearchBox.PlaceholderText = Loc.T("🔍  Buscar");
         // Ctrl+Tab / Ctrl+Shift+Tab trocam de aba de save (em tunel: o Tab normal e consumido pela navegacao de foco).
         AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -101,7 +102,7 @@ public sealed partial class MainView : UserControl
             vm.SaveShowcaseImage = SaveShowcaseImageAsync;
             vm.FocusSearch = () => SearchBox.Focus();
             vm.PaletteViewActions = PaletteActions;
-            vm.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clip ? await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(clip) : null;
+            vm.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clip ? await clip.TryGetTextAsync() : null;
             vm.WriteClipboard = async text => { if (TopLevel.GetTopLevel(this)?.Clipboard is { } clip) await clip.SetTextAsync(text); };
             // Seletores de arquivo/pasta usados pela pagina Bank (pasta externa e outro save).
             if (SaveFolder is { } saveFolder)

@@ -15,7 +15,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string n, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n}"); if (!ok) fails++; }
@@ -49,7 +49,7 @@ Check("barra de toque visível", vm.ShowTouchToolbar);
 vm.TouchSelectionMode = true;
 for (int i = 0; i < 3; i++) Tap(vm.Boxes.Slots[i]);
 Check("três slots por toque", vm.MarkedCount == 3 && vm.Boxes.Slots.Take(3).All(s => s.IsMarked));
-phone.UpdateLayout(); Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-selection.png"));
+phone.UpdateLayout(); Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-selection.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 vm.SelectionBoxIndex = 1; vm.TouchDropIndex = 1; vm.MoveTouchSelectionCommand.Execute(null);
 Wait(() => vm.Boxes.Slots.Count(s => !s.IsEmpty) == 3);
 Check("ação de grupo recebeu os três", vm.Boxes.CurrentBox == 1 && vm.Boxes.Slots.Count(s => !s.IsEmpty) == 3 && vm.ActiveTab!.Sav.GetBoxSlotAtIndex(0,0).Species != 0);
@@ -66,7 +66,7 @@ Check("seleção no Bank", vm.MarkedCount == 3); vm.TouchSelectionMode = false; 
 var prefs = shell.View.FindControl<Button>("PrefsButton")!; prefs.Flyout!.ShowAt(prefs); Pump();
 var flyoutContent = ((Flyout)prefs.Flyout).Content as Control;
 Check("descrições disponíveis sem hover", flyoutContent!.GetVisualDescendants().OfType<TouchHint>().Any());
-phone.UpdateLayout(); for (int i=0;i<8;i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-preferences.png")); prefs.Flyout.Hide();
+phone.UpdateLayout(); for (int i=0;i<8;i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-preferences.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); prefs.Flyout.Hide();
 vm.CurrentPage = vm.Boxes; Pump(); phone.UpdateLayout(); Pump();
 var toggle = phone.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First(t => t.IsEffectivelyVisible && t.Content as string == "☐ Selecionar");
 var tp = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), phone)!.Value;

@@ -22,7 +22,7 @@
   </UserControl.Styles>
   <DockPanel>
     <TextBox x:Name="PaletteInput" DockPanel.Dock="Top" Text="{Binding Query}" FontSize="16" Padding="12,10"
-             Watermark="Digite um comando, página, caixa ou Pokémon…" />
+             PlaceholderText="Digite um comando, página, caixa ou Pokémon…" />
     <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="12" Margin="4,10,4,0">
       <TextBlock Text="↑↓ escolher" Classes="muted" FontSize="11" />
       <TextBlock Grid.Column="1" Text="Enter executar" Classes="muted" FontSize="11" />

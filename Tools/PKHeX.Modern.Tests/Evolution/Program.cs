@@ -12,7 +12,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 Directory.CreateDirectory(work);
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
@@ -129,10 +129,10 @@ captureSave.SetBoxSlotAtIndex(Make(captureSave, 133), 0, 0);
 var path = Path.Combine(work, "Black.sav"); File.WriteAllBytes(path, captureSave.Write().ToArray());
 var vm = new MainViewModel(new AppSettings { CheckForUpdates = false }); vm.Open(path); vm.CurrentPage = vm.Boxes; vm.Boxes.SelectSlotCommand.Execute(vm.Boxes.Slots[0]);
 void Pump() { for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
-var desktop = new PKHeX.Modern.Views.MainWindow { DataContext = vm, Width = 1440, Height = 1000 }; desktop.Show(); Pump(); desktop.CaptureRenderedFrame()?.Save(Path.Combine(work, "evolution-desktop.png")); desktop.Hide();
+var desktop = new PKHeX.Modern.Views.MainWindow { DataContext = vm, Width = 1440, Height = 1000 }; desktop.Show(); Pump(); desktop.CaptureRenderedFrame()?.Save(Path.Combine(work, "evolution-desktop.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); desktop.Hide();
 App.ShowShortcuts = false;
 var phone = new Avalonia.Controls.Window { Width = 892, Height = 412, Content = new PKHeX.Modern.Views.MobileShell(vm) }; phone.Show(); Pump();
 var heading = phone.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "EVOLUIR");
 heading.GetVisualAncestors().OfType<ScrollViewer>().First().Offset = new Vector(0, 500); Pump();
-phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "evolution-mobile.png")); phone.Close();
+phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "evolution-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); phone.Close();
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

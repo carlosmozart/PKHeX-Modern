@@ -10,7 +10,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -61,5 +61,5 @@ edit.Stats[0].IV = 31 - edit.Stats[0].IV;
 Check("tipo acompanha edição de IV", edit.Moves[0].TypeName == edit.HiddenPowerChip.Name);
 var win = new MainWindow { DataContext = main, Width = 1500, Height = 1100 }; win.Show();
 for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-win.CaptureRenderedFrame()!.Save(Path.Combine(work, "hidden-power.png")); win.Close();
+win.CaptureRenderedFrame()!.Save(Path.Combine(work, "hidden-power.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

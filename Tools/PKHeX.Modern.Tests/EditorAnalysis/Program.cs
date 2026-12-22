@@ -9,7 +9,7 @@ using PKHeX.Core;
 using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
 var work=args[0];BankStorage.Root=Path.Combine(work,"bank");SaveBackup.Folder=Path.Combine(work,"backups");
 var sav=CoreAdapter.LoadSave(Path.Combine(work,"sv.sav"))!;CoreAdapter.Activate(sav);
 var pk=EntitySearch.ReadAll(sav).First(e=>e.Box>=0&&e.Pkm.Species!=0).Pkm.Clone();

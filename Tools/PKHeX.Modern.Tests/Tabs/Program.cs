@@ -1,6 +1,6 @@
 using System; using System.IO; using System.Linq; using System.Threading.Tasks; using Avalonia; using Avalonia.Headless; using Avalonia.Threading; using Avalonia.Input;
 using PKHeX.Core; using PKHeX.Modern; using PKHeX.Modern.Services; using PKHeX.Modern.ViewModels; using PKHeX.Modern.Views;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0]; int fails = 0;
 SaveBackup.Folder = Path.Combine(dir, "backups");
 BankStorage.Root = Path.Combine(dir, "bank");
@@ -30,7 +30,7 @@ void Run(Func<Task> f, params bool[] answers)
     if (!t.IsCompleted) throw new TimeoutException();
     t.GetAwaiter().GetResult(); Pump();
 }
-void Shot(string n) { Pump(); win.CaptureRenderedFrame()!.Save(F(n)); }
+void Shot(string n) { Pump(); win.CaptureRenderedFrame()!.Save(F(n), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 string Box0() => string.Join(",", vm.Boxes.Slots.Take(3).Select(s => s.IsEmpty ? "-" : s.Title));
 
 Run(() => vm.OpenAsync(F("fr.sav")));

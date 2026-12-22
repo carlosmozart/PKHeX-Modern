@@ -14,7 +14,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; Directory.CreateDirectory(work); int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
@@ -73,8 +73,8 @@ Loc.Load(Loc.English);
 Check("English headers", BoxReport.Headers[0] == "Location" && BoxReport.Headers[1] == "Species" && BoxReport.Headers[^1] == "Legality");
 Loc.Load(Loc.Portuguese);
 vm.CurrentPage = vm.Boxes;
-var desktop = new PKHeX.Modern.Views.MainWindow { DataContext = vm, Width = 1440, Height = 950 }; desktop.Show(); for (int i = 0; i < 10; i++) Pump(); desktop.CaptureRenderedFrame()?.Save(Path.Combine(work, "report-desktop.png")); desktop.Hide();
+var desktop = new PKHeX.Modern.Views.MainWindow { DataContext = vm, Width = 1440, Height = 950 }; desktop.Show(); for (int i = 0; i < 10; i++) Pump(); desktop.CaptureRenderedFrame()?.Save(Path.Combine(work, "report-desktop.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); desktop.Hide();
 App.ShowShortcuts = false;
-var phone = new Avalonia.Controls.Window { Width = 892, Height = 412, Content = new PKHeX.Modern.Views.MobileShell(vm) }; phone.Show(); for (int i = 0; i < 10; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "report-mobile.png"));
-vm.CurrentPage = vm.Bank; for (int i = 0; i < 10; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "report-bank-mobile.png")); phone.Close();
+var phone = new Avalonia.Controls.Window { Width = 892, Height = 412, Content = new PKHeX.Modern.Views.MobileShell(vm) }; phone.Show(); for (int i = 0; i < 10; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "report-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+vm.CurrentPage = vm.Bank; for (int i = 0; i < 10; i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "report-bank-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); phone.Close();
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

@@ -12,7 +12,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).WithInterFont().SetupWithoutStarting();
 var work=args[0];int fails=0;SaveBackup.Folder=Path.Combine(work,"backups");BankStorage.Root=Path.Combine(work,"bank");
 void Check(string n,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {n}");if(!ok)fails++;}
 void Wait(Task task){for(int i=0;i<1000&&!task.IsCompleted;i++){Dispatcher.UIThread.RunJobs();System.Threading.Thread.Sleep(5);}task.GetAwaiter().GetResult();Dispatcher.UIThread.RunJobs();}
@@ -26,6 +26,6 @@ string? warning=null;var vm=new SaveManagerViewModel(new AppSettings{CheckForUpd
 var entry=new BackupEntryViewModel(broken,null);Wait(vm.RestoreToAsync(entry,Path.Combine(work,"restored.sav")));Check("interface avisa e permite cancelar",warning?.Contains("hash")==true&&!File.Exists(Path.Combine(work,"restored.sav")));
 SaveBackup.Restore(broken,Path.Combine(work,"restored.sav"),true);Check("restaurar mesmo assim",SHA256.HashData(File.ReadAllBytes(a)).SequenceEqual(SHA256.HashData(File.ReadAllBytes(Path.Combine(work,"restored.sav")))));
 File.Delete(SaveBackup.MetadataPath(b));Check("backup antigo listado",SaveBackup.List().Any(x=>x.Path==b&&x.Metadata==null&&x.IntegrityMatches==null));
-vm.ShowBackups=true;Wait(vm.RefreshBackupsAsync());var win=new Window{Content=new SaveManagerView{DataContext=vm},Width=1100,Height=800};win.Show();win.UpdateLayout();for(int i=0;i<10;i++){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();}win.CaptureRenderedFrame()?.Save(Path.Combine(work,"backup-metadata.png"));win.Close();
+vm.ShowBackups=true;Wait(vm.RefreshBackupsAsync());var win=new Window{Content=new SaveManagerView{DataContext=vm},Width=1100,Height=800};win.Show();win.UpdateLayout();for(int i=0;i<10;i++){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();}win.CaptureRenderedFrame()?.Save(Path.Combine(work,"backup-metadata.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);win.Close();
 for(int i=0;i<23;i++)SaveBackup.BeforeOverwrite(path,"Salvar");var kept=SaveBackup.List();Check("limite 20",kept.Count==20);Check("limpeza de registros",Directory.GetFiles(SaveBackup.Folder).Where(SaveBackup.IsMetadata).All(p=>File.Exists(p[..^".metadata.json".Length])));
 Console.WriteLine(fails==0?"TUDO OK":$"{fails} FALHAS");return fails==0?0:1;

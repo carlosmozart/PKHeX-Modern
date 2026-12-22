@@ -10,7 +10,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups"); int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 foreach (var file in new[] { "em.sav", "sa.sav", "fr.sav", "y.sav" })
@@ -49,7 +49,7 @@ foreach (var version in new[] { GameVersion.FR, GameVersion.Y })
     var sav = BlankSaveFile.Get(version); CoreAdapter.Activate(sav); var page = new GamePageViewModel((_, _, _) => Task.FromResult(true), _ => { }); page.Load(sav); page.Tab = 8;
     page.Roamer!.ReappearCommand.Execute(null);
     var win = new Window { Content = new ContentControl { Content = page, Margin = new Thickness(16) }, Width = 948, Height = 620 }; win.Show();
-    for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "roamer-" + version + ".png")); win.Close();
+    for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "roamer-" + version + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close();
 }
 var unsupported = new GamePageViewModel((_, _, _) => Task.FromResult(true), _ => { }); unsupported.Load(BlankSaveFile.Get(GameVersion.OR)); Check("OR esconde errantes XY", !unsupported.HasRoamers);
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

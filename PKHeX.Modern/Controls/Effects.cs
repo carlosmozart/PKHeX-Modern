@@ -78,7 +78,7 @@ public sealed class SparkleBurst : Avalonia.Controls.Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == TriggerProperty && change.GetNewValue<int>() > 0 && PKHeX.Modern.Theme.Motion.Enabled && this.GetVisualRoot() is not null)
+        if (change.Property == TriggerProperty && change.GetNewValue<int>() > 0 && PKHeX.Modern.Theme.Motion.Enabled && TopLevel.GetTopLevel(this) is not null)
             _ = Burst.RunAsync(this);
     }
 
@@ -154,7 +154,7 @@ public sealed class PokeballOpen : Avalonia.Controls.Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == TriggerProperty && change.GetNewValue<int>() > 0 && PKHeX.Modern.Theme.Motion.Enabled && this.GetVisualRoot() is not null)
+        if (change.Property == TriggerProperty && change.GetNewValue<int>() > 0 && PKHeX.Modern.Theme.Motion.Enabled && TopLevel.GetTopLevel(this) is not null)
             _ = Play.RunAsync(this);
     }
 

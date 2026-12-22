@@ -13,7 +13,7 @@ using PKHeX.Modern.Views;
 
 // Pagina Treinador: insignias (Gen 1 a 8), genero, moedas do Game Corner, BP e datas da Gen 4/5. Copias dos saves
 // reais + BD/SP sintetico; grava, reabre e confere.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK  " : "FAIL")} {name} {extra}"); if (!ok) fails++; }
 var work = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "pkhex-trainer-" + Guid.NewGuid()); Directory.CreateDirectory(work);
@@ -22,7 +22,7 @@ BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(
 var vm = new MainViewModel(new AppSettings { CheckForUpdates = false });
 var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show();
 void Pump(int k = 10) { for (int i = 0; i < k; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
-void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png")); }
+void Shot(string name) { Pump(15); win.UpdateLayout(); Pump(5); win.CaptureRenderedFrame()?.Save(Path.Combine(work, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
 SaveFile Reopen(string file)
 {
     var output = Path.Combine(work, "out-" + file);

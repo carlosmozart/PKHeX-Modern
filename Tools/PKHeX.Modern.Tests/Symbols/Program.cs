@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PKHeX.Core;
 using PKHeX.Modern;
 using PKHeX.Modern.Services;
@@ -19,7 +20,7 @@ using PKHeX.Modern.Views;
 // Simbolos de icone (issue 1: quadradinhos num Mac Intel). Todo simbolo usado no app precisa de desenho numa fonte
 // embutida (Inter, PKHeX Modern Symbols, Noto Sans Symbols 2 ou Noto Emoji), e a PKHeX Modern Symbols vem antes
 // das fontes do sistema. Save sintetico (Black) para a captura.
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .WithInterFont().With(FontFallbacks.Options(android: false)).SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok, string extra = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name} {extra}"); if (!ok) fails++; }
@@ -29,10 +30,10 @@ BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(
 const string Fonts = "avares://PKHeX.Modern.UI/Assets/Fonts";
 const string Ours = Fonts + "#PKHeX Modern Symbols";
 string[] embedded = ["fonts:Inter#Inter", Ours, Fonts + "#Noto Sans Symbols 2", Fonts + "#Noto Emoji"];
-var faces = new Dictionary<string, IGlyphTypeface>();
+var faces = new Dictionary<string, GlyphTypeface>();
 foreach (var family in embedded)
     if (FontManager.Current.TryGetGlyphTypeface(new Typeface(new FontFamily(family)), out var face)) faces[family] = face;
-bool Has(string family, int cp) => faces.TryGetValue(family, out var f) && f.TryGetGlyph((uint)cp, out var g) && g != 0;
+bool Has(string family, int cp) => faces.TryGetValue(family, out var f) && f.CharacterToGlyphMap.TryGetGlyph(cp, out var g) && g != 0;
 string Show(int cp) => $"{char.ConvertFromUtf32(cp)} U+{cp:X4}";
 
 Check("PKHeX Modern Symbols carrega", faces.TryGetValue(Ours, out var oursFace) && oursFace.FamilyName == "PKHeX Modern Symbols", faces.ContainsKey(Ours) ? faces[Ours].FamilyName : "não achou");
@@ -71,8 +72,8 @@ string Names(FontManagerOptions o) => string.Join(" > ", o.FontFallbacks!.Select
 var windows = FontFallbacks.Options(android: false, windows: true);
 var unix = FontFallbacks.Options(android: false, windows: false);
 var android = FontFallbacks.Options(android: true);
-Check("Windows: nossa fonte e o chinês", Names(windows) == "PKHeX Modern Symbols > Noto Sans SC", Names(windows));
-Check("macOS/Linux: nossa fonte, Noto Sans Symbols 2 e o chinês", Names(unix) == "PKHeX Modern Symbols > Noto Sans Symbols 2 > Noto Sans SC", Names(unix));
+Check("Windows: nossa fonte, Segoe UI Symbol e o chinês", Names(windows) == "PKHeX Modern Symbols > Segoe UI Symbol > Noto Sans SC", Names(windows));
+Check("macOS/Linux: nossa fonte, Noto Sans Symbols 2, ♂/♀ da Noto Emoji e o chinês", Names(unix) == "PKHeX Modern Symbols > Noto Sans Symbols 2 > Noto Emoji > Noto Sans SC", Names(unix));
 Check("Android: nossa fonte primeiro", Names(android).StartsWith("PKHeX Modern Symbols > Noto Sans Symbols 2 > Noto Emoji"), Names(android));
 var range = unix.FontFallbacks![1].UnicodeRange;
 Check("macOS/Linux: Noto Sans Symbols 2 cobre ⭳ ⭱ ⌨ ◐ ▾", new[] { 0x2B73, 0x2B71, 0x2328, 0x25D0, 0x25BE }.All(range.IsInRange));
@@ -83,6 +84,19 @@ foreach (var cp in new[] { 0x21B6, 0x22EF, 0x27F3 })
 {
     var found = FontManager.Current.TryMatchCharacter(cp, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, null, CultureInfo.InvariantCulture, out var tf);
     Check($"reserva do {Show(cp)} é a PKHeX Modern Symbols", found && tf.FontFamily.Name == "PKHeX Modern Symbols", found ? tf.FontFamily.Name : "nenhuma");
+}
+
+var gender = unix.FontFallbacks![2].UnicodeRange;
+Check("macOS/Linux: Noto Emoji só para ♂ e ♀", gender.IsInRange(0x2640) && gender.IsInRange(0x2642) && !gender.IsInRange(0x2641) && !gender.IsInRange(0x1F4BE));
+if (OperatingSystem.IsWindows())
+{
+    // Avalonia 12: depois de carregar a fonte de emoji do sistema, ♂ e ♀ passavam a vir dela (quadradinhos coloridos)
+    FontManager.Current.TryMatchCharacter(0x1FAE0, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, null, CultureInfo.InvariantCulture, out _);
+    foreach (var cp in new[] { 0x2640, 0x2642, 0x1F50D, 0x2696 })
+    {
+        var found = FontManager.Current.TryMatchCharacter(cp, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, null, CultureInfo.InvariantCulture, out var tf);
+        Check($"{Show(cp)} vem da Segoe UI Symbol mesmo depois de um emoji", found && tf.FontFamily.Name == "Segoe UI Symbol", found ? tf.FontFamily.Name : "nenhuma");
+    }
 }
 
 // Capturas para conferir o desenho: amostra em varios tamanhos e a janela com a barra de acoes
@@ -96,7 +110,7 @@ sample.Children.Add(buttons);
 var sampleWin = new Window { Content = sample, Width = 1000, Height = 420 }; sampleWin.Show();
 void Pump(int n = 12) { for (int i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 Pump();
-sampleWin.CaptureRenderedFrame()?.Save(Path.Combine(work, "symbols.png"));
+sampleWin.CaptureRenderedFrame()?.Save(Path.Combine(work, "symbols.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 sampleWin.Close();
 
 var path = Path.Combine(work, "Black.sav");
@@ -104,7 +118,9 @@ File.WriteAllBytes(path, BlankSaveFile.Get(GameVersion.B).Write().ToArray());
 var vm = new MainViewModel(new AppSettings { CheckForUpdates = false });
 var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show();
 vm.Open(path); vm.CurrentPage = vm.Boxes; Pump(20);
-win.CaptureRenderedFrame()?.Save(Path.Combine(work, "boxes.png"));
+foreach (var (name, brush) in win.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsEffectivelyVisible && t.PlaceholderText is { Length: > 0 }).Select(t => (t.PlaceholderText!, t.PlaceholderForeground)))
+    Check($"texto de espera com a cor do texto: {name}", win.TryFindResource("TextControlForeground", win.ActualThemeVariant, out var text) && Equals((brush as ISolidColorBrush)?.Color, (text as ISolidColorBrush)?.Color), $"{brush}");
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "boxes.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Check("capturas geradas", File.Exists(Path.Combine(work, "symbols.png")) && File.Exists(Path.Combine(work, "boxes.png")));
 
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");

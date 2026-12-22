@@ -9,7 +9,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 using Avalonia.Threading;
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 int fails = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 PKM Make(SaveFile sav)
@@ -92,5 +92,5 @@ var path = Path.Combine(dir, "feebas.sav"); File.WriteAllBytes(path, visualSave.
 var main = new MainViewModel(); main.Open(path); main.SelectSlotAsync(main.Boxes.Slots[0]).GetAwaiter().GetResult();
 var win = new MainWindow { DataContext = main, Width = 1500, Height = 1100 }; win.Show();
 for (int i = 0; i < 4; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
-win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "feebas.png")); Console.WriteLine("Captura: " + dir);
+win.CaptureRenderedFrame()!.Save(Path.Combine(dir, "feebas.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); Console.WriteLine("Captura: " + dir);
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

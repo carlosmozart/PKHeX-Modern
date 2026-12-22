@@ -1,0 +1,3 @@
+<Project>
+  <Import Project="../../PKHeX.Modern.NativeSymbols.targets" />
+</Project>

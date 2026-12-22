@@ -11,7 +11,7 @@ using PKHeX.Modern;
 using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups"); int fails = 0, confirms = 0; bool accept = true;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}"); if (!ok) fails++; }
 var sav = (SAV9SV)CoreAdapter.LoadSave(Path.Combine(work, "sv.sav"))!; CoreAdapter.Activate(sav);
@@ -34,7 +34,7 @@ foreach (byte gender in new byte[] { 0, 1 })
     var demo = (SAV9SV)BlankSaveFile.Get(GameVersion.SL); demo.Gender = gender; CoreAdapter.Activate(demo); page.Load(demo); page.Tab = 10; page.Fashion!.CategoryIndex = 6;
     Check("Jogo disponível mesmo sem flags nomeadas " + gender, page.IsAvailable);
     Check("catálogo conforme gênero " + gender, page.Fashion.Rows.Any(r => r.Id == (gender == 0 ? 7004 : 7000)) && !page.Fashion.Rows.Any(r => r.Id == (gender == 0 ? 7000 : 7004)));
-    if (gender == 0) { var win = new Window { Content = new ContentControl { Content = page, Margin = new Thickness(16) }, Width = 948, Height = 620 }; win.Show(); for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "fashion.png")); win.Close(); }
+    if (gender == 0) { var win = new Window { Content = new ContentControl { Content = page, Margin = new Thickness(16) }, Width = 948, Height = 620 }; win.Show(); for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } win.CaptureRenderedFrame()!.Save(Path.Combine(work, "fashion.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); win.Close(); }
 }
 page.Load(BlankSaveFile.Get(GameVersion.ZA)); Check("ZA esconde roupas opcionais", !page.HasFashion);
 Console.WriteLine("Captura: " + work); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

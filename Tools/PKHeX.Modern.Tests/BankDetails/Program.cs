@@ -13,7 +13,7 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
-AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing=false }).WithInterFont().SetupWithoutStarting();
+AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing=false }).WithInterFont().SetupWithoutStarting();
 var work=args[0]; int fails=0; BankStorage.Root=Path.Combine(work,"bank"); SaveBackup.Folder=Path.Combine(work,"backups");
 void Check(string n,bool ok){Console.WriteLine($"{(ok?"OK":"FAIL")} {n}");if(!ok)fails++;}
 void Pump(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();}
@@ -36,10 +36,10 @@ foreach(var combo in new[]{new ParseEraFlags(false,true,false),new ParseEraFlags
 flags.Restore();
 string? copied=null;vm.Bank.CopyDetails=text=>{copied=text;return System.Threading.Tasks.Task.CompletedTask;};detail.CopyCommand.Execute(null);Check("Showdown do original",copied==CoreAdapter.ToShowdown(pk));
 var exportPath=Path.Combine(work,"export.pk5");vm.Bank.ExportDetails=()=>{vm.ExportEntity(exportPath);return System.Threading.Tasks.Task.CompletedTask;};detail.ExportCommand.Execute(null);Check("exportação mantém formato",File.Exists(exportPath)&&File.ReadAllBytes(exportPath).Length==pk.SIZE_PARTY&&CoreAdapter.LoadEntityFile(sav,exportPath)?.Species==25);
-win.UpdateLayout();for(int i=0;i<12;i++)Pump();win.CaptureRenderedFrame()?.Save(Path.Combine(work,"bank-details.png"));
+win.UpdateLayout();for(int i=0;i<12;i++)Pump();win.CaptureRenderedFrame()?.Save(Path.Combine(work,"bank-details.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 win.Close(); App.ShowShortcuts=false;vm.IsTouchUI=true;
 var mobileSelect=vm.SelectSlotAsync(vm.Bank.Slots[0]);Wait(()=>mobileSelect.IsCompleted);
-var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new MobileShell(vm)};phone.Show();phone.UpdateLayout();for(int i=0;i<12;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"bank-details-mobile.png"));
+var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new MobileShell(vm)};phone.Show();phone.UpdateLayout();for(int i=0;i<12;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"bank-details-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Check("caminho privado oculto no Android",!vm.Bank.Details!.Folder.Contains(work));
 Check("consulta mobile libera espaço",!vm.Bank.ShowSelectors&&vm.Bank.DetailsMaxHeight==200);
 detail.OpenCommand.Execute(null);Wait(()=>vm.Editor is not null||vm.Dialog is not null);
