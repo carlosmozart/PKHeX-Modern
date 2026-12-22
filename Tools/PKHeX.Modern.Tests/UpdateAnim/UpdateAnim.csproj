@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia.Headless" Version="11.3.22" />
-    <PackageReference Include="Avalonia.Skia" Version="11.3.22" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Skia" Version="11.3.24" />
     <ProjectReference Include="..\..\..\PKHeX.Modern\PKHeX.Modern.csproj" />
   </ItemGroup>
 </Project>

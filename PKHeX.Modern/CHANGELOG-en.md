@@ -12,6 +12,7 @@ Formato: "## versao — data", "### secao", "- item".
 
 ### 🔧 Fixes
 - **TMs in order in Gen 3 and 4:** a TM added by hand in the Bag went to the end of the pocket, and the game doesn't let you reorder it. Now, when you apply the bag, those games' TMs and HMs go in numerical order, as the game keeps them. Reported by a PKForge user (issue 112 there); we had the same problem.
+- **Avalonia 11.3.24:** the library that draws the interface was updated. It fixes memory usage problems, menus that closed by themselves when reopened, and window transparency on some Linux systems.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/18/2026:** the Legends: Z-A shiny Yveltal gift is now recognized, with its distribution dates (12/10/2026 to 02/05/2027), and the PokéCenter birthday gifts (Fidough and Audino) are valid from 10/31/2026. Legends: Z-A gifts also check Latin American Spanish. In Sword/Shield, the encounter generator can create shiny wild Pokémon when shiny is requested, and the check for XD's PokéSpot Pokémon was redone. In FireRed/LeafGreen, legality and the generator now handle Pokémon found with Rock Smash correctly, and a Deoxys generated in a Japanese save comes out in Japanese instead of English.

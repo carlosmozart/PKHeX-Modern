@@ -12,6 +12,7 @@ Formato: "## versao — data", "### secao", "- item".
 
 ### 🔧 Correcciones
 - **MT en orden en la Gen 3 y 4:** una MT añadida a mano en la Mochila iba al final del bolsillo, y el juego no deja reordenarlo. Ahora, al aplicar la mochila, las MT y MO de esos juegos quedan en orden numérico, como las guarda el juego. Lo informó un usuario de PKForge (la issue 112 de allí); nosotros teníamos el mismo problema.
+- **Avalonia 11.3.24:** se actualizó la biblioteca que dibuja la interfaz. Corrige problemas en el uso de memoria, menús que se cerraban solos al volver a abrirlos y la transparencia de la ventana en algunos Linux.
 
 ### 🔄 PKHeX actualizado
 - **PKHeX del 18/12/2026:** el regalo del Yveltal shiny de Legends: Z-A pasa a reconocerse, con sus fechas de distribución (del 10/12/2026 al 05/02/2027), y los regalos de cumpleaños del PokéCenter (Fidough y Audino) valen desde el 31/10/2026. Los regalos de Legends: Z-A también comprueban el español de Latinoamérica. En Sword/Shield, el generador de encuentros puede crear Pokémon salvajes shiny cuando se pide shiny, y se rehízo la comprobación de los Pokémon del PokéSpot de XD. En FireRed/LeafGreen, la legalidad y el generador ya tratan bien a los Pokémon encontrados con Rock Smash, y el Deoxys generado en una partida japonesa sale en japonés, y no en inglés.
