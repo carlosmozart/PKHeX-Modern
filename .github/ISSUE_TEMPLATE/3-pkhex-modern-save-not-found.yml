@@ -1,0 +1,72 @@
+name: "🔎 Save não encontrado (Android) · Save not found (Android)"
+description: "O app não achou o save do seu emulador. · The app did not find your emulator's save."
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes, veja se funciona abrir o arquivo à mão em 📂 Abrir. Pode escrever em português, inglês, espanhol ou chinês.
+        First, check whether opening the file by hand in 📂 Open works. You can write in Portuguese, English, Spanish or Chinese.
+  - type: input
+    id: emulator
+    attributes:
+      label: "Emulador e versão · Emulator and version"
+      placeholder: "melonDS 1.0, RetroArch (mGBA), Azahar..."
+    validations:
+      required: true
+  - type: input
+    id: folder
+    attributes:
+      label: "Pasta e nome do arquivo do save · Folder and name of the save file"
+      description: "O caminho que aparece no emulador ou no gerenciador de arquivos. · The path shown in the emulator or in the file manager."
+      placeholder: "/storage/emulated/0/melonDS/saves/HeartGold.sav"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: "Jogo do save · Save's game"
+      placeholder: "Emerald, HeartGold, Scarlet..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Versão do app · App version"
+      description: "Ajuda › Sobre · Help › About"
+      placeholder: "0.5.10"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: "Celular e versão do Android · Phone and Android version"
+      placeholder: "Galaxy S23, Android 15"
+    validations:
+      required: true
+  - type: dropdown
+    id: permission
+    attributes:
+      label: "Você permitiu o acesso a todos os arquivos? · Did you allow access to all files?"
+      options:
+        - "Sim · Yes"
+        - "Não · No"
+        - "O app não pediu · The app did not ask"
+        - "Não sei · I don't know"
+    validations:
+      required: true
+  - type: dropdown
+    id: manual
+    attributes:
+      label: "Abrir o arquivo à mão funciona? · Does opening the file by hand work?"
+      options:
+        - "Sim · Yes"
+        - "Não · No"
+        - "Não testei · I have not tried"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Mais detalhes · More details"
+      description: "Capturas da pasta no gerenciador de arquivos ajudam. Um save anexado fica público. · Screenshots of the folder in the file manager help. An attached save becomes public."
