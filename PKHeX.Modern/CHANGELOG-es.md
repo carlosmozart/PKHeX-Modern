@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Próxima versión
+## 0.5.11 — 2026-12-22
 
 ### 🎄 Tema de Navidad
 - **Tema Navidad:** en ⚙ › Tema, verde pino, rojo y nieve, en claro y oscuro. La tapa de la Pokédex se cubre de nieve y lleva un gorro, y la página Inicio muestra una escena de invierno con los iniciales de cada generación (de Kanto a Galar) turnándose con gorro navideño y nieve cayendo (todo queda quieto con las animaciones desactivadas).

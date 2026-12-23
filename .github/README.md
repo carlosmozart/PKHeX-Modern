@@ -45,7 +45,7 @@ O PKHeX original é só para Windows. O PKHeX Modern roda nos quatro sistemas, s
 - **Desafios e coleção**: **relatório de Nuzlocke** (primeiro encontro de cada rota, repetidos, vivos e mortos, pronto para copiar), **modo Hardcore** que desliga a edição e deixa só mover Pokémon (para desafios e RetroAchievements) e **fábrica de ovos**, que gera ovos legais de todas as espécies que faltam no save em menos de um segundo.
 - **Evolução assistida**: uma lista com todas as evoluções da espécie no jogo (nível, item, troca, felicidade, beleza, golpe, local...), com o requisito, prévia e sem precisar de um segundo jogo.
 - **Equipe Showdown e relatório CSV**: cole ou copie a equipe ou a caixa inteira no formato Showdown e exporte o save ou o bank para planilha.
-- **Temas inspirados nos jogos** (PSS de X/Y, Pixel de GBA, Z-A, Pokédex de ORAS e Pokédex clássica de Kanto), oito cores de destaque e tamanho dos sprites ajustável.
+- **Temas inspirados nos jogos** (PSS de X/Y, Pixel de GBA, Z-A, Pokédex de ORAS, Pokédex clássica de Kanto e Natal), oito cores de destaque e tamanho dos sprites ajustável.
 - **Set do Showdown → Pokémon legal**, offline: cole um set (ou uma equipe) e receba Pokémon legais do seu jogo, mantendo IVs, habilidade, natureza, EVs, golpes e Tera Type sempre que possível.
 - **Android** com a mesma interface do desktop, em paisagem: acha sozinho os saves do RetroArch, DraStic, melonDS, Dolphin, Azahar/Citra, Eden e outros emuladores, além de saves e pastas pelo seletor do sistema, gravando de volta no arquivo original.
 
@@ -58,8 +58,10 @@ O PKHeX original é só para Windows. O PKHeX Modern roda nos quatro sistemas, s
 | ![Save Manager](/PKHeX.Modern/docs/savemanager.png) | ![Tema Pixel](/PKHeX.Modern/docs/theme_pixel.png) |
 | **Tema ORAS (Pokédex)** | **Tema Kanto no modo claro** |
 | ![Tema ORAS](/PKHeX.Modern/docs/theme_oras.png) | ![Tema Kanto](/PKHeX.Modern/docs/theme_kanto_light.png) |
-| **Treinador com insígnias** | **Banco de encontros** |
-| ![Treinador](/PKHeX.Modern/docs/trainer.png) | ![Encontros](/PKHeX.Modern/docs/encounters.png) |
+| **Tema Natal (neve)** | **Treinador com insígnias** |
+| ![Tema Natal](/PKHeX.Modern/docs/theme_natal.png) | ![Treinador](/PKHeX.Modern/docs/trainer.png) |
+| **Banco de encontros** | **Tema Z-A (Lumiose)** |
+| ![Encontros](/PKHeX.Modern/docs/encounters.png) | ![Tema Z-A](/PKHeX.Modern/docs/theme_za.png) |
 | **Set do Showdown legalizado** | **Saves dos emuladores (Android)** |
 | ![Set do Showdown](/PKHeX.Modern/docs/showdown.png) | ![Saves dos emuladores](/PKHeX.Modern/docs/emulators.png) |
 | **Relatório de Nuzlocke** | **Fábrica de ovos** |

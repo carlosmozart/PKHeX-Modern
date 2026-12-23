@@ -7,7 +7,7 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
-## Próxima versão
+## 0.5.11 — 2026-12-22
 
 ### 🎄 Tema de Natal
 - **Tema Natal:** em ⚙ › Tema, verde de pinheiro, vermelho e neve, em claro e escuro. A tampa da Pokédex ganha neve e um gorro, e o Início mostra uma cena de inverno com os iniciais de cada geração (de Kanto a Galar) se revezando de gorro e neve caindo (com as animações desligadas, tudo fica parado).

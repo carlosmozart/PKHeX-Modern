@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## Next version
+## 0.5.11 — 2026-12-22
 
 ### 🎄 Christmas theme
 - **Christmas theme:** in ⚙ › Theme, pine green, red and snow, in light and dark. The Pokédex lid gets snow and a hat, and the Home page shows a winter scene with the starters of each generation (Kanto to Galar) taking turns in Santa hats and falling snow (everything stays still when animations are off).

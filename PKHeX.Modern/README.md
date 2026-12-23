@@ -50,6 +50,8 @@ Todos estão na [versão mais recente](https://github.com/carlosmozart/PKHeX-Mod
 | ![Set do Showdown](docs/showdown.png) | ![Saves dos emuladores](docs/emulators.png) |
 | **Caçada shiny** | **Análise de tipos da equipe** |
 | ![Caçada shiny](docs/shinyhunt.png) | ![Análise de tipos](docs/types.png) |
+| **Tema Natal (neve)** | |
+| ![Tema Natal](docs/theme_natal.png) | |
 
 **No Android**, com a tela deitada (a mesma interface do desktop):
 

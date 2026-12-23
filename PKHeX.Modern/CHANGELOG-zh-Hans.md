@@ -5,7 +5,7 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
-## 下一版本
+## 0.5.11 — 2026-12-22
 
 ### 🎄 圣诞节主题
 - **圣诞节主题：** 在 ⚙ › 主题中选择，松绿色、红色与白雪，支持浅色和深色。图鉴盖会积雪并戴上圣诞帽，主页显示冬日场景，各世代的最初的伙伴（从 Kanto 到 Galar）会戴着圣诞帽轮流登场，并有雪花飘落（关闭动画后全部静止）。
