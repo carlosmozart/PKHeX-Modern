@@ -7,6 +7,7 @@ using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PKHeX.Core;
 using PKHeX.Modern;
 using PKHeX.Modern.Services;
@@ -106,9 +107,37 @@ foreach (var opt in vm.ThemeOptions)
     Check($"tema {t.Key}: cartão, raio e destaque", Card() == Color.Parse(t.Dark.Card) && Radius().TopLeft == Math.Round(12 * t.RadiusScale)
         && settings.ThemeKey == t.Key && settings.AccentColor == t.AccentKey && vm.ThemeText.Contains(t.ShortName));
     Shot("home_" + t.Key);
+    var snow = win.GetVisualDescendants().OfType<PKHeX.Modern.Controls.HolidaySnow>().Single();
+    var art = win.GetVisualDescendants().OfType<PKHeX.Modern.Controls.HolidayScene>().Single();
+    var scene = win.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "HolidayCard");
+    Check($"tema {t.Key}: cena e neve só no Natal", scene.IsVisible == (t.Key == AppTheme.HolidayKey) && snow.IsRunning == scene.IsVisible && art.IsRunning == scene.IsVisible);
+    if (t.Key == AppTheme.HolidayKey)
+    {
+        // Um quadro por trio de iniciais (natal_trio_N.png) para conferir os gorros
+        var frames = new System.Collections.Generic.HashSet<string>();
+        for (int i = 0; i < PKHeX.Modern.Controls.HolidayScene.TrioCount; i++)
+        {
+            art.ShowTrio(i);
+            using var bmp = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1100, 164)); bmp.Render(art);
+            using var ms = new MemoryStream(); bmp.Save(ms); frames.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(ms.ToArray())));
+            bmp.Save(Path.Combine(work, $"natal_trio_{i}.png"));
+        }
+        Check("oito trios de iniciais diferentes na cena", frames.Count == 8);
+        PKHeX.Modern.Theme.Motion.Enabled = true; art.ShowTrio(7);
+        for (int i = 0; i < 9; i++) art.Step();
+        Check("depois do último trio volta o primeiro", art.Trio == 0);
+        PKHeX.Modern.Theme.Motion.Enabled = false; art.ShowTrio(3); art.Step();
+        Check("animações desligadas: o trio não troca", art.Trio == 3);
+        PKHeX.Modern.Theme.Motion.Enabled = true;
+        art.ShowTrio(0);
+        Application.Current!.RequestedThemeVariant = ThemeVariant.Light; Shot("home_natal_light");
+        var phone = new Window { Width = 1536, Height = 650, Content = new MobileShell(vm) }; phone.Show(); Pump(15); phone.UpdateLayout(); Pump(5);
+        phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "phone_natal.png")); phone.Content = null; phone.Close();
+        Application.Current.RequestedThemeVariant = ThemeVariant.Dark; }
     if (t.Key == "pixel") { Application.Current!.RequestedThemeVariant = ThemeVariant.Light; Shot("home_pixel_light"); Application.Current.RequestedThemeVariant = ThemeVariant.Dark; }
 }
 vm.ThemeOptions.First(o => o.Preset.Key == "default").SelectCommand.Execute(null); Pump();
+Check("sem neve de volta ao Padrão", !win.GetVisualDescendants().OfType<PKHeX.Modern.Controls.HolidaySnow>().Single().IsRunning);
 Check("volta ao Padrão", Card() == Color.Parse(AppTheme.Default.Dark.Card) && Radius().TopLeft == 12);
 Console.WriteLine("Capturas: " + work);
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

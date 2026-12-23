@@ -7,6 +7,12 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Next version
 
+### 🎄 Christmas theme
+- **Christmas theme:** in ⚙ › Theme, pine green, red and snow, in light and dark. The Pokédex lid gets snow and a hat, and the Home page shows a winter scene with the starters of each generation (Kanto to Galar) taking turns in Santa hats and falling snow (everything stays still when animations are off).
+
+### 📊 Party
+- **Party speed:** the Party page has a new “⚡ Party speed” card that shows who acts first: each Pokémon's Speed at level 50 and 100, with the nature, IVs and EVs it has, plus the values with Choice Scarf, Tailwind and paralysis. It works in every game except Legends: Z-A, which has real-time battles.
+
 ### 📦 App backup
 - **Export and import everything in one file:** in ⚙, “📦 Export everything” saves to a .zip the whole Bank (with attached Pokémon and variants), the shiny hunts and trophies and the preferences; “📥 Import” brings it all to another phone or computer. Before importing, the app shows when the file was made, what it has and what it will replace, and keeps what exists in a backup, in the app-backups folder. Saves and paths that only work on one device are left out. On Android, the Bank is deleted when the app is uninstalled: now you can take it with you. Also from the command palette (Ctrl+K).
 

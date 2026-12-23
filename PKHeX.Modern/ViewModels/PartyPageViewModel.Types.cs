@@ -64,6 +64,7 @@ public sealed partial class PartyPageViewModel
         foreach (var name in new[] { nameof(TypeReport), nameof(HasTypeAnalysis), nameof(TypeMembers), nameof(DefenseRows), nameof(CoverageTiles),
                      nameof(HasCoverage), nameof(DefenseSummary), nameof(CoverageSummary), nameof(CoverageGaps), nameof(HasCoverageGaps) })
             Raise(name);
+        RefreshSpeed();
     }
 
     internal static string TypeName(byte type) => type < GameInfo.Strings.types.Length ? GameInfo.Strings.types[type] : "?";

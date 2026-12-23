@@ -174,7 +174,7 @@ var typeCard = win.GetVisualDescendants().OfType<Avalonia.Controls.ItemsControl>
     .GetVisualAncestors().OfType<Avalonia.Controls.Border>().First(b => b.Classes.Contains("card"));
 Pump(); Avalonia.Controls.ControlExtensions.BringIntoView(typeCard); Pump(); Shot("types");
 Wait(vm.OpenAsync(black)); vm.CurrentPage = vm.Home; // a aba do Black (com equipe)
-foreach (var key in new[] { "pss", "pixel", "za", "oras", "kanto" })
+foreach (var key in new[] { "pss", "pixel", "za", "oras", "kanto", "natal" })
 {
     vm.ThemeOptions.First(o => o.Preset.Key == key).SelectCommand.Execute(null);
     if (key != "kanto") Shot("theme_" + key);

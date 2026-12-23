@@ -211,6 +211,20 @@ public static class SpriteService
         return bmp;
     }
 
+    /// <summary>Sprite classico da especie, seja qual for o estilo do save aberto (cena do tema Natal: os gorros seguem a grade dele).</summary>
+    public static AvaloniaBitmap? GetClassicSprite(ushort species, int scale)
+    {
+        lock (SpeciesLock)
+        {
+            if (Classic.TryGetValue((species, scale), out var cached))
+                return cached;
+            var img = SpriteUtil.Classic.GetSprite(species, 0, 0, 0, 0, false, Shiny.Never, EntityContext.None);
+            return Classic[(species, scale)] = Convert(img, false, scale);
+        }
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<(ushort, int), AvaloniaBitmap?> Classic = [];
+
     public static AvaloniaBitmap? GetSprite(PKM pk)
     {
         if (CoreAdapter.IsEmpty(pk))

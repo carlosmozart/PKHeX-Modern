@@ -28,9 +28,9 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Spacing="6">
           <!-- Tampa da Pokédex (Controls/DexChrome.cs): faixa na cor de destaque, lente e as três luzes -->
-          <controls:DexBand Fill="{DynamicResource Accent}" Edge="#40000000" Margin="-16,-16,-16,4">
+          <controls:DexBand Snow="{DynamicResource HolidayVisible}" Fill="{DynamicResource Accent}" Edge="#40000000" Margin="-16,-16,-16,4">
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="14,12,14,24">
-              <controls:DexLens Width="40" Height="40" />
+              <controls:DexLens Width="40" Height="40" Hat="{DynamicResource HolidayVisible}" />
               <StackPanel VerticalAlignment="Center" Spacing="3">
                 <controls:DexLights Height="8" HorizontalAlignment="Left" Margin="1,0,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="5">

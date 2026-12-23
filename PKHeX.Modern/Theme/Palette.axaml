@@ -1,6 +1,8 @@
 <!-- Toda a identidade visual fica aqui: troque as cores sem tocar nas telas. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Neve, gorro e cena do Inicio: so no tema Natal (Theme/AppTheme.cs) -->
+  <x:Boolean x:Key="HolidayVisible">False</x:Boolean>
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="AppBackground" Color="#14161B" />
