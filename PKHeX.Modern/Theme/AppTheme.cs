@@ -110,7 +110,14 @@ public static class AppTheme
             new("#1A1213", "#231718", "#2C1D1F", "#3A2628", "#4A3033", "#5A383C", "#B8999C"),
             new("#F7EFE4", "#FFFBF5", "#FFFDF8", "#F0E3D2", "#E7D4BD", "#D9C0A3", "#7A5E52"),
             0.7, null, "red"),
+        new(HolidayKey, "Natal (neve)", "Verde de pinheiro, vermelho e neve, com uma cena de inverno no Início e cantos arredondados.",
+            new("#0D1C18", "#11261F", "#17322A", "#1E4237", "#275446", "#326452", "#9DC3B3"),
+            new("#EAF2F7", "#FFFFFF", "#FFFFFF", "#E1EDF2", "#CFE1E8", "#BDD3DC", "#4C6B66"),
+            1.3, null, "red"),
     ];
+
+    /// <summary>Tema Natal: liga tambem a neve e a cena do Inicio (Controls/Holiday.cs) pelo recurso HolidayVisible.</summary>
+    public const string HolidayKey = "natal";
 
     public static AppThemePreset Default => Presets[0];
     public static AppThemePreset Current { get; private set; } = Presets[0];
@@ -129,6 +136,7 @@ public static class AppTheme
             app.Resources[$"Radius{r}"] = new CornerRadius(System.Math.Round(r * theme.RadiusScale));
         app.Resources["CardRadius"] = new CornerRadius(System.Math.Round(12 * theme.RadiusScale));
         app.Resources["SlotRadius"] = new CornerRadius(System.Math.Round(8 * theme.RadiusScale));
+        app.Resources["HolidayVisible"] = theme.Key == HolidayKey;
         app.Resources["CardBorderThickness"] = new Thickness(theme.BorderThickness);
         ApplyFont(app);
     }

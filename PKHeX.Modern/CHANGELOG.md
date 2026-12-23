@@ -7,7 +7,13 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
-## Próxima versão
+## 0.5.11 — 2026-12-22
+
+### 🎄 Tema de Natal
+- **Tema Natal:** em ⚙ › Tema, verde de pinheiro, vermelho e neve, em claro e escuro. A tampa da Pokédex ganha neve e um gorro, e o Início mostra uma cena de inverno com os iniciais de cada geração (de Kanto a Galar) se revezando de gorro e neve caindo (com as animações desligadas, tudo fica parado).
+
+### 📊 Equipe
+- **Velocidade da equipe:** a página Equipe ganhou o cartão “⚡ Velocidade da equipe”, que mostra quem age primeiro: a Velocidade de cada Pokémon no nível 50 e no 100, com a natureza, os IVs e os EVs que ele tem, e os valores com Choice Scarf, Tailwind e paralisia. Vale para todos os jogos, menos o Legends: Z-A, que tem batalhas em tempo real.
 
 ### 📦 Backup do app
 - **Exportar e importar tudo num arquivo:** no ⚙, “📦 Exportar tudo” grava num .zip o Bank inteiro (com os anexados e as variantes), as caçadas shiny e os troféus e as preferências; “📥 Importar” leva tudo para outro celular ou computador. Antes de importar, o app mostra de quando é o arquivo, o que ele tem e o que vai substituir, e guarda o que existe num backup, na pasta app-backups. Os saves e os caminhos que só valem num aparelho ficam de fora. No Android, o Bank some ao desinstalar o app: agora dá para levá-lo junto. Também pela paleta de comandos (Ctrl+K).

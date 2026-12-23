@@ -50,6 +50,8 @@ Todos estão na [versão mais recente](https://github.com/carlosmozart/PKHeX-Mod
 | ![Set do Showdown](docs/showdown.png) | ![Saves dos emuladores](docs/emulators.png) |
 | **Caçada shiny** | **Análise de tipos da equipe** |
 | ![Caçada shiny](docs/shinyhunt.png) | ![Análise de tipos](docs/types.png) |
+| **Tema Natal (neve)** | |
+| ![Tema Natal](docs/theme_natal.png) | |
 
 **No Android**, com a tela deitada (a mesma interface do desktop):
 
@@ -176,6 +178,7 @@ o download no navegador.
 - **Desfazer/refazer** (Ctrl+Z / Ctrl+Y) e **Excluir** (Delete).
 - **Equipe Showdown** (botão 📋 Showdown em Equipe e Caixas): cola vários sets de uma vez nas vagas da equipe ou nos slots vazios da caixa, com conferência de cada set antes e um único desfazer; também copia a equipe ou a caixa inteira.
 - **Análise de tipos da equipe** (página Equipe): tabela de defesa com quanto cada tipo de golpe tira de cada Pokémon (4×, 2×, ½, ¼ ou 0), quantos são fracos e quantos resistem, com os pontos fracos em vermelho, e a cobertura dos golpes da equipe contra cada tipo (quem acerta super efetivo e com qual golpe). Segue a geração do save; golpes de status e de dano fixo não contam como ataque, e habilidades, itens e Tera ficam de fora.
+- **Velocidade da equipe** (página Equipe): quem age primeiro no nível 50 e no 100, com a natureza, os IVs e os EVs de cada um, e os valores com Choice Scarf, Tailwind e paralisia
 - **Caixas em pasta** (botão ⋯ na barra de baixo das Caixas): exporta esta caixa ou todas, com uma subpasta por caixa e, com “Incluir a equipe”, a equipe junto; importa uma pasta de arquivos de Pokémon para as caixas.
 - **Relatório CSV** das caixas e do bank (espécie, nível, shiny, natureza, IVs, EVs, golpes, treinador, legalidade), para abrir no Excel ou no Google Sheets.
 
@@ -226,7 +229,7 @@ o download no navegador.
 - **Treinador**: nome, TID/SID, dinheiro e tempo de jogo, mais **insígnias** de cada região (Gen 1 a 6, Sword/Shield e BD/SP, com "Todas" e "Nenhuma"), gênero, moedas do Game Corner (Gen 1 a 4), Battle Points e as datas de início da aventura e do Hall da Fama (Gen 4 e 5).
 - **Mochila com o ícone de cada item** (e "Todos os TMs"); ao passar o mouse, a descrição em português e onde conseguir o item (dados do AllGenWiki).
 - **Início** (⌂, Ctrl+0): ao abrir um save, cartão do jogo, a equipe no topo, atalhos grandes para cada página e os saves recentes.
-- **Temas completos** (⚙ na barra lateral): Padrão, PSS (X/Y), Pixel (GBA), Z-A (Lumiose), ORAS (Pokédex) e Kanto (Pokédex clássica), cada um em claro e escuro, mudando fundo, painéis, cantos, bordas e fonte na hora; mais a **cor de destaque** configurável e o **tamanho dos sprites** (Pequeno, Normal, Grande ou Enorme). No ⚙ dá para escolher a fonte (a do tema, Inter, Pixelify Sans ou Pokémon GB/GBC) em qualquer tema. O tema Pixel usa a fonte [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) (SIL Open Font License 1.1, em `Assets/Fonts/OFL.txt`); a opção Pokémon GB/GBC usa a [Pokemon Classic](https://fontstruct.com/fontstructions/show/1351066/pokemon-classic), recriação feita por fãs da fonte dos jogos de Game Boy, de TheLouster115 (CC BY-SA 3.0, em `Assets/Fonts/PokemonClassic-LICENSE.txt`). Os títulos grandes usam a [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL Open Font License 1.1, em `Assets/Fonts/OFL-Fredoka.txt`).
+- **Temas completos** (⚙ na barra lateral): Padrão, PSS (X/Y), Pixel (GBA), Z-A (Lumiose), ORAS (Pokédex), Kanto (Pokédex clássica) e Natal (com neve e uma cena de inverno no Início), cada um em claro e escuro, mudando fundo, painéis, cantos, bordas e fonte na hora; mais a **cor de destaque** configurável e o **tamanho dos sprites** (Pequeno, Normal, Grande ou Enorme). No ⚙ dá para escolher a fonte (a do tema, Inter, Pixelify Sans ou Pokémon GB/GBC) em qualquer tema. O tema Pixel usa a fonte [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) (SIL Open Font License 1.1, em `Assets/Fonts/OFL.txt`); a opção Pokémon GB/GBC usa a [Pokemon Classic](https://fontstruct.com/fontstructions/show/1351066/pokemon-classic), recriação feita por fãs da fonte dos jogos de Game Boy, de TheLouster115 (CC BY-SA 3.0, em `Assets/Fonts/PokemonClassic-LICENSE.txt`). Os títulos grandes usam a [Fredoka](https://github.com/hafontia/Fredoka-One) (SIL Open Font License 1.1, em `Assets/Fonts/OFL-Fredoka.txt`).
 - **Idioma da interface** (botão 🌐 no rodapé da barra lateral, ou ⚙ › Idioma): Português (Brasil), English, Español ou 简体中文. Na primeira abertura, o app segue o idioma do sistema. Vale ao reiniciar; o app oferece reiniciar na hora. O chinês usa a fonte [Noto Sans SC](https://github.com/notofonts/noto-cjk) (SIL Open Font License 1.1, em `Assets/Fonts/OFL-NotoSansSC.txt`), recortada para os caracteres que o app mostra.
 - Atalhos: Q/E trocam de página, Ctrl+1–9 vão direto, Esc volta, Ctrl+O abre.
 

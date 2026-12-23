@@ -176,9 +176,11 @@ var typeCard = win.GetVisualDescendants().OfType<Avalonia.Controls.ItemsControl>
     .GetVisualAncestors().OfType<Avalonia.Controls.Border>().First(b => b.Classes.Contains("card"));
 Pump(); Avalonia.Controls.ControlExtensions.BringIntoView(typeCard); Pump(); Shot("types");
 Wait(vm.OpenAsync(black)); vm.CurrentPage = vm.Home; // a aba do Black (com equipe)
-foreach (var key in new[] { "pss", "pixel", "za", "oras", "kanto" })
+foreach (var key in new[] { "pss", "pixel", "za", "oras", "kanto", "natal" })
 {
     vm.ThemeOptions.First(o => o.Preset.Key == key).SelectCommand.Execute(null);
+    // O primeiro trio de iniciais do tema Natal e sorteado: Kanto, para a captura sair sempre igual
+    if (key == "natal") { Pump(); win.GetVisualDescendants().OfType<PKHeX.Modern.Controls.HolidayScene>().First().ShowTrio(0); }
     if (key != "kanto") Shot("theme_" + key);
     if (key is "pixel" or "kanto") { Avalonia.Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light; Shot($"theme_{key}_light"); Avalonia.Application.Current.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark; }
 }

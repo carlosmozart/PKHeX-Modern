@@ -110,5 +110,38 @@ Check("Gen 1: Gengar Ghost/Poison, Lick não afeta Psychic e Psychic tira 2×",
     gen1.Members[0].Type1 == Ghost && gen1.Members[0].Type2 == Poison && gen1.Coverage.First(c => c.Type == Psychic).Best == 0
     && gen1.Defense.First(r => r.Type == Psychic).Multipliers[0] == 2 && gen1.Defense.Count == 15);
 
+// Velocidade da equipe: Garchomp Jolly 31/252 (169 no nivel 50, 333 no 100)
+PK5 Fast(Species species, Nature nature, int iv, int ev, int item = 0)
+{
+    var pk = Make(species, Move.Tackle); pk.Nature = nature; pk.IV_SPE = iv; pk.EV_SPE = ev; pk.HeldItem = item; return pk;
+}
+var garchomp = Fast(Species.Garchomp, Nature.Jolly, 31, 252);
+var speed = TeamSpeed.Analyze([Fast(Species.Ferrothorn, Nature.Brave, 0, 0), garchomp], EntityContext.Gen5, 5);
+Check("velocidade: Garchomp Jolly 252 = 169 / 333 e vem primeiro", speed[0].Name.Contains("Garchomp") && speed[0].Speed == new TeamSpeed.Pair(169, 333) && speed[0].NatureEffect == 1, speed[0].Speed.ToString());
+Check("velocidade: Ferrothorn Brave 0 = 22 / 40, natureza diminui", speed[1].Speed == new TeamSpeed.Pair(22, 40) && speed[1].NatureEffect == -1 && speed[1].Position == 2, speed[1].Speed.ToString());
+Check("Choice Scarf 1,5×, Tailwind 2× e paralisia ¼ na Gen 5", speed[0].Scarf == new TeamSpeed.Pair(253, 499) && speed[0].Tailwind == new TeamSpeed.Pair(338, 666) && speed[0].Paralyzed == new TeamSpeed.Pair(42, 83));
+Check("o Pokémon original não muda de nível", garchomp.CurrentLevel == 50 && garchomp.EV_SPE == 252);
+var held = TeamSpeed.Analyze([garchomp, Fast(Species.Garchomp, Nature.Hardy, 31, 252, TeamSpeed.ChoiceScarf)], EntityContext.Gen5, 5);
+Check("quem segura Choice Scarf entra na ordem com ele", held[0].HoldsScarf && held[0].Speed.At50 == 154 && held[0].Current.At50 == 231 && held[0].Tailwind.At50 == 462, held[0].Current.ToString());
+var tie = TeamSpeed.Analyze([garchomp, Fast(Species.Ferrothorn, Nature.Brave, 0, 0), (PK5)garchomp.Clone()], EntityContext.Gen5, 5);
+Check("empate fica com a mesma posição", tie.Select(m => m.Position).SequenceEqual([1, 1, 3]));
+Check("ovos ficam de fora da velocidade", TeamSpeed.Analyze([egg], EntityContext.Gen5, 5).Count == 0);
+var pk9 = new PK9 { Species = (ushort)Species.Garchomp, CurrentLevel = 80, Nature = Nature.Hardy, StatAlignment = Nature.Jolly, EV_SPE = 252, HT_SPE = true };
+var gen9 = TeamSpeed.Analyze([pk9], EntityContext.Gen9, 9);
+Check("Gen 9: natureza de menta, Hyper Training e paralisia pela metade", gen9[0].Speed == new TeamSpeed.Pair(169, 333) && gen9[0].Paralyzed == new TeamSpeed.Pair(84, 166) && gen9[0].NatureEffect == 1, gen9[0].Speed.ToString());
+var gen1Speed = TeamSpeed.Analyze([gengar], red.Context, red.Generation);
+Check("Gen 1: valor do Core no nível 100, sem natureza nem Choice Scarf", gen1Speed[0].Speed.At100 == 2 * (110 + gengar.IV_SPE) + 5 && gen1Speed[0].NatureEffect == 0 && !TeamSpeed.HasModifiers(red.Context, red.Generation), gen1Speed[0].Speed.ToString());
+Check("Z-A sem o cartão; Let's Go e Legends: Arceus sem Choice Scarf", !TeamSpeed.IsSupported(EntityContext.Gen9a) && !TeamSpeed.HasModifiers(EntityContext.Gen7b, 7) && !TeamSpeed.HasModifiers(EntityContext.Gen8a, 8) && !TeamSpeed.HasParalysis(EntityContext.Gen8a));
+
+// Cartao na tela, no desktop
+Check("cartão da velocidade na página Equipe", vm.Party.HasSpeed && vm.Party.SpeedRows.Count == 3 && vm.Party.HasSpeedModifiers && vm.Party.SpeedSummary.StartsWith("Ordem no nível 50: "), vm.Party.SpeedSummary);
+sav.SetPartySlotAtIndex(Fast(Species.Garchomp, Nature.Jolly, 31, 252, TeamSpeed.ChoiceScarf), 1); vm.Party.Slots[1].Load(sav); Pump();
+Check("a velocidade acompanha a troca do Pokémon no slot", vm.Party.SpeedRows[0].Name.Contains("Garchomp") && vm.Party.SpeedRows[0].HoldsScarf);
+var speedTexts = win.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+Check("tabela da velocidade na tela", speedTexts.Contains("253 / 499") && speedTexts.Contains("Choice Scarf") && speedTexts.Contains("Paralisia"));
+var speedTitle = win.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "⚡ Velocidade da equipe");
+speedTitle.BringIntoView(new Rect(0, 0, 10, 420)); Pump(20);
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "speed.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

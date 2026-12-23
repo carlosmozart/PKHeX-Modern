@@ -133,6 +133,14 @@
   <DataTemplate DataType="vm:HomePageViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="18" MaxWidth="1100">
+        <!-- Cena de inverno do tema Natal (Controls/Holiday.cs) -->
+        <Border Name="HolidayCard" Height="164" CornerRadius="{DynamicResource CardRadius}" ClipToBounds="True" IsVisible="{DynamicResource HolidayVisible}">
+          <Panel>
+            <c:HolidayScene Active="{DynamicResource HolidayVisible}" />
+            <c:HolidaySnow Active="{DynamicResource HolidayVisible}" />
+            <TextBlock Classes="display" Text="Boas festas!" Foreground="White" FontSize="22" Margin="20,14" HorizontalAlignment="Left" VerticalAlignment="Top" />
+          </Panel>
+        </Border>
         <Border Classes="card">
           <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="18">
             <Border Classes="gameBadge" Width="72" Height="72" CornerRadius="{DynamicResource Radius16}" Background="{Binding Art.Background}">
@@ -2617,6 +2625,56 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <!-- Velocidade da equipe (ViewModels/PartyPageViewModel.Speed.cs, Services/TeamSpeed.cs) -->
+      <Border Classes="card" IsVisible="{Binding HasSpeed}" MaxWidth="1100" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="10">
+          <StackPanel Spacing="2">
+            <TextBlock Text="⚡ Velocidade da equipe" Classes="section" />
+            <TextBlock Text="Com a natureza, os IVs e os EVs de cada um. Habilidades, clima e outros itens ficam de fora." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Text="{Binding SpeedSummary}" TextWrapping="Wrap" />
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="2">
+              <StackPanel Orientation="Horizontal">
+                  <Border Width="250" />
+                  <TextBlock Width="64" Text="Nv. 50" TextAlignment="Center" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Width="64" Text="Nv. 100" TextAlignment="Center" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Width="104" Text="{Binding ScarfName}" TextAlignment="Center" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasSpeedModifiers}" ToolTip.Tip="{Binding ScarfTip}" />
+                  <TextBlock Width="104" Text="{Binding TailwindName}" TextAlignment="Center" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasSpeedModifiers}" ToolTip.Tip="{Binding TailwindTip}" />
+                  <TextBlock Width="104" Text="Paralisia" TextAlignment="Center" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsVisible="{Binding HasParalysis}" ToolTip.Tip="{Binding ParalysisTip}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding SpeedRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SpeedRowViewModel">
+                    <StackPanel Orientation="Horizontal" Height="44">
+                      <TextBlock Width="26" Text="{Binding Position}" TextAlignment="Center" VerticalAlignment="Center" Classes="slotPos" ToolTip.Tip="Posição no nível 50; números iguais são empate" />
+                      <Image Source="{Binding Sprite}" Width="48" Height="40" Stretch="Uniform" />
+                      <StackPanel Width="170" Margin="6,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <TextBlock Text="{Binding Name}" MaxWidth="150" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="▲" Classes="legalOk" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding IsRaised}" ToolTip.Tip="A natureza aumenta a Velocidade" />
+                          <TextBlock Text="▼" Classes="legalBad" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding IsLowered}" ToolTip.Tip="A natureza diminui a Velocidade" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding BaseText}" Classes="muted" FontSize="12" IsVisible="{Binding !HoldsScarf}" />
+                        <TextBlock Text="{Binding HoldsScarfText}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" IsVisible="{Binding HoldsScarf}" ToolTip.Tip="A ordem, o Tailwind e a paralisia já contam com o item" />
+                      </StackPanel>
+                      <TextBlock Width="64" Text="{Binding At50}" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                      <TextBlock Width="64" Text="{Binding At100}" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                      <TextBlock Width="104" Text="{Binding Scarf}" TextAlignment="Center" VerticalAlignment="Center" FontSize="14" Classes.legalOk="{Binding HoldsScarf}" IsVisible="{Binding $parent[ItemsControl].((vm:PartyPageViewModel)DataContext).HasSpeedModifiers}" />
+                      <TextBlock Width="104" Text="{Binding Tailwind}" TextAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding $parent[ItemsControl].((vm:PartyPageViewModel)DataContext).HasSpeedModifiers}" />
+                      <TextBlock Width="104" Text="{Binding Paralyzed}" TextAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding $parent[ItemsControl].((vm:PartyPageViewModel)DataContext).HasParalysis}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+          <StackPanel Spacing="2">
+            <TextBlock Text="Nas colunas com dois números, o primeiro é no nível 50 e o segundo, no 100." Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasParalysis}" />
+            <TextBlock Text="{Binding TrickRoomNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasSpeedModifiers}" />
           </StackPanel>
         </StackPanel>
       </Border>
