@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## 下一版本
+
+### 🔄 PKHeX 已更新
+- **2026/12/23 的 PKHeX：** 合法性检查现在接受 Pokémon GO 补偿遭遇中用狩猎球捕捉的 Zekrom 和 Kyurem（离开 GO 后变为奇异球）。以前这种球只在 GO Wild Area 的日期内有效，因此它们会显示为不合法。
+
 ## 0.5.11 — 2026-12-22
 
 ### 🎄 圣诞节主题
