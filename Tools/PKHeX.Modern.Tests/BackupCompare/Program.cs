@@ -99,6 +99,31 @@ Check("janela do app aberta com o botão Restaurar", main.Dialog is { } dlg && d
 main.Dialog?.Complete(false); Wait(shown);
 Check("Fechar não restaura", CoreAdapter.LoadSave(path)!.Money == 9000);
 
+// O que mudou em cada backup, nos cartoes
+main.SaveManager.BackToSavesCommand.Execute(null);
+var many2 = Path.Combine(work, "outra"); Directory.CreateDirectory(many2); var twin = Path.Combine(many2, "Black.sav"); // mesmo nome, outra pasta e outro treinador
+var rival = BlankSaveFile.Get(GameVersion.B); rival.OT = "RIVAL"; rival.PlayedHours = 50; File.WriteAllBytes(twin, rival.Write().ToArray()); SaveBackup.BeforeOverwrite(twin, "Teste");
+SaveBackup.BeforeOverwrite(path, "Teste"); // 3h, Eevee shiny, $9.000
+SaveBackup.BeforeOverwrite(path, "Teste"); // igual ao anterior
+for (int i = 0; i < 6; i++) sav.SetBoxSlotAtIndex(Make(Species.Snivy, 0x50000000u + (uint)i, 5, shiny: true), 1, i);
+sav.PlayedHours = 4; File.WriteAllBytes(path, sav.Write().ToArray()); SaveBackup.BeforeOverwrite(path, "Teste"); // 6 shinies de uma vez
+File.WriteAllText(Path.Combine(work, "lixo.sav"), "nada"); SaveBackup.BeforeOverwrite(Path.Combine(work, "lixo.sav"), "Teste");
+main.SaveManager.ShowBackups = true; Wait(main.SaveManager.RefreshBackupsAsync()); Wait(main.SaveManager.ChangesTask); Pump(20);
+var cards = main.SaveManager.BackupGroups.SelectMany(g => g.Items).ToList();
+var mine = cards.Where(c => c.Source == Path.GetFullPath(path)).OrderBy(c => c.Info.Created).ThenBy(c => c.Info.Path.Length).ThenBy(c => c.Info.Path).ToList();
+foreach (var c in mine) Console.WriteLine($"  {c.When} {Path.GetFileName(c.Info.Path)}: {c.ChangeTitle} {c.ChangeText}");
+Check("primeiro backup", mine.Count == 4 && mine[0].Change is { IsFirst: true } && mine[0].ChangeText == "" && mine[0].HasChange);
+Check("mudancas desde o anterior", mine[1].ChangeTitle == "Novo desde o backup anterior:" && mine[1].ChangeText.StartsWith("+2h00 de jogo · ★ Shiny novo: Eevee"), mine[1].ChangeText);
+Check("mesmo progresso", mine[2].ChangeTitle == "Mesmo progresso do backup anterior" && mine[2].ChangeText == "");
+Check("muitas mudancas: iguais juntas, 4 e +N, com todas na dica", mine[3].ChangeText.Contains("Shiny novo: Snivy ×6") && mine[3].ChangeText.EndsWith(" · +1") && mine[3].ChangeTip!.Split('\n').Length == 5, mine[3].ChangeText + " | " + mine[3].ChangeTip);
+Check("save de mesmo nome noutra pasta nao se mistura", cards.Single(c => c.Source == Path.GetFullPath(twin)).Change is { IsFirst: true });
+Check("arquivo que nao e save fica sem resumo", !cards.Single(c => c.SaveName == "lixo.sav").HasChange);
+win.CaptureRenderedFrame()?.Save(Path.Combine(work, "backups-mudancas.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+main.SaveManager.DeleteBackupCommand.Execute(mine[1]); for (int i = 0; i < 200 && main.Dialog is null; i++) { Pump(1); System.Threading.Thread.Sleep(5); }
+main.Dialog?.Complete(true); for (int i = 0; i < 300 && File.Exists(mine[1].Info.Path); i++) { Pump(1); System.Threading.Thread.Sleep(5); }
+for (int i = 0; i < 400 && main.SaveManager.IsLoading; i++) { Pump(1); System.Threading.Thread.Sleep(5); } Pump(20); Wait(main.SaveManager.ChangesTask); Pump(20);
+Check("excluir um: o seguinte passa a comparar com o de antes", main.SaveManager.BackupGroups.SelectMany(g => g.Items).Single(c => c.Info.Path == mine[2].Info.Path).ChangeText.StartsWith("+2h00 de jogo"));
+
 // Em ingles
 Check("carrega en", Loc.Load(Loc.English) && Loc.IsTranslating);
 var en = BackupCompare.Compare(old, now);

@@ -7,6 +7,10 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Próxima versión
 
+### 💾 Partidas
+- **Comparar dos partidas:** en la página Partidas, haz clic en ⚖ en dos tarjetas para ver las partidas lado a lado: tiempo de juego, dinero, medallas, Pokédex, shiny y los Pokémon que solo una de ellas tiene.
+- **Qué cambió en cada copia:** las tarjetas de la lista de copias muestran lo nuevo desde la anterior (tiempo de juego, shiny, especies, medallas, Pokédex y dinero), para elegir cuál restaurar sin abrirlas una a una.
+
 ### 🧩 Hacks de ROM
 - **Aviso de ROM modificada:** al abrir una partida de la Gen 3 a 5 con especies o movimientos que el juego original no tiene, la app avisa de que la legalidad no vale y de que es mejor usar una copia. El Inicio muestra “ROM modificada”, y tocar un Pokémon no ofrece Legalizar.
 
@@ -19,6 +23,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Pokémon de ROMs modificadas:** una especie que PKHeX no reconoce aparecía como casilla vacía y se podía escribir encima. Ahora aparece como “Desconocido” y queda protegida.
 - **Color de acento en el tema claro:** los botones, las casillas de verificación y los controles deslizantes se ponían azules al pasar el ratón o pulsarlos. Ahora siguen el color elegido.
 - **Casillas demasiado altas en las cajas:** después de cambiar el tamaño de la ventana (o usar la pantalla dividida), las casillas podían quedarse estiradas. Ahora vuelven a su tamaño correcto.
+- **Botón Atrás en Android:** ahora cierra la comparación de Pokémon, la paleta de comandos, la vitrina y el QR; antes, retrocedía en la pantalla que estaba debajo.
 
 ### 🔄 PKHeX actualizado
 - **PKHeX del 23/12/2026:** la legalidad pasa a aceptar el Zekrom y el Kyurem de los encuentros de compensación de Pokémon GO, capturados con la Safari Ball (que se convierte en Extraña Ball al salir de GO). Antes, esa bola solo valía en las fechas de la GO Wild Area, y aparecían como ilegales.

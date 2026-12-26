@@ -569,6 +569,13 @@
       </Border>
     </Border>
 
+    <!-- Comparar dois saves (MainViewModel.SaveCompare): cobre o app; Fechar, Esc ou Voltar fecha -->
+    <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Classes="dialogBackdrop" IsVisible="{Binding HasSaveCompare}">
+      <Border Classes="card dialog" Margin="24" MaxWidth="1100" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <views:SaveCompareView DataContext="{Binding SaveCompare}" />
+      </Border>
+    </Border>
+
     <!-- Pergunta dentro da janela (ConfirmAsync): cobre tudo e bloqueia cliques ate responder -->
     <Border Grid.ColumnSpan="3" Grid.RowSpan="2" Classes="dialogBackdrop" IsVisible="{Binding HasQr}">
       <Border Classes="card dialog" DataContext="{Binding Qr}" x:DataType="vm:QrPreviewViewModel" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center">

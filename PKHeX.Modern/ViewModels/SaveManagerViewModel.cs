@@ -34,13 +34,15 @@ public sealed class SaveManagerViewModel : PageViewModel
         RefreshCommand = new RelayCommand(() => _ = ShowBackups ? RefreshBackupsAsync() : RefreshAsync());
         OpenFolderCommand = new RelayCommand(OpenFolder);
         OpenBackupsCommand = new RelayCommand(() => { ShowBackups = true; _ = RefreshBackupsAsync(); });
-        BackToSavesCommand = new RelayCommand(() => ShowBackups = false);
+        BackToSavesCommand = new RelayCommand(() => { _changes?.Cancel(); ShowBackups = false; });
         OpenBackupsFolderCommand = new RelayCommand(() => OpenInExplorer(SaveBackup.Folder));
         RestoreCommand = new RelayCommand(p => { if (p is BackupEntryViewModel b && b.Source is { } src) _ = RestoreToAsync(b, src); });
         DeleteBackupCommand = new RelayCommand(p => { if (p is BackupEntryViewModel b) _ = DeleteBackupAsync(b); });
         CompareCommand = new RelayCommand(p => { if (p is BackupEntryViewModel b) _ = CompareAsync(b); });
         OpenCommand = new RelayCommand(p => { if (p is SaveEntryViewModel e) _open(e.Path); });
         SearchEmulatorsCommand = new RelayCommand(() => _ = SearchEmulatorsAsync());
+        CompareSaveCommand = new RelayCommand(p => { if (p is SaveEntryViewModel e) _ = CompareOrPinAsync(e); });
+        ClearComparePinCommand = new RelayCommand(ClearComparePin);
     }
 
     /// <summary>Android: botao "Saves dos emuladores" (procura nas pastas padrao de cada emulador).</summary>
@@ -177,6 +179,57 @@ public sealed class SaveManagerViewModel : PageViewModel
             await RestoreToAsync(backup, target);
     }
 
+    // Comparar dois saves: o primeiro ⚖ guarda, o seguinte compara (como o ⚖ dos Pokemon). O guardado continua valendo.
+    /// <summary>Janela da comparacao de dois saves (definida pelo MainViewModel).</summary>
+    public Action<SaveEntryViewModel, SaveEntryViewModel, SaveCompareResult>? ShowSaveComparison { get; init; }
+    public RelayCommand CompareSaveCommand { get; }
+    public RelayCommand ClearComparePinCommand { get; }
+    private SaveEntryViewModel? _comparePin;
+    private bool _comparing;
+    public bool HasComparePin => _comparePin is not null;
+    public string ComparePinText => _comparePin is not { } pin ? ""
+        : _comparing ? Loc.T("Comparando os saves...")
+        : string.Format(Loc.T("⚖ Guardado para comparar: {0}. Clique em ⚖ em outro save."), $"{pin.Game} · {pin.Entry.Trainer} ({pin.FileName})");
+
+    public void ClearComparePin() => SetComparePin(null);
+
+    private void SetComparePin(SaveEntryViewModel? entry)
+    {
+        _comparePin = entry;
+        foreach (var e in _all)
+            e.IsComparePin = entry is not null && IsSamePath(e.Path, entry.Path);
+        Raise(nameof(HasComparePin)); Raise(nameof(ComparePinText));
+    }
+
+    /// <summary>⚖ num save: guarda (sem nada guardado), solta (o mesmo) ou compara com o guardado, lendo os arquivos em segundo plano.</summary>
+    public async Task CompareOrPinAsync(SaveEntryViewModel entry)
+    {
+        if (_comparing)
+            return;
+        if (_comparePin is not { } pin)
+        {
+            SetComparePin(entry);
+            return;
+        }
+        if (IsSamePath(entry.Path, pin.Path))
+        {
+            ClearComparePin();
+            return;
+        }
+        _comparing = true; Raise(nameof(ComparePinText));
+        SaveCompareResult? result = null;
+        try
+        {
+            result = await Task.Run(() => CoreAdapter.LoadSave(pin.Path) is { } a && CoreAdapter.LoadSave(entry.Path) is { } b ? SaveCompare.Compare(a, b) : null);
+        }
+        catch (Exception ex) { CrashLog.Write(ex); }
+        _comparing = false; Raise(nameof(ComparePinText));
+        if (result is null)
+            _status(Loc.T("Não foi possível ler os dois saves para comparar."));
+        else
+            ShowSaveComparison?.Invoke(pin, entry, result);
+    }
+
     // Backups
     private bool _showBackups;
     /// <summary>Mostrando a lista de backups no lugar dos saves.</summary>
@@ -199,6 +252,26 @@ public sealed class SaveManagerViewModel : PageViewModel
         BackupSummary = items.Count == 0 ? "" : $"{items.Count} backup(s) de {BackupGroups.Count} save(s) · até 20 por save, os mais antigos saem sozinhos";
         IsLoading = false;
         Raise(nameof(HasNoBackups));
+        ChangesTask = LoadBackupChangesAsync([.. BackupGroups.SelectMany(g => g.Items)]);
+    }
+
+    private System.Threading.CancellationTokenSource? _changes;
+    /// <summary>Resumos dos cartoes sendo calculados (os testes esperam por ele).</summary>
+    public Task ChangesTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Preenche "o que mudou" nos cartoes, em segundo plano: a lista ja aparece, e os resumos chegam um a um.</summary>
+    private async Task LoadBackupChangesAsync(IReadOnlyList<BackupEntryViewModel> cards)
+    {
+        _changes?.Cancel();
+        var cancel = _changes = new System.Threading.CancellationTokenSource();
+        var byPath = cards.ToDictionary(c => c.Info.Path, StringComparer.OrdinalIgnoreCase);
+        var progress = new Progress<BackupChange>(c => { if (byPath.TryGetValue(c.Path, out var card)) card.Change = c; });
+        try
+        {
+            await Task.Run(() => BackupChanges.Build([.. cards.Select(c => c.Info)], ((IProgress<BackupChange>)progress).Report, cancel.Token));
+        }
+        catch (OperationCanceledException) { /* a lista foi relida ou fechada */ }
+        catch (Exception ex) { CrashLog.Write(ex); }
     }
 
     /// <summary>Restaura o backup em <paramref name="target"/> (pergunta antes). O arquivo atual ganha um backup antes.</summary>
@@ -340,6 +413,9 @@ public sealed class SaveManagerViewModel : PageViewModel
             IsCurrent = IsOpen(e.Path),
             HideSID = HideSID,
         })];
+        // O guardado do ⚖ segue o cartao novo; se o arquivo saiu da pasta, solta.
+        if (_comparePin is { } pinned)
+            SetComparePin(_all.FirstOrDefault(e => IsSamePath(e.Path, pinned.Path)));
         if (_generation is { } gen && !_all.Any(e => e.Entry.Generation == gen))
             _generation = null;
         Generations = [.. _all.Select(e => (int)e.Entry.Generation).Distinct().Order().Select(g => new GenerationFilterViewModel(g) { IsActive = g == _generation })];
@@ -430,6 +506,9 @@ public sealed class SaveEntryViewModel(SaveEntry entry) : ViewModelBase
     private bool _isCurrent;
     /// <summary>Save aberto no momento (selo "Aberto").</summary>
     public bool IsCurrent { get => _isCurrent; set => Set(ref _isCurrent, value); }
+    private bool _isComparePin;
+    /// <summary>Guardado para comparar (⚖ destacado).</summary>
+    public bool IsComparePin { get => _isComparePin; set => Set(ref _isComparePin, value); }
 
     private IReadOnlyList<Bitmap>? _party;
     /// <summary>Sprites da equipe, gerados so quando o cartao aparece.</summary>
@@ -452,6 +531,22 @@ public sealed class BackupEntryViewModel(BackupInfo info, SaveEntry? entry) : Vi
     public string When => Info.Created.ToString("dd/MM/yyyy HH:mm:ss");
     public string Reason => Loc.T(Info.Metadata?.Reason ?? "Motivo desconhecido");
     public string Integrity => Info.IntegrityMatches == false ? Loc.T("⚠ Hash do backup não confere") : Info.IntegrityMatches == true ? "SHA-256 ✓" : "";
+    private BackupChange? _change;
+    /// <summary>Diferenca para o backup anterior (chega depois do cartao; null = ainda lendo ou nao e um save).</summary>
+    public BackupChange? Change { get => _change; set { if (Set(ref _change, value)) { Raise(nameof(HasChange)); Raise(nameof(ChangeTitle)); Raise(nameof(ChangeText)); Raise(nameof(ChangeTip)); } } }
+    public bool HasChange => _change is not null;
+    /// <summary>Quantas mudancas cabem no cartao antes do "+N".</summary>
+    private const int MaxChanges = 4;
+    public string ChangeTitle => _change switch
+    {
+        null => "",
+        { IsFirst: true } => Loc.T("Primeiro backup deste jogo"),
+        { Changes.Count: 0 } => Loc.T("Mesmo progresso do backup anterior"),
+        _ => Loc.T("Novo desde o backup anterior:"),
+    };
+    public string ChangeText => _change is not { Changes.Count: > 0 } c ? ""
+        : string.Join(" · ", c.Changes.Take(MaxChanges)) + (c.Changes.Count > MaxChanges ? $" · +{c.Changes.Count - MaxChanges}" : "");
+    public string? ChangeTip => _change is { Changes.Count: > 0 } c ? string.Join("\n", c.Changes) : null;
     public string SourceText => Source is null ? "Origem desconhecida (backup antigo): use “Restaurar como...”" : $"Volta para: {Source}";
 
     private IReadOnlyList<Bitmap>? _party;

@@ -43,6 +43,13 @@
         <CheckBox DockPanel.Dock="Right" Content="Esconder SID" IsChecked="{Binding HideSID}" ToolTip.Tip="Oculta o SID nos cartões; a preferência fica salva" />
         <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
       </DockPanel>
+      <!-- Save guardado pelo ⚖, esperando o segundo -->
+      <Border x:Name="ComparePinBar" Classes="card" Padding="12,8" IsVisible="{Binding HasComparePin}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="{Binding ComparePinText}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="small" Content="Cancelar" Command="{Binding ClearComparePinCommand}" />
+        </Grid>
+      </Border>
     </StackPanel>
 
     <Panel>
@@ -105,12 +112,16 @@
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
-                          <Grid ColumnDefinitions="*,Auto">
+                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                             <StackPanel VerticalAlignment="Center">
                               <TextBlock Text="{Binding FileName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
                               <TextBlock Text="{Binding LastWrite}" Classes="muted" FontSize="11" />
                             </StackPanel>
-                            <Button Grid.Column="1" Classes="accent small" Content="Abrir"
+                            <Button Grid.Column="1" Classes="small" Classes.accent="{Binding IsComparePin}" Content="⚖"
+                                    Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).CompareSaveCommand}"
+                                    CommandParameter="{Binding}"
+                                    ToolTip.Tip="Comparar: guarda este save; depois clique em ⚖ em outro save" />
+                            <Button Grid.Column="2" Classes="accent small" Content="Abrir"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).OpenCommand}"
                                     CommandParameter="{Binding}" />
                           </Grid>
@@ -184,6 +195,12 @@
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
+                          <!-- O que este backup tem de novo em relacao ao anterior (Services/BackupChanges.cs) -->
+                          <StackPanel Spacing="2" IsVisible="{Binding HasChange}" Background="Transparent" ToolTip.Tip="{Binding ChangeTip}">
+                            <TextBlock Text="{Binding ChangeTitle}" Classes="muted" FontSize="12" />
+                            <TextBlock Text="{Binding ChangeText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       IsVisible="{Binding ChangeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
                           <TextBlock Text="{Binding SourceText}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
                           <TextBlock Text="{Binding Reason}" FontSize="12" />
                           <TextBlock Text="{Binding Integrity}" Classes="muted" FontSize="12" />

@@ -7,6 +7,10 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Next version
 
+### 💾 Saves
+- **Compare two saves:** on the Saves page, click ⚖ on two cards to see the saves side by side: play time, money, badges, Pokédex, shinies and the Pokémon that only one of them has.
+- **What changed in each backup:** the cards in the backup list show what is new since the previous one (play time, shinies, species, badges, Pokédex and money), so you can choose which one to restore without opening them one by one.
+
 ### 🧩 ROM hacks
 - **Modified ROM warning:** when opening a Gen 3 to 5 save with species or moves that the original game does not have, the app warns that legality does not apply and that a copy is safer. Home shows “Modified ROM”, and tapping a Pokémon does not offer Legalize.
 
@@ -19,6 +23,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Pokémon from modified ROMs:** a species that PKHeX does not recognize appeared as an empty slot, and it could be overwritten. It now appears as “Unknown” and is protected.
 - **Accent color in the light theme:** buttons, check boxes and sliders turned blue when hovered or pressed. They now follow the chosen color.
 - **Box slots too tall:** after resizing the window (or using split screen), the slots could stay stretched. They now go back to the right size.
+- **Back button on Android:** it now closes the Pokémon comparison, the command palette, the showcase and the QR; before, it went back on the screen underneath.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

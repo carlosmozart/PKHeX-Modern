@@ -9,6 +9,10 @@ Formato: "## versão — data", "### seção", "- item".
 
 ## Próxima versão
 
+### 💾 Saves
+- **Comparar dois saves:** na página Saves, clique em ⚖ em dois cartões para ver os saves lado a lado: tempo de jogo, dinheiro, insígnias, Pokédex, shinies e os Pokémon que só um deles tem.
+- **O que mudou em cada backup:** os cartões da lista de backups mostram o que há de novo desde o anterior (horas de jogo, shinies, espécies, insígnias, Pokédex e dinheiro), para escolher qual restaurar sem abrir um por um.
+
 ### 🧩 Hackroms
 - **Aviso de ROM modificada:** ao abrir um save da Gen 3 a 5 com espécies ou golpes que o jogo original não tem, o app avisa que a legalidade não vale e que é melhor usar uma cópia. O Início mostra “ROM modificada”, e tocar num Pokémon não oferece Legalizar.
 
@@ -21,6 +25,7 @@ Formato: "## versão — data", "### seção", "- item".
 - **Pokémon de ROMs modificadas:** uma espécie que o PKHeX não reconhece aparecia como slot vazio, e dava para gravar por cima dela. Agora ela aparece como “Desconhecido” e fica protegida.
 - **Cor de destaque no tema claro:** botões, caixas de marcar e controles deslizantes ficavam azuis ao passar o mouse ou apertar. Agora seguem a cor escolhida.
 - **Slots altos demais nas caixas:** depois de mudar o tamanho da janela (ou usar a tela dividida), os slots podiam ficar esticados. Agora eles voltam ao tamanho certo.
+- **Botão Voltar no Android:** agora ele fecha a comparação de Pokémon, a paleta de comandos, a vitrine e o QR; antes, voltava na tela que estava por baixo.
 
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.

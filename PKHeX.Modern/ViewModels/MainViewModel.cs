@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ViewModelBase
             Reload = p => _ = ReloadAsync(p),
             ShowComparison = (title, message, lines, canRestore) => ConfirmAsync(title, message, canRestore ? "↺  Restaurar..." : "OK",
                 canRestore ? "Fechar" : "", details: lines, icon: "🔍", detailsExpanded: true),
+            ShowSaveComparison = (left, right, result) => SaveCompare = new SaveCompareViewModel(left, right, result, CloseSaveCompare),
         };
         SaveManager.PropertyChanged += (_, e) =>
         {
@@ -308,6 +309,12 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Esc: fecha o editor; sem editor, volta para Caixas.</summary>
     public async void Back()
     {
+        // Janelas por cima do app: no computador o Esc fecha antes de chegar aqui; no Android, o botao Voltar vem direto.
+        if (HasQr) { CloseQr(); return; }
+        if (HasPalette) { ClosePalette(); return; }
+        if (HasShowcase) { CloseShowcase(); return; }
+        if (HasCompare) { CloseCompare(); return; }
+        if (HasSaveCompare) { CloseSaveCompare(); return; }
         if (IsHelpOpen)
         {
             IsHelpOpen = false;

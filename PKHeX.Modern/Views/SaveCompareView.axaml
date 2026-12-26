@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             x:Class="PKHeX.Modern.Views.SaveCompareView"
+             x:DataType="vm:SaveCompareViewModel">
+  <!-- Comparar dois saves (MainViewModel.SaveCompare): progresso lado a lado e os Pokemon que so um deles tem -->
+  <UserControl.Styles>
+    <Style Selector="Border.compareRow">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Radius6}" />
+    </Style>
+    <Style Selector="Border.compareRow.differs">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Border.compareRow.differs TextBlock.value">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:SaveCompareEntryViewModel">
+      <Border Width="76" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+        <StackPanel>
+          <Panel>
+            <Image Source="{Binding Sprite}" Width="56" Height="46" Stretch="Uniform" />
+            <TextBlock Text="★" Classes="shiny" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsShiny}" />
+          </Panel>
+          <TextBlock Text="{Binding Name}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Level}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="⚖ Comparar saves" Classes="title" />
+        <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Content="⇄ Trocar lados" Command="{Binding SwapCommand}" VerticalAlignment="Top" ToolTip.Tip="Põe o da direita na esquerda e vice-versa" />
+      <Button Grid.Column="2" Content="Fechar" Command="{Binding CloseCommand}" VerticalAlignment="Top" />
+    </Grid>
+
+    <!-- Os dois saves (mesmas colunas da tabela) -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="150,*,*" ColumnSpacing="10" Margin="0,0,0,8">
+      <Border Grid.Column="1" Classes="card" Padding="10" DataContext="{Binding Left.Save}" ToolTip.Tip="{Binding Path}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Border Classes="gameBadge" Width="44" Height="44" Background="{Binding Art.Background}" VerticalAlignment="Center">
+            <Viewbox>
+              <Panel Width="100" Height="100">
+                <Image Source="{Binding Art.Sprite}" IsVisible="{Binding !Art.IsDual}" />
+                <Image Source="{Binding Art.Sprite}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <Image Source="{Binding Art.Sprite2}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+              </Panel>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Trainer}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding FileName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding LastWrite}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Border Grid.Column="2" Classes="card" Padding="10" DataContext="{Binding Right.Save}" ToolTip.Tip="{Binding Path}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Border Classes="gameBadge" Width="44" Height="44" Background="{Binding Art.Background}" VerticalAlignment="Center">
+            <Viewbox>
+              <Panel Width="100" Height="100">
+                <Image Source="{Binding Art.Sprite}" IsVisible="{Binding !Art.IsDual}" />
+                <Image Source="{Binding Art.Sprite}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <Image Source="{Binding Art.Sprite2}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+              </Panel>
+            </Viewbox>
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Trainer}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding FileName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding LastWrite}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="16">
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SaveCompareRowViewModel">
+              <Border Classes="compareRow" Classes.differs="{Binding Differs}">
+                <Grid ColumnDefinitions="140,*,*" ColumnSpacing="10">
+                  <TextBlock Text="{Binding Field}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding Left}" />
+                  <TextBlock Grid.Column="2" Classes="value" Text="{Binding Right}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="20" Margin="10,0">
+          <StackPanel Grid.Column="0" Spacing="8" DataContext="{Binding Left}">
+            <TextBlock Text="{Binding OnlyTitle}" Classes="section" Margin="0" />
+            <TextBlock Text="Nenhum: o outro save tem todos os Pokémon deste." Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNone}" />
+            <ItemsControl ItemsSource="{Binding Only}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Button Classes="small" Content="{Binding MoreText}" Command="{Binding ShowAllCommand}" IsVisible="{Binding HasMore}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="8" DataContext="{Binding Right}">
+            <TextBlock Text="{Binding OnlyTitle}" Classes="section" Margin="0" />
+            <TextBlock Text="Nenhum: o outro save tem todos os Pokémon deste." Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNone}" />
+            <ItemsControl ItemsSource="{Binding Only}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Button Classes="small" Content="{Binding MoreText}" Command="{Binding ShowAllCommand}" IsVisible="{Binding HasMore}" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

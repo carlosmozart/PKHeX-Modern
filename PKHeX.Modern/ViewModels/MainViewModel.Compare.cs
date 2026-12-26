@@ -15,6 +15,12 @@ public sealed partial class MainViewModel
     public bool HasCompare => Compare is not null;
     public void CloseCompare() => Compare = null;
 
+    private SaveCompareViewModel? _saveCompare;
+    /// <summary>Comparacao de dois saves (pagina Saves) aberta por cima do app (null = fechada).</summary>
+    public SaveCompareViewModel? SaveCompare { get => _saveCompare; private set { if (Set(ref _saveCompare, value)) Raise(nameof(HasSaveCompare)); } }
+    public bool HasSaveCompare => SaveCompare is not null;
+    public void CloseSaveCompare() => SaveCompare = null;
+
     private (PKM Pkm, string Where)? _comparePin;
     /// <summary>"Pikachu · Caixa 1, posição 3" do Pokemon guardado para comparar.</summary>
     public string? ComparePinLabel => _comparePin is { } pin ? NameOf(pin.Pkm) + " · " + pin.Where : null;

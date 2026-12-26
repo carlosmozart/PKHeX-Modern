@@ -39,6 +39,8 @@ public sealed partial class SaveManagerView : UserControl
     /// <summary>Duplo clique no cartao abre o save.</summary>
     private void OnCardDoubleTapped(object? sender, TappedEventArgs e)
     {
+        if ((e.Source as Control)?.FindAncestorOfType<Button>(includeSelf: true) is not null)
+            return; // dois cliques rapidos no ⚖ (guardar e soltar) nao abrem o save
         if ((sender as Control)?.DataContext is SaveEntryViewModel entry)
             VM?.OpenCommand.Execute(entry);
     }
