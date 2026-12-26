@@ -209,6 +209,23 @@ public static class CoreAdapter
 
     public static bool IsEmpty(PKM pk) => pk.Species == 0;
 
+    /// <summary>
+    /// Pokemon de uma especie que o Core nao conhece (ROM modificada): a especie vem como 0, igual a um slot vazio,
+    /// mas ha dados nele. Nunca grave por cima: use <see cref="IsFree"/> para procurar vagas.
+    /// </summary>
+    public static bool IsUnknown(PKM pk) => pk.Species == 0 && pk switch
+    {
+        PK3 p => p.FlagHasSpecies && p.SpeciesInternal != 0,
+        G3PKM p => p.SpeciesInternal != 0,
+        PK1 p => p.SpeciesInternal != 0,
+        _ => false,
+    };
+
+    /// <summary>Slot vazio de verdade (sem um Pokemon desconhecido).</summary>
+    public static bool IsFree(PKM pk) => IsEmpty(pk) && !IsUnknown(pk);
+
+    public const string UnknownBlocked = "Neste slot há um Pokémon que o PKHeX não reconhece (de uma ROM modificada). Ele foi mantido, e nada foi gravado por cima.";
+
     /// <summary>Pokemon em branco ja preenchido com os dados do treinador do save (como no PKHeX original).</summary>
     public static PKM CreateBlank(SaveFile sav)
     {
@@ -403,6 +420,10 @@ public static class CoreAdapter
         if (IsEmpty(a))
             return "";
 
+        // Destino com um Pokemon desconhecido: na equipe, os dois trocam de lugar (bytes intactos); fora dela, nada e gravado.
+        if (IsUnknown(b))
+            return !copy && !overwrite && src is SlotInfoParty us && dst is SlotInfoParty ud && sav.SwapPartySlots(us.Slot, ud.Slot) ? null : UnknownBlocked;
+
         if (dst.CanWriteTo(sav, a) != WriteBlockedMessage.None)
             return "A equipe não pode ficar só com ovos.";
 
@@ -433,6 +454,14 @@ public static class CoreAdapter
         if (!IsEmpty(b) && src.CanWriteTo(sav, b) != WriteBlockedMessage.None)
             return "A equipe não pode ficar só com ovos.";
 
+        if (src is SlotInfoParty && dst is SlotInfoParty gap && IsEmpty(b) && gap.Slot < sav.PartyCount)
+        {
+            // Vaga no meio da equipe (o jogo nao deixa isso acontecer): ocupa a vaga, e os seguintes a origem sobem.
+            dst.WriteTo(sav, a);
+            src.WriteTo(sav, sav.BlankPKM);
+            return null;
+        }
+
         if (src is SlotInfoParty && dst is SlotInfoParty && IsEmpty(b))
         {
             // Reordenar para o fim da equipe: remove e acrescenta.
@@ -446,8 +475,8 @@ public static class CoreAdapter
         return null;
     }
 
-    /// <summary>O slot de caixa pode ser alterado (o jogo bloqueia alguns, ex.: times de batalha).</summary>
-    public static bool CanWriteBoxSlot(SaveFile sav, int box, int slot) => new SlotInfoBox(box, slot, sav).CanWriteTo(sav);
+    /// <summary>O slot de caixa pode ser alterado (o jogo bloqueia alguns, ex.: times de batalha; um Pokemon desconhecido tambem fica).</summary>
+    public static bool CanWriteBoxSlot(SaveFile sav, int box, int slot) => new SlotInfoBox(box, slot, sav).CanWriteTo(sav) && !IsUnknown(sav.GetBoxSlotAtIndex(box, slot));
 
     /// <summary>Apaga o Pokemon do slot (na equipe, os seguintes sobem uma posicao). Retorna erro ou null.</summary>
     public static string? DeleteSlot(SaveFile sav, ISlotInfo slot)
@@ -590,6 +619,8 @@ public static class CoreAdapter
     {
         if (!dst.CanWriteTo(sav))
             return "Slot bloqueado pelo jogo.";
+        if (IsUnknown(Read(sav, dst)))
+            return UnknownBlocked;
         pk.RefreshChecksum();
         dst.WriteTo(sav, pk);
         return null;

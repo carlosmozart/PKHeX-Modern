@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
         else
         {
             Boxes.CurrentBox = System.Math.Clamp(SelectionBoxIndex, 0, _sav.BoxCount - 1);
-            destination = Boxes.Slots.FirstOrDefault(s => s.IsEmpty) ?? Boxes.Slots.FirstOrDefault();
+            destination = Boxes.Slots.FirstOrDefault(s => s.IsFree) ?? Boxes.Slots.FirstOrDefault();
         }
         if (destination is not null) await MoveMarkedAsync(destination, TouchDropMode);
     }

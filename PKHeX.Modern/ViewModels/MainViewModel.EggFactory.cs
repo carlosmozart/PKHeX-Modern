@@ -26,7 +26,7 @@ public sealed partial class MainViewModel
         {
             int box = (Boxes.CurrentBox + n) % sav.BoxCount;
             for (int slot = 0; slot < sav.BoxSlotCount; slot++)
-                if (CoreAdapter.IsEmpty(sav.GetBoxSlotAtIndex(box, slot)))
+                if (CoreAdapter.IsFree(sav.GetBoxSlotAtIndex(box, slot)))
                     list.Add((box, slot));
         }
         return list;

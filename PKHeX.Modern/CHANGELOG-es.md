@@ -12,6 +12,8 @@ Formato: "## versao — data", "### secao", "- item".
 
 ### 🔧 Correcciones
 - **Arrastrar con el dedo:** ahora puedes mantener pulsado un Pokémon del equipo y llevarlo a la caja; antes, la app trataba el movimiento como desplazamiento. La lista tampoco se desplaza ya en medio del arrastre, y desplazarse despacio ya no activa la selección por sí solo.
+- **Hueco en medio del equipo:** arrastrar un Pokémon del equipo a un hueco anterior ahora lo ocupa; antes, iba al final de la fila y el hueco seguía ahí.
+- **Pokémon de ROMs modificadas:** una especie que PKHeX no reconoce aparecía como casilla vacía y se podía escribir encima. Ahora aparece como “Desconocido” y queda protegida.
 
 ### 🔄 PKHeX actualizado
 - **PKHeX del 23/12/2026:** la legalidad pasa a aceptar el Zekrom y el Kyurem de los encuentros de compensación de Pokémon GO, capturados con la Safari Ball (que se convierte en Extraña Ball al salir de GO). Antes, esa bola solo valía en las fechas de la GO Wild Area, y aparecían como ilegales.

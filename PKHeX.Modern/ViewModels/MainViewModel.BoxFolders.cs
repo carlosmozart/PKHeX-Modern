@@ -105,7 +105,7 @@ public sealed partial class MainViewModel
         {
             var staged = sav.Clone();
             int capacity = Enumerable.Range(start * sav.BoxSlotCount, sav.SlotCount - start * sav.BoxSlotCount)
-                .Count(i => !sav.IsBoxSlotOverwriteProtected(i) && (clear || overwrite || CoreAdapter.IsEmpty(sav.GetBoxSlotAtIndex(i))));
+                .Count(i => !sav.IsBoxSlotOverwriteProtected(i) && (clear || overwrite || CoreAdapter.IsFree(sav.GetBoxSlotAtIndex(i))));
             int count = Math.Min(imported.Count, capacity);
             if (count == 0) { Status = "Não há slots disponíveis para importar."; return; }
             var prepared = new List<string>();

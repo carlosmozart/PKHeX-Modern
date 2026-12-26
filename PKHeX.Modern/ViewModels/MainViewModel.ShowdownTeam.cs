@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
         if (toParty)
             return sav.HasParty ? [.. Enumerable.Range(sav.PartyCount, 6 - sav.PartyCount)] : [];
         int box = Boxes.CurrentBox;
-        return [.. Enumerable.Range(0, sav.BoxSlotCount).Where(i => sav.GetBoxSlotAtIndex(box, i).Species == 0
+        return [.. Enumerable.Range(0, sav.BoxSlotCount).Where(i => CoreAdapter.IsFree(sav.GetBoxSlotAtIndex(box, i))
             && !sav.GetBoxSlotFlags(box, i).IsOverwriteProtected())];
     }
 

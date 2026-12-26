@@ -130,7 +130,15 @@ public sealed class SlotHistory(SaveFile sav, int limit = 50)
             for (int s = 5; s >= data.Length; s--)
                 sav.SetPartySlotAtIndex(sav.BlankPKM, s, SlotWrite.Exact);
             for (int s = 0; s < data.Length; s++)
-                sav.SetPartySlotAtIndex(data[s].Clone(), s, SlotWrite.Exact);
+                if (CoreAdapter.IsUnknown(data[s]))
+                {
+                    // Especie 0 para o Core: pelo caminho normal, a contagem da equipe cairia. Grava os bytes.
+                    var bytes = new byte[data[s].SIZE_PARTY];
+                    data[s].WriteEncryptedDataParty(bytes);
+                    sav.SetPartySlotRaw(bytes, s);
+                }
+                else
+                    sav.SetPartySlotAtIndex(data[s].Clone(), s, SlotWrite.Exact);
         }
     }
 }

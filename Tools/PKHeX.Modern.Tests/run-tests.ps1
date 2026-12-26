@@ -77,6 +77,7 @@ $suites = [ordered]@{
     'Language' = @{}
     'LanguageEs' = @{}
     'LanguageZh' = @{}
+    'PartyGaps' = @{ 'fr.sav' = 'fire red.sav' }
     'Friendship' = @{}
     'Feebas' = @{}
     'SaveAndGifts' = @{}

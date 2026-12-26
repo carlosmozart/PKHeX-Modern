@@ -102,10 +102,10 @@ public static class LivingDexApplication
         int boxesNeeded = lastBox < firstBox ? 0 : lastBox - firstBox + 1;
         var area = Enumerable.Range(firstBox, boxesNeeded).SelectMany(b => Enumerable.Range(0, target.BoxSlotCount)
             .Where(s => !Protected(b, s)).Select(s => new SlotHistory.Key(b, s))).ToArray();
-        var occupants = area.Where(k => !used.Contains(k) && target.GetBoxSlotAtIndex(k.Box, k.Slot).Species > 0).ToArray();
+        var occupants = area.Where(k => !used.Contains(k) && !CoreAdapter.IsFree(target.GetBoxSlotAtIndex(k.Box, k.Slot))).ToArray();
         var freeOutside = Enumerable.Range(0, target.BoxCount).Where(b => b < firstBox || b > lastBox)
             .SelectMany(b => Enumerable.Range(0, target.BoxSlotCount).Select(s => new SlotHistory.Key(b, s)))
-            .Where(k => !Protected(k.Box, k.Slot) && (target.GetBoxSlotAtIndex(k.Box, k.Slot).Species == 0 || used.Contains(k))).ToArray();
+            .Where(k => !Protected(k.Box, k.Slot) && (CoreAdapter.IsFree(target.GetBoxSlotAtIndex(k.Box, k.Slot)) || used.Contains(k))).ToArray();
         if (occupants.Length > freeOutside.Length) return Finish(Loc.T("Não há espaço fora da área para preservar todos os ocupantes."), boxesNeeded);
         foreach (var k in used.Concat(area)) arrangement.SetBoxSlotAtIndex(target.BlankPKM, k.Box, k.Slot, SlotWrite.Exact);
         for (int i = 0; i < occupants.Length; i++)

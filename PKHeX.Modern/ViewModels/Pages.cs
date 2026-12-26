@@ -197,7 +197,7 @@ public sealed class BoxesPageViewModel : SlotPageViewModel
     public void Reload() => LoadBox();
 
     /// <summary>Caixa aberta sem nenhum Pokémon: mostra a tela vazia por cima dos slots.</summary>
-    public bool IsBoxEmpty => Slots.Count > 0 && Slots.All(s => s.IsEmpty);
+    public bool IsBoxEmpty => Slots.Count > 0 && Slots.All(s => s.IsFree);
 
     private void LoadBox()
     {

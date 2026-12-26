@@ -12,6 +12,8 @@ Formato: "## versao — data", "### secao", "- item".
 
 ### 🔧 Fixes
 - **Dragging with your finger:** you can now hold a party Pokémon and take it to the box; before, the app treated the movement as scrolling. The list also no longer scrolls in the middle of a drag, and slow scrolling no longer turns selection on by itself.
+- **Gap in the middle of the party:** dragging a party Pokémon to a gap before it now fills the gap; before, it went to the end of the line and the gap stayed.
+- **Pokémon from modified ROMs:** a species that PKHeX does not recognize appeared as an empty slot, and it could be overwritten. It now appears as “Unknown” and is protected.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

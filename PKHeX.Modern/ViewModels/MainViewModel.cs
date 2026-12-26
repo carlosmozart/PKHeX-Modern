@@ -1575,6 +1575,11 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = "A equipe precisa ter pelo menos um Pokémon (que não seja ovo).";
             return;
         }
+        if (dst.IsUnknown)
+        {
+            Status = CoreAdapter.UnknownBlocked;
+            return;
+        }
         if (!dstInfo.CanWriteTo(dstSav) || (mode != DropMode.Copy && !srcInfo.CanWriteTo(srcSav)))
         {
             Status = "Slot bloqueado pelo jogo.";
@@ -1855,7 +1860,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (BlockedByHardcore("importar arquivos de Pokémon"))
             return;
-        var dst = _selectedSlot ?? Boxes.Slots.FirstOrDefault(s => s.IsEmpty);
+        var dst = _selectedSlot ?? Boxes.Slots.FirstOrDefault(s => s.IsFree);
         if (dst is null)
         {
             Status = "Não há slot vazio nesta caixa. Selecione um slot para substituir.";
@@ -2323,7 +2328,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (BlockedByHardcore("criar Pokémon"))
             return;
         CurrentPage = Boxes;
-        if (Boxes.Slots.FirstOrDefault(s => s.IsEmpty) is not { } slot)
+        if (Boxes.Slots.FirstOrDefault(s => s.IsFree) is not { } slot)
         {
             Status = "Esta caixa está cheia. Escolha outra caixa ou um slot vazio.";
             return;
@@ -2502,6 +2507,11 @@ public sealed partial class MainViewModel : ViewModelBase
             InspectBank(slot);
             return;
         }
+        if (slot.IsUnknown)
+        {
+            Status = CoreAdapter.UnknownBlocked; // o editor abriria um Pokemon novo por cima
+            return;
+        }
         if (slot != _selectedSlot && !await ConfirmDiscardEditAsync())
             return;
         SelectSlot(slot);
@@ -2549,7 +2559,7 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = $"Não foi possível gerar este Pokémon para o save: {error}";
             return;
         }
-        var slot = _selectedSlot is { IsEmpty: true, IsParty: false } s ? s : Boxes.Slots.FirstOrDefault(x => x.IsEmpty);
+        var slot = _selectedSlot is { IsFree: true, IsParty: false } s ? s : Boxes.Slots.FirstOrDefault(x => x.IsFree);
         if (slot is null)
         {
             Status = "Esta caixa está cheia. Escolha uma caixa com espaço (ou selecione um slot vazio) e clique em Usar de novo.";
@@ -2606,7 +2616,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         else
         {
-            target = Boxes.Slots.FirstOrDefault(x => x.IsEmpty);
+            target = Boxes.Slots.FirstOrDefault(x => x.IsFree);
             if (target is not null)
                 CurrentPage = Boxes;
             where = "num slot vazio";

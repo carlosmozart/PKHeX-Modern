@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
         var converted = CoreAdapter.ConvertForSave(_sav, original.Clone(), out var error);
         if (converted is null) { Status = error ?? "Este Pokémon não cabe no save aberto."; return; }
         if (!await ConfirmDiscardEditAsync() || !await ConfirmTransferAsync([(original, converted)])) return;
-        var destination = Boxes.Slots.FirstOrDefault(s => s.IsEmpty);
+        var destination = Boxes.Slots.FirstOrDefault(s => s.IsFree);
         if (destination is null) { Status = "A caixa atual está cheia. Escolha uma caixa com espaço e tente de novo."; return; }
         CurrentPage = Boxes;
         SelectSlot(destination, converted);

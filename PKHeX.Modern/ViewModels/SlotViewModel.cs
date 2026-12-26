@@ -60,7 +60,11 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
     public bool IsEmpty => Pkm is null || CoreAdapter.IsEmpty(Pkm);
-    public string Title => IsEmpty ? "" : IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[Pkm!.Species];
+    /// <summary>Espécie que o PKHeX não conhece (ROM modificada): conta como vazio na tela, mas não é uma vaga.</summary>
+    public bool IsUnknown => Pkm is not null && CoreAdapter.IsUnknown(Pkm);
+    public bool IsFree => IsEmpty && !IsUnknown;
+    public bool HasLabel => !IsFree;
+    public string Title => IsUnknown ? Loc.T("Desconhecido") : IsEmpty ? "" : IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[Pkm!.Species];
     public string Subtitle => IsEmpty || IsEgg ? "" : $"Nv. {Pkm!.CurrentLevel}";
     public string Gender => IsEmpty || IsEgg ? "" : CoreAdapter.GetGenderSymbol(Pkm!);
     public bool IsMale => Gender == "♂";
@@ -73,7 +77,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
     public bool IsLegalBad => IsLegal == false;
     private string _summary = "";
     /// <summary>Resumo do hover, igual ao do PKHeX (set + encontro).</summary>
-    public string Tooltip => IsEmpty ? "Vazio" : _summary;
+    public string Tooltip => IsUnknown ? Loc.T(CoreAdapter.UnknownBlocked) : IsEmpty ? "Vazio" : _summary;
     public string Position => $"{Slot + 1:00}";
     public bool IsShiny => !IsEmpty && Pkm!.IsShiny;
     /// <summary>Icone da bola em que foi capturado (canto inferior esquerdo do cartao).</summary>
@@ -132,7 +136,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
         TrackPulse(pk);
         (IsLegal, _summary) = CoreAdapter.IsEmpty(pk) ? (null, "") : CoreAdapter.AnalyzeSlot(pk);
         Sprite = IsParty ? SpriteService.GetSprite(pk) : SpriteService.GetSprite(pk, sav, Box, Slot);
-        foreach (var p in (string[])[nameof(IsEmpty), nameof(Title), nameof(Subtitle), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
+        foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
             Raise(p);
     }
 
@@ -143,7 +147,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
         TrackPulse(pk);
         (IsLegal, _summary) = pk is null || CoreAdapter.IsEmpty(pk) ? (null, "") : CoreAdapter.AnalyzeSlot(pk);
         Sprite = pk is null ? null : SpriteService.GetSprite(pk);
-        foreach (var p in (string[])[nameof(IsEmpty), nameof(Title), nameof(Subtitle), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
+        foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
             Raise(p);
     }
 
