@@ -10,6 +10,9 @@ Formato: "## versao — data", "### secao", "- item".
 ### 🎨 Interface
 - **Avalonia 12:** the library that draws the interface moved from version 11.3 to 12.2.2, on desktop and Android. The screens and features stay the same. The difference is in touch: in lists and tabs, an option is now chosen when you lift your finger, not when you touch it.
 
+### 🔧 Fixes
+- **Dragging with your finger:** you can now hold a party Pokémon and take it to the box; before, the app treated the movement as scrolling. The list also no longer scrolls in the middle of a drag, and slow scrolling no longer turns selection on by itself.
+
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.
 

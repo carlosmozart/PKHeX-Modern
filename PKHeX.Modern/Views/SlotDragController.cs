@@ -21,6 +21,8 @@ namespace PKHeX.Modern.Views;
 /// - arquivo .pk* ou Mystery Gift → slot: importa; arquivo de save em qualquer outro lugar: abre o save;
 /// - slot → fora da janela (Explorer, desktop): exporta como arquivo .pk*;
 /// - Ctrl+clique marca/desmarca, Shift+clique marca um intervalo (selecao multipla); arrastar um marcado leva o grupo.
+/// No toque (segurar e mover), o arraste e conduzido aqui, sem o DragDrop: o do Android e o do sistema, que mostra
+/// uma copia da tela inteira debaixo do dedo e so aceita copiar.
 /// </summary>
 public sealed class SlotDragController
 {
@@ -43,6 +45,7 @@ public sealed class SlotDragController
     private Button? _hoverArrow;
     private readonly DispatcherTimer _hold = new() { Interval = TimeSpan.FromMilliseconds(550) };
     private bool _touchPress, _held, _scrolling, _holdStartedSelection;
+    private IPointer? _touchDrag; // o dedo que leva o Pokemon (null = nenhum arraste por toque)
 
     public SlotDragController(Control window, Func<MainViewModel> vm)
     {
@@ -54,12 +57,23 @@ public sealed class SlotDragController
         window.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         window.AddHandler(DragDrop.DragLeaveEvent, (_, _) => { SetHover(null, null); _vm().DragPreview.Hide(); });
         window.AddHandler(DragDrop.DropEvent, OnDrop);
-        window.DetachedFromVisualTree += (_, _) => _hold.Stop();
+        window.DetachedFromVisualTree += (_, _) => { _hold.Stop(); EndTouchDrag(); };
+        window.PointerCaptureLost += (_, e) => { if (e.Pointer == _touchDrag) EndTouchDrag(); }; // o sistema tomou o toque
         _hold.Tick += (_, _) =>
         {
             _hold.Stop();
-            if (_pressed is not { IsParty: false } || _scrolling || _released) return;
+            if (_pressed is null || _scrolling || _released) return;
+            if (_pressArgs?.Pointer.Captured is null)
+            {
+                _pressed = null; // a lista ja pegou o dedo para rolar: nao e "segurar" (ligava a selecao no meio da rolagem)
+                return;
+            }
             _held = true;
+            if (_pressed.IsParty)
+            {
+                SetHover(_pressed, null); // a equipe nao tem selecao: o destaque mostra que ja da para arrastar
+                return;
+            }
             _holdStartedSelection = !_vm().TouchSelectionMode;
             _vm().TouchSelectionMode = true;
             if (!_pressed.IsMarked) _vm().ToggleMark(_pressed, false);
@@ -85,6 +99,8 @@ public sealed class SlotDragController
 
     private void OnPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (_touchDrag is not null)
+            return; // outro dedo durante o arraste
         _pressed = null;
         _hold.Stop(); _held = false; _scrolling = false;
         _touchPress = e.Pointer.Type == PointerType.Touch || !App.ShowShortcuts;
@@ -97,20 +113,33 @@ public sealed class SlotDragController
             _released = false;
             _pressPoint = e.GetPosition(_window);
             _pressMods = e.KeyModifiers;
-            if (_touchPress && !slot.IsParty) _hold.Start();
+            if (_touchPress) _hold.Start();
         }
     }
 
     /// <summary>Soltou sem arrastar com Ctrl/Shift: marca o slot em vez de abrir no editor.</summary>
     private void OnReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_touchDrag is not null)
+        {
+            e.Handled = true;
+            if (e.Pointer == _touchDrag)
+                DropTouch(e.GetPosition(_window), e.KeyModifiers);
+            return;
+        }
         var pressed = _pressed;
         _hold.Stop();
         _pressed = null;
         _pressArgs = null;
         _released = true;
         if (_scrolling) { e.Handled = true; return; }
-        if (_held && _dragging is null) { e.Handled = true; return; }
+        if (_held && _dragging is null)
+        {
+            SetHover(null, null);
+            if (pressed is { IsParty: true }) return; // segurou sem arrastar na equipe: abre no editor, como um toque
+            e.Handled = true;
+            return;
+        }
         if (pressed is null || _dragging is not null || pressed.IsParty || SlotAt(e.Source) != pressed)
             return;
         bool shift = _pressMods.HasFlag(KeyModifiers.Shift), ctrl = _pressMods.HasFlag(KeyModifiers.Control);
@@ -122,6 +151,17 @@ public sealed class SlotDragController
 
     private async void OnMoved(object? sender, PointerEventArgs e)
     {
+        if (_touchDrag is not null)
+        {
+            e.PreventGestureRecognition();
+            e.Handled = true;
+            if (e.Pointer == _touchDrag)
+                Over(_window.InputHitTest(e.GetPosition(_window)), e.GetPosition(_window), e.KeyModifiers);
+            return;
+        }
+        // Depois do "segurar", o movimento e do arraste: sem isto, a lista rola e fica com o dedo no meio do caminho.
+        if (_held && _pressed is not null)
+            e.PreventGestureRecognition();
         if (_pressed is null || _dragging is not null || _pressArgs is not { } press)
             return;
         var d = e.GetPosition(_window) - _pressPoint;
@@ -145,11 +185,19 @@ public sealed class SlotDragController
         // Prévia: sprite seguindo o ponteiro, quantos vão juntos e o que acontece ao soltar
         var preview = _vm().DragPreview;
         preview.Begin(_dragging, _dragging.IsMarked ? Math.Max(1, _vm().MarkedCount) : 1, _touchPress);
+        if (_touchPress)
+        {
+            _touchDrag = e.Pointer;
+            e.Pointer.Capture(_window); // o slot de origem pode sair da tela (troca de caixa); a janela nao
+            e.Handled = true;
+            Over(_window.InputHitTest(e.GetPosition(_window)), e.GetPosition(_window), e.KeyModifiers);
+            return;
+        }
         try
         {
             var data = new DataTransfer();
             var item = DataTransferItem.Create(SlotFormat, "slot");
-            if (!_touchPress && await ExportTempFile(_dragging) is { } file)
+            if (await ExportTempFile(_dragging) is { } file)
                 item.SetFile(file); // permite soltar no Explorer
             if (_released)
                 return; // o botao foi solto enquanto o arquivo era gravado (ex.: duplo clique rapido)
@@ -166,6 +214,26 @@ public sealed class SlotDragController
             SetHover(null, null);
             preview.End();
         }
+    }
+
+    /// <summary>Soltou o dedo: move para o slot debaixo dele (fora de um slot, nada muda).</summary>
+    private void DropTouch(Point point, KeyModifiers keys)
+    {
+        var source = _dragging;
+        var target = SlotAt(_window.InputHitTest(point));
+        EndTouchDrag();
+        if (source is not null && target is not null)
+            _ = _vm().MoveSlotAsync(source, target, GetMode(keys));
+    }
+
+    private void EndTouchDrag()
+    {
+        if (_touchDrag is null)
+            return;
+        _touchDrag = null;
+        _dragging = null;
+        SetHover(null, null);
+        _vm().DragPreview.End();
     }
 
     /// <summary>Grava o Pokemon num arquivo temporario para o arraste para fora da janela.</summary>
@@ -189,19 +257,24 @@ public sealed class SlotDragController
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        var slot = SlotAt(e.Source);
-        var arrow = _dragging is not null ? ArrowAt(e.Source) : null;
-        SetHover(slot, arrow);
-
+        var slot = Over(e.Source, e.GetPosition(_window), e.KeyModifiers);
         if (_dragging is not null)
-        {
             e.DragEffects = slot is null ? DragDropEffects.None
                 : GetMode(e.KeyModifiers) == DropMode.Copy ? DragDropEffects.Copy : DragDropEffects.Move;
-            _vm().DragPreview.Move(e.GetPosition(_window), DragPreviewViewModel.Describe(GetMode(e.KeyModifiers), slot, _dragging, arrow is not null));
-        }
         else
             e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
+    }
+
+    /// <summary>O arraste passa por cima de <paramref name="source"/>: destaca o slot (ou a seta de caixa) e move a prévia.</summary>
+    private SlotViewModel? Over(object? source, Point point, KeyModifiers keys)
+    {
+        var slot = SlotAt(source);
+        var arrow = _dragging is not null ? ArrowAt(source) : null;
+        SetHover(slot, arrow);
+        if (_dragging is not null)
+            _vm().DragPreview.Move(point, DragPreviewViewModel.Describe(GetMode(keys), slot, _dragging, arrow is not null));
+        return slot;
     }
 
     private void OnDrop(object? sender, DragEventArgs e)

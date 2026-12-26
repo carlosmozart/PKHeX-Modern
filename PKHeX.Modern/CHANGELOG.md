@@ -12,6 +12,9 @@ Formato: "## versão — data", "### seção", "- item".
 ### 🎨 Interface
 - **Avalonia 12:** a biblioteca que desenha a interface passou da versão 11.3 para a 12.2.2, no computador e no Android. As telas e as funções continuam as mesmas. A diferença está no toque: em listas e abas, a escolha agora acontece ao soltar o dedo, e não ao encostar.
 
+### 🔧 Correções
+- **Arrastar com o dedo:** agora dá para segurar um Pokémon da equipe e levá-lo para a caixa; antes, o app tratava o movimento como rolagem. A lista também não rola mais no meio do arraste, e rolar devagar não liga mais a seleção sozinho.
+
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.
 

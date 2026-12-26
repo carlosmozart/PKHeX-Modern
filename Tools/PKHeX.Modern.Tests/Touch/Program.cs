@@ -88,4 +88,63 @@ phone.MouseMove(hp + new Vector(40, 0)); Pump();
 Check("segurar e arrastar não deixa a seleção ligada", !vm.TouchSelectionMode && vm.MarkedCount == 0);
 phone.MouseUp(hp + new Vector(40, 0), MouseButton.Left); Pump();
 Check("listas com inércia e barra visível", phone.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsVisible).All(s => ScrollViewer.GetIsScrollInertiaEnabled(s) && !s.AllowAutoHide));
+
+// Arrastar com o dedo de verdade (TouchBegin/Move/End): segurar e mover entre a equipe e a caixa, nos dois sentidos.
+var dragSav = BlankSaveFile.Get(GameVersion.B); dragSav.OT = "DEMO";
+PK5 Demo(int species) => new() { Species = (ushort)species, Version = GameVersion.B, CurrentLevel = 10, OriginalTrainerName = "DEMO" };
+for (int i = 0; i < 3; i++) { dragSav.SetPartySlotAtIndex(Demo(1 + i * 3), i); dragSav.SetBoxSlotAtIndex(Demo(504 + i), 0, i); }
+var dragPath = Path.Combine(work, "Drag.sav"); File.WriteAllBytes(dragPath, dragSav.Write().ToArray());
+// Tela nova: um balão de dica da parte anterior ficaria por cima dos slots.
+phone.Close(); vm = new MainViewModel(new AppSettings { CheckForUpdates = false }) { IsTouchUI = true };
+phone = new Window { Width = 892, Height = 412, Content = new MobileShell(vm) }; phone.Show(); Pump();
+vm.Open(dragPath); vm.LegalMode = false; vm.CurrentPage = vm.Boxes; vm.Boxes.CurrentBox = 0;
+void Spin(int ms) { var sw = Stopwatch.StartNew(); while (sw.ElapsedMilliseconds < ms) { Pump(); System.Threading.Thread.Sleep(5); } }
+void Hold(int ms = 700) { using var stop = new System.Threading.CancellationTokenSource(ms); Dispatcher.UIThread.MainLoop(stop.Token); }
+Point Center(Control c) { phone.UpdateLayout(); return c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), phone)!.Value; }
+Point At(SlotViewModel slot) => Center(phone.GetVisualDescendants().OfType<Button>().First(b => b.DataContext == slot && b.IsEffectivelyVisible));
+int Species(SlotViewModel slot) => slot.Pkm?.Species ?? 0;
+bool Finger(Func<SlotViewModel> from, Point to, bool hold = true, Func<bool>? during = null)
+{
+    var start = At(from()); var finger = phone.TouchBegin(start);
+    if (hold) Hold();
+    for (int i = 1; i <= 20; i++) { phone.TouchMove(finger, start + (to - start) * (i / 20.0)); Spin(8); }
+    bool seen = during?.Invoke() ?? vm.DragPreview.IsVisible;
+    phone.TouchEnd(finger, to); Spin(150);
+    return seen;
+}
+Spin(200);
+Check("equipe → caixa vazia: a prévia segue o dedo", Finger(() => vm.Party.Slots[2], At(vm.Boxes.Slots[4])));
+Check("equipe → caixa vazia: moveu", Species(vm.Boxes.Slots[4]) == 7 && vm.ActiveTab!.Sav.PartyCount == 2 && !vm.DragPreview.IsVisible);
+Finger(() => vm.Party.Slots[1], At(vm.Boxes.Slots[0]));
+Check("equipe → caixa ocupada: trocou", Species(vm.Boxes.Slots[0]) == 4 && Species(vm.Party.Slots[1]) == 504);
+Finger(() => vm.Boxes.Slots[1], At(vm.Party.Slots[2]));
+Check("caixa → equipe: a rolagem não rouba o dedo", Species(vm.Party.Slots[2]) == 505 && vm.Boxes.Slots[1].IsEmpty && !vm.TouchSelectionMode && vm.MarkedCount == 0);
+Finger(() => vm.Party.Slots[0], At(vm.Party.Slots[1]));
+Check("equipe → equipe: trocou", Species(vm.Party.Slots[0]) == 504 && Species(vm.Party.Slots[1]) == 1);
+Finger(() => vm.Boxes.Slots[2], At(vm.Boxes.Slots[5]));
+Check("caixa → caixa: moveu", Species(vm.Boxes.Slots[5]) == 506 && vm.Boxes.Slots[2].IsEmpty);
+Finger(() => vm.Party.Slots[0], new Point(5, 5));
+Check("soltar fora de um slot não muda nada", Species(vm.Party.Slots[0]) == 504 && !vm.DragPreview.IsVisible && !vm.Party.Slots[0].IsDimmed);
+var next = phone.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("boxArrow") && b.IsEffectivelyVisible && b.Content as string == "›");
+{
+    var start = At(vm.Party.Slots[0]); var arrowAt = Center(next); var finger = phone.TouchBegin(start); Hold();
+    for (int i = 1; i <= 10; i++) { phone.TouchMove(finger, start + (arrowAt - start) * (i / 10.0)); Spin(8); }
+    var before = vm.Boxes.CurrentBox; Hold(800); Check("parar na seta troca de caixa durante o arraste", before == 0 && vm.Boxes.CurrentBox == 1);
+    var end = At(vm.Boxes.Slots[1]); phone.TouchMove(finger, end); Spin(20);
+    phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-drag.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+    phone.TouchEnd(finger, end); Spin(150);
+    Check("e solta na outra caixa", vm.Boxes.CurrentBox == 1 && Species(vm.Boxes.Slots[1]) == 504 && vm.ActiveTab!.Sav.PartyCount == 2);
+}
+vm.Boxes.CurrentBox = 0; Spin(100);
+{
+    var scroll = phone.GetVisualDescendants().OfType<ScrollViewer>().First(x => x.Name == "BoxScroll"); var at = At(vm.Boxes.Slots[0]);
+    bool dragged = Finger(() => vm.Boxes.Slots[0], at - new Vector(0, 90), hold: false);
+    Spin(300); Hold(); Check("mover sem segurar rola a lista, sem arrastar nem ligar a seleção", !dragged && scroll.Offset.Y > 0 && Species(vm.Boxes.Slots[0]) == 4 && !vm.TouchSelectionMode);
+    scroll.Offset = default; Spin(50);
+}
+{
+    var at = At(vm.Party.Slots[0]); var finger = phone.TouchBegin(at); Hold(); bool lit = vm.Party.Slots[0].IsDropTarget;
+    phone.TouchEnd(finger, at); for (int i = 0; i < 40 && vm.Editor is null; i++) { vm.Dialog?.Complete(false); Spin(20); }
+    Check("segurar na equipe destaca o slot, e soltar no lugar abre no editor", lit && !vm.Party.Slots[0].IsDropTarget && vm.Editor is not null);
+}
 phone.Close(); Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;
