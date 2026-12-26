@@ -8,14 +8,15 @@ namespace PKHeX.Modern.ViewModels;
 public sealed partial class MainViewModel
 {
     private bool _touchUi = !App.ShowShortcuts;
-    public bool IsTouchUI { get => _touchUi; set { if (Set(ref _touchUi, value)) { Raise(nameof(ShowTouchToolbar)); Raise(nameof(HasDesktopMarks)); } } }
-    public bool HasDesktopMarks => HasMarks && !IsTouchUI;
-    public bool ShowTouchToolbar => IsTouchUI && (CurrentPage == Boxes || CurrentPage == Bank);
+    public bool IsTouchUI { get => _touchUi; set { if (Set(ref _touchUi, value)) { foreach (var p in (string[])[nameof(ShowTouchToolbar), nameof(HasDesktopMarks), nameof(ShowTouchDrop)]) Raise(p); } } }
+    /// <summary>Barra flutuante da seleção: no desktop e nas Caixas do tablet (no celular, ela fica no cabeçalho).</summary>
+    public bool HasDesktopMarks => HasMarks && !IsPhone && (!IsTouchUI || IsTouchBoxes && CurrentPage == Boxes);
+    public bool ShowTouchToolbar => IsTouchUI && !IsPhone && (CurrentPage == Bank || CurrentPage == Boxes && !IsTouchBoxes);
     private bool _touchSelection;
     public bool TouchSelectionMode
     {
         get => _touchSelection;
-        set { if (Set(ref _touchSelection, value) && !value) ClearMarks(); }
+        set { if (!Set(ref _touchSelection, value)) return; if (!value) ClearMarks(); RaisePhoneBars(); }
     }
     public int MarkedCount => _marks.Count;
     public RelayCommand ToggleTouchSelectionCommand { get; private set; } = null!;
@@ -24,7 +25,7 @@ public sealed partial class MainViewModel
     public RelayCommand BatchTouchSelectionCommand { get; private set; } = null!;
     public IReadOnlyList<string> TouchDropOptions { get; } = ["Mover", "Copiar", "Sobrescrever"];
     private int _touchDropIndex;
-    public int TouchDropIndex { get => _touchDropIndex; set { if (value is >= 0 and <= 2 && Set(ref _touchDropIndex, value)) Raise(nameof(TouchDropTip)); } }
+    public int TouchDropIndex { get => _touchDropIndex; set { if (value is >= 0 and <= 2 && Set(ref _touchDropIndex, value)) foreach (var p in (string[])[nameof(TouchDropTip), nameof(DropMove), nameof(DropCopy), nameof(DropOverwrite)]) Raise(p); } }
     public DropMode TouchDropMode => TouchDropIndex switch { 1 => DropMode.Copy, 2 => DropMode.Overwrite, _ => DropMode.Move };
     public string TouchDropTip => TouchDropIndex switch
     {

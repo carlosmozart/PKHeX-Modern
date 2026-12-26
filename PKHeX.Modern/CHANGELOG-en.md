@@ -10,12 +10,23 @@ Formato: "## versao — data", "### secao", "- item".
 ### 💾 Saves
 - **Compare two saves:** on the Saves page, click ⚖ on two cards to see the saves side by side: play time, money, badges, Pokédex, shinies and the Pokémon that only one of them has.
 - **What changed in each backup:** the cards in the backup list show what is new since the previous one (play time, shinies, species, badges, Pokédex and money), so you can choose which one to restore without opening them one by one.
+- **Favorites and recents:** Home shows your latest saves and the ones you mark with ☆. When two saves have the same game and trainer, the file name appears too, including in tabs and in the comparison.
 
 ### 🧩 ROM hacks
 - **Modified ROM warning:** when opening a Gen 3 to 5 save with species or moves that the original game does not have, the app warns that legality does not apply and that a copy is safer. Home shows “Modified ROM”, and tapping a Pokémon does not offer Legalize.
 
 ### 🎨 Interface
-- **Avalonia 12:** the library that draws the interface moved from version 11.3 to 12.2.2, on desktop and Android. The screens and features stay the same. The difference is in touch: in lists and tabs, an option is now chosen when you lift your finger, not when you touch it.
+- **An interface made for phones:** instead of a shrunken desktop screen, Android has screens made for touch: the whole box at once, the party beside it, bigger buttons and text, and a Pokémon summary before the editor. In ⚙ › Interface you can choose between automatic, compact and touch.
+- **Smaller windows on desktop:** the menu becomes an icon bar when space is short, and the editor can be collapsed or resized.
+- **First steps:** the first time you open the app, four short cards show how to open a copy of your save, find and edit a Pokémon, and save. You can skip them and see them again from Help.
+- **Basic and advanced editor:** Basic shows only the essentials (nickname, level, nature, ability, item, moves and legality). If you already used the app, you stay in Advanced, with everything; switching does not lose your edit.
+- **Renewed Home:** a button to continue where you left off, collection progress and quick access with the tools you pin.
+- **All boxes and filters:** click the box name to see them all and jump to one. “Filters” highlights shiny, legality, type or origin without moving anyone.
+- **Swipe and select with your finger:** when you swipe, the next box follows your finger. With “Select” on, slide your finger over the Pokémon to mark several at once.
+- **Transfer preview:** before moving or copying between games, the app shows the source, the destination and what the Pokémon loses. If nothing changes, the transfer goes straight through. In the Bank you can also move and copy with buttons, without dragging.
+- **Help on every screen:** the ? button opens the explanation of the page you are on, and empty screens tell you what to do.
+- **Report a bug or suggest an improvement:** a shortcut on Home and in Help takes you to the right place on GitHub. The app never sends anything by itself, and you can copy a ready-made template.
+- **Avalonia 12:** the library that draws the interface moved from version 11.3 to 12.2.2, on desktop and Android. In lists and tabs, a touch now chooses an option when you lift your finger, not when you touch it.
 
 ### 🔧 Fixes
 - **Dragging with your finger:** you can now hold a party Pokémon and take it to the box; before, the app treated the movement as scrolling. The list also no longer scrolls in the middle of a drag, and slow scrolling no longer turns selection on by itself.
@@ -24,6 +35,10 @@ Formato: "## versao — data", "### secao", "- item".
 - **Accent color in the light theme:** buttons, check boxes and sliders turned blue when hovered or pressed. They now follow the chosen color.
 - **Box slots too tall:** after resizing the window (or using split screen), the slots could stay stretched. They now go back to the right size.
 - **Back button on Android:** it now closes the Pokémon comparison, the command palette, the showcase and the QR; before, it went back on the screen underneath.
+- **Unapplied edits:** moving, sorting, deleting, undoing or batch editing with an open edit could discard it without warning. The app now asks first.
+- **Nicknames in Legal mode:** a nickname you typed could go back to the species name without warning. It is now kept.
+- **Errors when saving:** the message says what failed and whether the old file is intact, and offers Save as or trying again.
+- **Comparing with a backup:** in Gen 1 and 2, two different Pokémon could count as the same one, and an unreadable backup could show as equal to the save. Both cases were fixed.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

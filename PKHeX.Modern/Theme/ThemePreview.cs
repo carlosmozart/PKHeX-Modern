@@ -35,7 +35,7 @@ public static class ThemePreview
         {
             var content = new StackPanel { Spacing = 2 };
             content.Children.Add(new Image { Source = SpriteService.GetSprite(new PK8 { Species = species[i] }), Height = 40, Stretch = Stretch.Uniform });
-            content.Children.Add(new TextBlock { Text = CoreAdapter.SpeciesNames[species[i]], FontSize = 9, FontFamily = font,
+            content.Children.Add(new TextBlock { Text = CoreAdapter.GetSpeciesName(species[i]), FontSize = 9, FontFamily = font,
                 Foreground = foreground, HorizontalAlignment = HorizontalAlignment.Center });
             var slot = Card(content, palette.Slot, 8); Grid.SetColumn(slot, i); slots.Children.Add(slot);
         }

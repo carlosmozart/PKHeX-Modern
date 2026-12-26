@@ -62,6 +62,11 @@ public sealed class BankDetailsViewModel
     public RelayCommand? CompareCommand { get; }
     public bool CanCompare => CompareCommand is not null;
     public string CompareTip { get; }
+    /// <summary>Levar para a caixa aberta do save (o primeiro slot livre), sem precisar arrastar.</summary>
+    public RelayCommand? MoveCommand { get; init; }
+    public RelayCommand? CopyToSaveCommand { get; init; }
+    public bool CanMove => MoveCommand is not null && CanOpen;
+    public bool CanCopyToSave => CopyToSaveCommand is not null && CanOpen;
     public RelayCommand OpenCommand { get; }
     public RelayCommand ExportCommand { get; }
     public RelayCommand VariantsCommand { get; }

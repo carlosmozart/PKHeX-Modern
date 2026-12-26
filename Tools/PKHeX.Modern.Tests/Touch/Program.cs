@@ -45,7 +45,7 @@ void Tap(SlotViewModel slot, bool hold = false, bool scroll = false)
     if (scroll) phone.MouseMove(p + new Vector(0, 35));
     phone.MouseUp(scroll ? p + new Vector(0, 35) : p, MouseButton.Left); Pump();
 }
-Check("barra de toque visível", vm.ShowTouchToolbar);
+Check("cabeçalho do celular no lugar da barra de toque", vm.ShowPhoneBar && !vm.ShowTouchToolbar);
 vm.TouchSelectionMode = true;
 for (int i = 0; i < 3; i++) Tap(vm.Boxes.Slots[i]);
 Check("três slots por toque", vm.MarkedCount == 3 && vm.Boxes.Slots.Take(3).All(s => s.IsMarked));
@@ -68,12 +68,12 @@ var flyoutContent = ((Flyout)prefs.Flyout).Content as Control;
 Check("descrições disponíveis sem hover", flyoutContent!.GetVisualDescendants().OfType<TouchHint>().Any());
 phone.UpdateLayout(); for (int i=0;i<8;i++) Pump(); phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-preferences.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); prefs.Flyout.Hide();
 vm.CurrentPage = vm.Boxes; Pump(); phone.UpdateLayout(); Pump();
-var toggle = phone.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First(t => t.IsEffectivelyVisible && t.Content as string == "☐ Selecionar");
+var toggle = phone.GetVisualDescendants().OfType<Button>().First(t => t.IsEffectivelyVisible && t.Content as string == "Selecionar");
 var tp = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), phone)!.Value;
 phone.MouseDown(tp, MouseButton.Left);
 using (var stop = new System.Threading.CancellationTokenSource(650)) Dispatcher.UIThread.MainLoop(stop.Token);
 phone.MouseUp(tp, MouseButton.Left); Pump();
-Check("toque longo num botão mostra a descrição sem executar", TouchHelp.LastDescription?.Contains("seleção por toque") == true && !vm.TouchSelectionMode);
+Check("toque longo num botão mostra a descrição sem executar", TouchHelp.LastDescription?.Contains("passe o dedo") == true && !vm.TouchSelectionMode);
 phone.MouseDown(tp, MouseButton.Left); phone.MouseUp(tp, MouseButton.Left); Pump(); // o primeiro toque fecha a explicação
 phone.MouseDown(tp, MouseButton.Left); phone.MouseUp(tp, MouseButton.Left); Pump();
 Check("toque curto continua executando", vm.TouchSelectionMode); vm.TouchSelectionMode = false;
@@ -137,9 +137,9 @@ var next = phone.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Co
 }
 vm.Boxes.CurrentBox = 0; Spin(100);
 {
-    var scroll = phone.GetVisualDescendants().OfType<ScrollViewer>().First(x => x.Name == "BoxScroll"); var at = At(vm.Boxes.Slots[0]);
+    var scroll = phone.GetVisualDescendants().OfType<ScrollViewer>().First(x => x.Name == "GridScroll"); var at = At(vm.Boxes.Slots[0]);
     bool dragged = Finger(() => vm.Boxes.Slots[0], at - new Vector(0, 90), hold: false);
-    Spin(300); Hold(); Check("mover sem segurar rola a lista, sem arrastar nem ligar a seleção", !dragged && scroll.Offset.Y > 0 && Species(vm.Boxes.Slots[0]) == 4 && !vm.TouchSelectionMode);
+    Spin(300); Hold(); Check("mover para cima sem segurar não arrasta, não marca nem abre", !dragged && scroll.Offset.Y == 0 && vm.Editor is null && Species(vm.Boxes.Slots[0]) == 4 && !vm.TouchSelectionMode);
     scroll.Offset = default; Spin(50);
 }
 {

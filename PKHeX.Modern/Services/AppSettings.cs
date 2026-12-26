@@ -10,6 +10,17 @@ public sealed class AppSettings
     public string? LastSavePath { get; set; }
     /// <summary>Saves abertos por ultimo (mais recente primeiro), para o Inicio.</summary>
     public System.Collections.Generic.List<string> RecentSaves { get; set; } = [];
+    /// <summary>Saves marcados com ★, na ordem em que foram marcados (caminhos: so valem neste aparelho).</summary>
+    public System.Collections.Generic.List<string> FavoriteSaves { get; set; } = [];
+    /// <summary>Ferramentas fixadas no Inicio (ViewModels.ToolIds); null = as sugeridas.</summary>
+    public System.Collections.Generic.List<string>? FavoriteTools { get; set; }
+    /// <summary>Guia de primeiros passos: <see cref="GuidePending"/>, "skipped" ou "done"; null = ja usava o app antes do guia.</summary>
+    public string? GuideState { get; set; }
+    public const string GuidePending = "pending", GuideSkipped = "skipped", GuideDone = "done";
+    /// <summary>Editor com todas as abas. null = ja usava o app antes do editor basico (continua completo).</summary>
+    public bool? AdvancedEditor { get; set; }
+    /// <summary>Dicas curtas ja dispensadas (IDs).</summary>
+    public System.Collections.Generic.List<string> HintsSeen { get; set; } = [];
     /// <summary>Saves em que o aviso de ROM modificada ja foi lido (Services/RomHack.cs).</summary>
     public System.Collections.Generic.List<string> RomHackSeen { get; set; } = [];
     public bool OpenLastSaveOnStartup { get; set; }
@@ -65,29 +76,43 @@ public sealed class AppSettings
     /// </summary>
     public bool GameNamesInEnglish { get; set; }
 
+    /// <summary>Arranjo da interface (<see cref="Services.InterfaceMode"/>): 0 automatica, 1 compacta, 2 por toque.</summary>
+    public int InterfaceMode { get; set; }
+    /// <summary>Largura do editor escolhida arrastando a borda dele (0 = automatica).</summary>
+    public double EditorWidth { get; set; }
+    /// <summary>Editor recolhido (só no arranjo com ele ao lado da pagina).</summary>
+    public bool EditorCollapsed { get; set; }
+
     /// <summary>So grava em disco instancias carregadas via <see cref="Load"/> (testes usam instancias em memoria).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Persist { get; private set; }
 
-    private static readonly string FilePath = Path.Combine(
+    /// <summary>De onde vieram estas preferencias: decide o guia e o editor basico, sem confundir quem ja usava o app.</summary>
+    public enum Source { Memory, NewInstall, Existing, Unreadable }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Source Origin { get; private set; }
+
+    /// <summary>Arquivo das preferencias; os testes apontam para uma pasta temporaria.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public static string FilePath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PKHeX.Modern", "settings.json");
 
     public static AppSettings Load()
     {
+        if (!File.Exists(FilePath))
+            return new() { Persist = true, Origin = Source.NewInstall, GuideState = GuidePending, AdvancedEditor = false };
         try
         {
-            if (File.Exists(FilePath))
-            {
-                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
-                s.Persist = true;
-                return s;
-            }
+            var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new();
+            (s.Persist, s.Origin) = (true, Source.Existing);
+            return s;
         }
         catch
         {
-            // arquivo corrompido: volta ao padrao
+            // Arquivo corrompido: volta ao padrao, mas guarda uma copia antes que o proximo Save escreva por cima.
+            try { File.Copy(FilePath, FilePath + ".unreadable", overwrite: true); } catch { /* sem copia */ }
+            return new() { Persist = true, Origin = Source.Unreadable };
         }
-        return new() { Persist = true };
     }
 
     public void Save()

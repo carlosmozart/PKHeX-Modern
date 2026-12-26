@@ -28,6 +28,6 @@ public sealed partial class MainViewModel
         {
             CloseQr(); Qr = new QrPreviewViewModel(title, note, message, CloseQr, png => SaveQrImage?.Invoke(png) ?? Task.CompletedTask);
         }
-        catch (Exception ex) { Status = $"Não foi possível gerar o QR: {ex.Message}"; }
+        catch (Exception ex) { Status = $"Não foi possível gerar o QR: {FriendlyError.Text(ex)}"; }
     }
 }

@@ -58,11 +58,11 @@ vm.CurrentPage = vm.Boxes; Pump();
 }
 void Resize(double w, double h) { win.Width = w; win.Height = h; Pump(); Pump(); }
 Resize(1500, 950); var wide = Measure();
-Resize(700, 950); var narrow = Measure();
+Resize(760, 950); var narrow = Measure();
 Check($"janela estreita usa mais linhas ({wide} -> {narrow})", narrow.Grid > wide.Grid + 50);
 Resize(1500, 950); var back = Measure();
 Check($"voltar ao tamanho largo devolve a altura dos slots ({back})", back == wide);
-Resize(700, 950); Resize(1100, 600); Resize(1500, 950);
+Resize(760, 950); Resize(1100, 600); Resize(1500, 950);
 Check($"redimensionar varias vezes nao acumula altura ({Measure()})", Measure() == wide);
 Check("o papel de parede cobre a grade inteira", wide.Paper == wide.Grid && narrow.Paper == narrow.Grid);
 foreach (var version in new[] { GameVersion.RD, GameVersion.C, GameVersion.PLA, GameVersion.ZA })

@@ -45,7 +45,7 @@ foreach (var file in new[] { "or.sav", "sh.sav" })
     {
         vm.Game.Tab = 4; vm.Game.SelectedFameMember = vm.Game.FameRows[0].Members[0]; vm.Game.FameSpecies = "Mew"; vm.Game.FameLevel = 50; vm.Game.ApplyFameCommand.Execute(null);
     }
-    else { vm.Game.Tab = 6; vm.Game.SetAllRaidsAsync(true); Accept(); }
+    else { vm.Game.Tab = 6; _ = vm.Game.SetAllRaidsAsync(true); Accept(); }
     Check(file + " alteração registrada", vm.Game.History!.Count == 1); changed = sav.Write().ToArray();
     vm.UndoCommand.Execute(null); Check(file + " desfaz byte a byte", sav.Write().Span.SequenceEqual(before));
     vm.RedoCommand.Execute(null); Check(file + " refaz byte a byte", sav.Write().Span.SequenceEqual(changed));

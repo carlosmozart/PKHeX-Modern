@@ -224,7 +224,7 @@ public sealed class MobileBankFolders
         catch (Exception ex)
         {
             CrashLog.Write(ex);
-            _status($"Não foi possível sincronizar a pasta {folder.Name}: {ex.Message}. As alterações continuam no app e vão na próxima sincronização.");
+            _status($"Não foi possível sincronizar a pasta {folder.Name}: {FriendlyError.Text(ex)}. As alterações continuam no app e vão na próxima sincronização.");
         }
         finally
         {

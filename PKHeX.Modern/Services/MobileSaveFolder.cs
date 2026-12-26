@@ -113,7 +113,7 @@ public sealed class MobileSaveFolder
                     // Na duvida, o save continua na lista (nao e apagado por um erro de leitura).
                     seen.Add(relative);
                     CrashLog.Write(ex);
-                    errors.Add($"{relative}: {ex.Message}");
+                    errors.Add($"{relative}: {FriendlyError.Text(ex)}");
                 }
             }
             foreach (var (relative, doc) in known)
@@ -190,7 +190,7 @@ public sealed class MobileSaveFolder
         catch (Exception ex)
         {
             CrashLog.Write(ex);
-            errors.Add($"{(prefix.Length == 0 ? "pasta escolhida" : prefix)}: {ex.Message}");
+            errors.Add($"{(prefix.Length == 0 ? "pasta escolhida" : prefix)}: {FriendlyError.Text(ex)}");
         }
         foreach (var (sub, name) in subfolders)
             result.AddRange(await ListAsync(sub, name, errors));

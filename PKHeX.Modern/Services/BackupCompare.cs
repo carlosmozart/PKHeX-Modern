@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using PKHeX.Core;
@@ -6,7 +7,7 @@ namespace PKHeX.Modern.Services;
 
 /// <summary>
 /// "Comparar" de um backup no Save Manager: o que o save atual tem a mais (e se perde ao restaurar) e o que só o
-/// backup tem (e volta ao restaurar). Usa o resumo da linha do tempo (<see cref="SaveTimeline"/>: horas de jogo,
+/// backup tem (e volta ao restaurar). Usa as diferenças dos indicadores (<see cref="SaveDelta"/>: horas de jogo,
 /// shinies, espécies, Pokémon, insígnias, Pokédex e dinheiro) e lista os Pokémon que só um dos dois tem.
 /// </summary>
 public static class BackupCompare
@@ -16,50 +17,56 @@ public static class BackupCompare
 
     public sealed record Result(IReadOnlyList<string> OnlyCurrent, IReadOnlyList<string> OnlyBackup)
     {
-        public bool Same => OnlyCurrent.Count == 0 && OnlyBackup.Count == 0;
+        /// <summary>Tudo o que a comparação usa foi lido. Sem isso, as listas trazem só o que é seguro afirmar.</summary>
+        public bool BackupRead { get; init; } = true;
+        public bool CurrentRead { get; init; } = true;
+        public bool IsConclusive => BackupRead && CurrentRead;
+        /// <summary>Nenhuma diferença nos indicadores acompanhados (os arquivos ainda podem ter outras diferenças).</summary>
+        public bool Same => IsConclusive && OnlyCurrent.Count == 0 && OnlyBackup.Count == 0;
     }
 
     public static Result Compare(SaveFile backup, SaveFile current)
     {
-        var a = SaveTimeline.Capture(backup, "backup");
-        var b = SaveTimeline.Capture(current);
-        // Cada lado so com o que tem a mais: as linhas negativas ("−$8.000") sao o espelho do outro lado. No lado do
-        // backup, especies e shinies novos ja aparecem na lista de Pokemon (com ★), que diz melhor o que volta.
-        static bool Gain(string line) => !line.StartsWith('−') && !line.StartsWith('-');
-        var onlyCurrent = SaveTimeline.Diff(a, b).Changes.Where(Gain).Select(Loc.T).ToList();
-        var onlyBackup = SaveTimeline.Diff(b, a).Changes.Where(l => Gain(l) && !l.Contains("spécies novas") && !l.StartsWith('★')).Select(Loc.T).ToList();
-        var before = Pokemon(backup); var after = Pokemon(current);
-        AddPokemon(onlyCurrent, Missing(after, before), "Pokémon que o backup não tem: {0}");
-        AddPokemon(onlyBackup, Missing(before, after), "Pokémon que só o backup tem: {0}");
-        return new Result(onlyCurrent, onlyBackup);
+        var before = CollectionReader.Read(backup); var after = CollectionReader.Read(current);
+        var a = SaveTimeline.Capture(backup, "backup", read: before);
+        var b = SaveTimeline.Capture(current, read: after);
+        // Cada lado so com o que tem a mais: o que o outro tem a menos e o espelho. No lado do backup, especies e
+        // shinies ja aparecem na lista de Pokemon (com ★), que diz melhor o que volta.
+        var onlyCurrent = SaveDelta.Between(a, b).Where(c => c.Amount > 0).Select(SaveDelta.Text).ToList();
+        var onlyBackup = SaveDelta.Between(b, a).Where(c => c.Amount > 0 && c.Kind is not (SaveChangeKind.Species or SaveChangeKind.Shiny)).Select(SaveDelta.Text).ToList();
+        if (before.IsComplete && after.IsComplete)
+        {
+            var old = before.Entities.Select(e => e.Pkm).ToList(); var now = after.Entities.Select(e => e.Pkm).ToList();
+            var match = EntityMatch.Match(old, now);
+            AddPokemon(onlyCurrent, [.. now.Where((_, i) => !match.Right[i])], "Pokémon que o backup não tem: {0}");
+            AddPokemon(onlyBackup, [.. old.Where((_, i) => !match.Left[i])], "Pokémon que só o backup tem: {0}");
+        }
+        return new Result(onlyCurrent, onlyBackup) { BackupRead = a.IsComplete, CurrentRead = b.IsComplete };
     }
 
     /// <summary>
-    /// Identidade de um Pokémon que não muda ao evoluir, subir de nível ou trocar de caixa: EC, PID e treinador
-    /// (Gen 3 em diante) ou treinador e DVs (Gen 1 e 2, que não têm EC nem PID).
+    /// Compara os arquivos como estao gravados. Restaurar troca o arquivo inteiro, entao um .zip com varios saves compara
+    /// cada um deles, com o nome da entrada na frente. Null quando um dos dois nao tem nenhum save legivel.
     /// </summary>
-    public static string Key(PKM pk) => pk.Format <= 2
-        ? $"{pk.TID16}:{pk.OriginalTrainerName}:{pk.IV_ATK}:{pk.IV_DEF}:{pk.IV_SPE}:{pk.IV_SPA}"
-        : $"{pk.EncryptionConstant:X8}:{pk.PID:X8}:{pk.TID16}:{pk.SID16}";
-
-    private static List<PKM> Pokemon(SaveFile sav)
+    public static Result? CompareFiles(string backupPath, string currentPath)
     {
-        try { return [.. EntitySearch.ReadAll(sav).Select(e => e.Pkm)]; }
-        catch { return []; }
-    }
-
-    /// <summary>Os Pokémon de <paramref name="from"/> que faltam em <paramref name="other"/> (cópias iguais contam uma a uma).</summary>
-    private static List<PKM> Missing(List<PKM> from, List<PKM> other)
-    {
-        var left = other.GroupBy(Key).ToDictionary(g => g.Key, g => g.Count());
-        var missing = new List<PKM>();
-        foreach (var pk in from)
+        var before = ZipSaves.ReadFile(backupPath); var after = ZipSaves.ReadFile(ZipSaves.FileOf(currentPath));
+        if (before.Count == 0 || after.Count == 0)
+            return null;
+        if (before.Count == 1 && after.Count == 1)
+            return Compare(before[0].Sav, after[0].Sav);
+        List<string> onlyCurrent = [], onlyBackup = [];
+        bool backupRead = true, currentRead = true;
+        foreach (var entry in before.Select(e => e.Entry).Union(after.Select(e => e.Entry), StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
-            var key = Key(pk);
-            if (left.TryGetValue(key, out var n) && n > 0) left[key] = n - 1;
-            else missing.Add(pk);
+            var old = before.FirstOrDefault(e => e.Entry == entry).Sav; var now = after.FirstOrDefault(e => e.Entry == entry).Sav;
+            if (old is null) { onlyCurrent.Add(string.Format(Loc.T("O save “{0}” do arquivo"), entry)); continue; }
+            if (now is null) { onlyBackup.Add(string.Format(Loc.T("O save “{0}” do arquivo"), entry)); continue; }
+            var one = Compare(old, now);
+            onlyCurrent.AddRange(one.OnlyCurrent.Select(l => $"{entry}: {l}")); onlyBackup.AddRange(one.OnlyBackup.Select(l => $"{entry}: {l}"));
+            backupRead &= one.BackupRead; currentRead &= one.CurrentRead;
         }
-        return missing;
+        return new Result(onlyCurrent, onlyBackup) { BackupRead = backupRead, CurrentRead = currentRead };
     }
 
     private static void AddPokemon(List<string> lines, List<PKM> list, string pattern)
@@ -73,7 +80,9 @@ public static class BackupCompare
 
     private static string Describe(PKM pk)
     {
-        var name = (uint)pk.Species < (uint)CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[pk.Species] : $"#{pk.Species}";
+        if (CoreAdapter.IsUnknown(pk))
+            return Loc.T("Desconhecido");
+        var name = CoreAdapter.GetSpeciesName(pk.Species);
         if (pk.IsEgg)
             return Loc.T($"Ovo de {name}");
         return (pk.IsShiny ? "★ " : "") + name + " " + Loc.T($"Nv. {pk.CurrentLevel}");

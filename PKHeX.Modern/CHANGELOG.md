@@ -12,12 +12,23 @@ Formato: "## versão — data", "### seção", "- item".
 ### 💾 Saves
 - **Comparar dois saves:** na página Saves, clique em ⚖ em dois cartões para ver os saves lado a lado: tempo de jogo, dinheiro, insígnias, Pokédex, shinies e os Pokémon que só um deles tem.
 - **O que mudou em cada backup:** os cartões da lista de backups mostram o que há de novo desde o anterior (horas de jogo, shinies, espécies, insígnias, Pokédex e dinheiro), para escolher qual restaurar sem abrir um por um.
+- **Favoritos e recentes:** o Início mostra os últimos saves e os que você marcar com ☆. Quando dois saves têm o mesmo jogo e o mesmo treinador, o nome do arquivo aparece junto, também nas abas e na comparação.
 
 ### 🧩 Hackroms
 - **Aviso de ROM modificada:** ao abrir um save da Gen 3 a 5 com espécies ou golpes que o jogo original não tem, o app avisa que a legalidade não vale e que é melhor usar uma cópia. O Início mostra “ROM modificada”, e tocar num Pokémon não oferece Legalizar.
 
 ### 🎨 Interface
-- **Avalonia 12:** a biblioteca que desenha a interface passou da versão 11.3 para a 12.2.2, no computador e no Android. As telas e as funções continuam as mesmas. A diferença está no toque: em listas e abas, a escolha agora acontece ao soltar o dedo, e não ao encostar.
+- **Interface própria para o celular:** em vez da tela do computador reduzida, o Android tem telas feitas para o toque: a caixa inteira de uma vez, a equipe ao lado, botões e letras maiores e um resumo do Pokémon antes do editor. Em ⚙ › Interface dá para escolher entre automática, compacta e por toque.
+- **Janelas menores no computador:** o menu vira uma barra de ícones quando falta espaço, e o editor pode ser recolhido ou ter a largura ajustada.
+- **Primeiros passos:** na primeira abertura, quatro cartões curtos mostram como abrir uma cópia do save, achar e editar um Pokémon e salvar. Dá para pular e rever pela Ajuda.
+- **Editor básico e avançado:** o Básico mostra só o essencial (apelido, nível, natureza, habilidade, item, golpes e legalidade). Quem já usava o app continua no Avançado, com tudo; trocar de um para o outro não perde a edição.
+- **Início renovado:** botão para continuar de onde parou, progresso da coleção e um acesso rápido com as ferramentas que você fixar.
+- **Todas as caixas e filtros:** clique no nome da caixa para ver todas e saltar para uma delas. “Filtros” destaca shiny, legalidade, tipo ou origem sem tirar ninguém do lugar.
+- **Deslizar e selecionar com o dedo:** ao deslizar, a próxima caixa acompanha o dedo. Com “Selecionar” ligado, passe o dedo sobre os Pokémon para marcar vários de uma vez.
+- **Prévia da transferência:** antes de mover ou copiar entre jogos, o app mostra origem, destino e o que o Pokémon perde. Se nada muda, a transferência continua direta. No Bank, também dá para mover e copiar por botões, sem arrastar.
+- **Ajuda em cada tela:** o botão ? abre a explicação da página em que você está, e as telas vazias dizem o que fazer.
+- **Relatar erro ou sugerir melhoria:** um atalho no Início e na Ajuda leva ao lugar certo no GitHub. O app não envia nada sozinho, e dá para copiar um modelo pronto.
+- **Avalonia 12:** a biblioteca que desenha a interface passou da versão 11.3 para a 12.2.2, no computador e no Android. Em listas e abas, a escolha por toque agora acontece ao soltar o dedo, e não ao encostar.
 
 ### 🔧 Correções
 - **Arrastar com o dedo:** agora dá para segurar um Pokémon da equipe e levá-lo para a caixa; antes, o app tratava o movimento como rolagem. A lista também não rola mais no meio do arraste, e rolar devagar não liga mais a seleção sozinho.
@@ -26,6 +37,10 @@ Formato: "## versão — data", "### seção", "- item".
 - **Cor de destaque no tema claro:** botões, caixas de marcar e controles deslizantes ficavam azuis ao passar o mouse ou apertar. Agora seguem a cor escolhida.
 - **Slots altos demais nas caixas:** depois de mudar o tamanho da janela (ou usar a tela dividida), os slots podiam ficar esticados. Agora eles voltam ao tamanho certo.
 - **Botão Voltar no Android:** agora ele fecha a comparação de Pokémon, a paleta de comandos, a vitrine e o QR; antes, voltava na tela que estava por baixo.
+- **Edição não aplicada:** mover, ordenar, excluir, desfazer ou editar em lote com uma edição aberta podia descartá-la sem avisar. Agora o app pergunta antes.
+- **Apelido no Modo legal:** um apelido digitado podia voltar ao nome da espécie sem aviso. Agora ele é mantido.
+- **Erro ao salvar:** a mensagem diz o que falhou e se o arquivo antigo continua intacto, e oferece Salvar como ou tentar de novo.
+- **Comparar com o backup:** na Gen 1 e 2, dois Pokémon diferentes podiam contar como o mesmo, e um backup ilegível podia aparecer como igual ao save. Os dois casos foram corrigidos.
 
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.

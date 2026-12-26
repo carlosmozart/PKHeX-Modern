@@ -8,11 +8,10 @@ using PKHeX.Modern.Services;
 namespace PKHeX.Modern.ViewModels;
 
 /// <summary>
-/// Tela inicial do save aberto: cartao do jogo, a equipe no topo, atalhos grandes para cada pagina e os saves recentes.
+/// Tela inicial do save aberto: cartao do jogo com o "Continuar", a equipe, colecao, cacada, saves, acesso rapido e o que mudou.
 /// Fica fora da lista numerada da barra lateral (Ctrl+1..9 continuam iguais); o atalho e Ctrl+0.
 /// </summary>
-public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int> openPartySlot, Action<string> openSave,
-    Func<IReadOnlyList<string>> recentPaths, Func<string?> currentPath) : PageViewModel
+public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int> openPartySlot, Func<string?> currentPath) : PageViewModel
 {
     public override string Title => "Início";
     public override string Icon => "⌂";
@@ -30,6 +29,18 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
     /// <summary>Sinais de ROM modificada no save ativo e o comando que mostra o aviso (definidos pelo MainViewModel).</summary>
     public Func<RomHackInfo?>? RomHack { get; set; }
     public RelayCommand? RomHackCommand { get; set; }
+
+    /// <summary>Favoritos e recentes (a mesma lista da tela sem save).</summary>
+    public SaveShelfViewModel? Shelf { get; set; }
+    /// <summary>Ferramentas fixadas (IDs) e a acao da estrela, definidas pelo MainViewModel.</summary>
+    public Func<IReadOnlyList<string>>? Pinned { get; set; }
+    public Action<PageViewModel>? TogglePin { get; set; }
+    /// <summary>Pokemon guardados e especies diferentes no save, ja contados.</summary>
+    public Func<(int Stored, int Species)>? Contents { get; set; }
+    public Func<ShinyHuntPageViewModel>? Hunt { get; set; }
+    public Func<PageViewModel>? ContinueTarget { get; set; }
+    public RelayCommand? ContinueCommand { get; set; }
+    public string ContinueText => ContinueTarget?.Invoke() is { } page ? string.Format(Loc.T("Continuar em {0}"), Loc.T(page.Title)) : "";
 
     public override void Load(SaveFile sav)
     {
@@ -62,42 +73,65 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
                 }
         Party = party;
 
-        int stored = 0;
-        try
-        {
-            for (int b = 0; b < sav.BoxCount; b++)
-                for (int s = 0; s < sav.BoxSlotCount; s++)
-                    if (!CoreAdapter.IsFree(sav.GetBoxSlotAtIndex(b, s)))
-                        stored++;
-        }
-        catch
-        {
-            // caixas ilegiveis
-        }
+        var (stored, species) = Contents?.Invoke() ?? default;
         Status = BuildStatus(sav, stored);
 
-        var tiles = new List<HomeTileViewModel>();
-        foreach (var page in Pages?.Invoke() ?? [])
-            tiles.Add(new HomeTileViewModel(page.Icon, page.Title, TileDetail(page, sav, stored, party.Count), page.Shortcut, new RelayCommand(() => navigate(page))));
-        Tiles = tiles;
-
-        var current = currentPath();
-        var recent = new List<HomeRecentViewModel>();
-        foreach (var path in recentPaths())
-        {
-            if (string.Equals(path, current, StringComparison.OrdinalIgnoreCase) || !ZipSaves.Exists(path))
-                continue;
-            if (SaveLibrary.ReadOne(path) is not { } entry)
-                continue;
-            recent.Add(new HomeRecentViewModel(entry, new RelayCommand(() => openSave(path))));
-            if (recent.Count == 6)
-                break;
-        }
-        Recent = recent;
+        Collection = BuildCollection(sav, stored, species);
+        BuildTools(sav, stored);
+        RefreshHunt();
+        Shelf?.Refresh();
         TimelineEntries = [.. (Timeline?.Invoke() ?? []).Take(6).Select(e => new HomeTimelineViewModel(e, WhenText(e.When)))];
-        foreach (var p in (string[])[nameof(Art), nameof(GameName), nameof(Trainer), nameof(Facts), nameof(Status), nameof(Party), nameof(HasParty), nameof(Tiles), nameof(Recent), nameof(HasRecent),
+        foreach (var p in (string[])[nameof(Art), nameof(GameName), nameof(Trainer), nameof(Facts), nameof(Status), nameof(Party), nameof(HasParty), nameof(Collection), nameof(ContinueText),
             nameof(TimelineEntries), nameof(HasTimeline), nameof(HasNoTimeline)])
             Raise(p);
+    }
+
+    // Colecao
+    private static List<HomeProgressViewModel> BuildCollection(SaveFile sav, int stored, int species)
+    {
+        var list = new List<HomeProgressViewModel>();
+        if (sav.HasPokeDex)
+            try { list.Add(new("Pokédex", sav.CaughtCount, sav.MaxSpeciesID, "Espécies registradas como capturadas")); } catch { /* Pokedex ilegivel */ }
+        list.Add(new("Espécies guardadas", species, sav.MaxSpeciesID, "Espécies diferentes na equipe e nas caixas"));
+        int total = sav.BoxCount * sav.BoxSlotCount;
+        if (total > 0)
+            list.Add(new("Vagas ocupadas", stored, total, "Pokémon guardados nas caixas"));
+        return list;
+    }
+
+    // Cacada ativa
+    private void RefreshHunt()
+    {
+        HuntCard = Hunt?.Invoke() is { IsActive: true } hunt
+            ? new HomeHuntViewModel(hunt.TargetSprite, hunt.TargetName, hunt.CountText, hunt.ChanceText, new RelayCommand(() => navigate(hunt))) : null;
+        Raise(nameof(HuntCard)); Raise(nameof(HasHunt));
+    }
+    public HomeHuntViewModel? HuntCard { get; private set; }
+    public bool HasHunt => HuntCard is not null;
+
+    // Acesso rapido: as ferramentas fixadas; "Personalizar" mostra todas, com a estrela
+    private bool _isEditingTools;
+    public bool IsEditingTools { get => _isEditingTools; set { if (Set(ref _isEditingTools, value)) { RefreshTools(); Raise(nameof(EditToolsText)); } } }
+    public string EditToolsText => IsEditingTools ? "Concluir" : "Personalizar";
+    public RelayCommand EditToolsCommand => _editTools ??= new RelayCommand(() => IsEditingTools = !IsEditingTools);
+    private RelayCommand? _editTools;
+    public bool HasNoTools => Tiles.Count == 0;
+
+    public void RefreshTools()
+    {
+        if (_sav is { } sav) BuildTools(sav, (Contents?.Invoke() ?? default).Stored);
+    }
+
+    private void BuildTools(SaveFile sav, int stored)
+    {
+        var pages = Pages?.Invoke() ?? [];
+        var pinned = Pinned?.Invoke() ?? [];
+        var shown = IsEditingTools ? pages : [.. pinned.Select(id => pages.FirstOrDefault(p => ToolIds.Of(p) == id)).OfType<PageViewModel>()];
+        Tiles = [.. shown.Select(page => new HomeTileViewModel(page.Icon, page.Title,
+            page.IsAvailable ? TileDetail(page, sav, stored, sav.HasParty ? sav.PartyCount : 0) : ToolIds.Requirement(page),
+            App.ShowShortcuts && !IsEditingTools ? page.Shortcut : "", pinned.Contains(ToolIds.Of(page)), IsEditingTools, page.IsAvailable,
+            IsEditingTools ? new RelayCommand(() => TogglePin?.Invoke(page)) : new RelayCommand(() => navigate(page), () => page.IsAvailable)))];
+        Raise(nameof(Tiles)); Raise(nameof(HasNoTools));
     }
 
     /// <summary>Cartao de status: o que importa antes de fechar o app (alteracoes, backup, espaco, arquivo).</summary>
@@ -123,7 +157,7 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
                 total - stored == 0 ? "As caixas estão cheias" : "Espaços livres para novos Pokémon"));
 
         if (path is not null)
-            list.Add(new HomeStatusViewModel("Arquivo", ZipSaves.DisplayName(path), false, null, path));
+            list.Add(new HomeStatusViewModel("Arquivo", ZipSaves.DisplayName(path), false, null, SaveIdentity.ShortPath(path)));
         return list;
     }
 
@@ -165,8 +199,7 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
     public IReadOnlyList<HomePartyViewModel> Party { get; private set; } = [];
     public bool HasParty => Party.Count > 0;
     public IReadOnlyList<HomeTileViewModel> Tiles { get; private set; } = [];
-    public IReadOnlyList<HomeRecentViewModel> Recent { get; private set; } = [];
-    public bool HasRecent => Recent.Count > 0;
+    public IReadOnlyList<HomeProgressViewModel> Collection { get; private set; } = [];
     public IReadOnlyList<HomeTimelineViewModel> TimelineEntries { get; private set; } = [];
     public bool HasTimeline => TimelineEntries.Count > 0;
     public bool HasNoTimeline => TimelineEntries.Count == 0;
@@ -189,7 +222,7 @@ public sealed class HomeTimelineViewModel(TimelineEntry entry, string when)
 public sealed class HomePartyViewModel(PKM pk, RelayCommand open)
 {
     public Bitmap? Sprite { get; } = SpriteService.GetSprite(pk);
-    public string Name { get; } = pk.IsEgg ? "Ovo" : pk.IsNicknamed ? pk.Nickname : CoreAdapter.SpeciesNames[pk.Species];
+    public string Name { get; } = pk.IsEgg ? "Ovo" : pk.IsNicknamed ? pk.Nickname : CoreAdapter.GetSpeciesName(pk.Species);
     public string Level { get; } = pk.IsEgg ? "" : $"Nv. {pk.CurrentLevel}";
     public bool IsShiny { get; } = pk.IsShiny;
     public RelayCommand OpenCommand { get; } = open;
@@ -202,13 +235,16 @@ public sealed record HomeStatusViewModel(string Label, string Value, bool IsWarn
 }
 
 /// <summary>Atalho grande para uma pagina.</summary>
-public sealed record HomeTileViewModel(string Icon, string Title, string Detail, string Shortcut, RelayCommand Command);
-
-/// <summary>Um save recente (clique abre numa aba).</summary>
-public sealed class HomeRecentViewModel(SaveEntry entry, RelayCommand open)
+public sealed record HomeTileViewModel(string Icon, string Title, string Detail, string Shortcut, bool IsPinned, bool IsEditing, bool IsAvailable, RelayCommand Command)
 {
-    public GameArt Art { get; } = GameArt.Get(entry.Version);
-    public string Game { get; } = entry.Game;
-    public string Detail { get; } = $"{entry.Trainer} · {entry.PlayTime} · {ZipSaves.DisplayName(entry.Path)}";
-    public RelayCommand OpenCommand { get; } = open;
+    public string Star => IsPinned ? "★" : "☆";
 }
+
+/// <summary>Uma barra da coleção.</summary>
+public sealed record HomeProgressViewModel(string Label, int Done, int Total, string Tip)
+{
+    public string Value => $"{Done}/{Total}";
+}
+
+/// <summary>Caçada shiny em andamento neste jogo.</summary>
+public sealed record HomeHuntViewModel(Bitmap? Sprite, string Name, string Count, string Chance, RelayCommand OpenCommand);

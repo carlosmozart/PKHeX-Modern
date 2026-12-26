@@ -46,7 +46,7 @@ Task SyncAttached() => (Task)typeof(MainViewModel).GetMethod("SyncAttachedAsync"
     vm.Bank.AttachMode = true;
     vm.CurrentPage = vm.Bank; Pump();
     var bankSlot = vm.Bank.Slots[0];
-    Check("bank tem o Pokemon da Gen 3", bankSlot.Title == zname, bankSlot.Pkm?.Extension);
+    Check("bank tem o Pokemon da Gen 3", bankSlot.Title == zname, bankSlot.Pkm?.Extension ?? "");
 
     // 1. levar anexado para o Black
     Run(() => vm.MoveSlotAsync(bankSlot, vm.Boxes.Slots[0], DropMode.Move));
@@ -77,7 +77,7 @@ Task SyncAttached() => (Task)typeof(MainViewModel).GetMethod("SyncAttachedAsync"
     var after = Sav().GetBoxSlotAtIndex(0, 0);
     Check("aplicado no lugar da copia", after.Species == zard.Species && after.CurrentLevel == lvl + 1, vm.Status);
     var link = BankLinks.All.FirstOrDefault();
-    Check("anexado aponta para o Black", link is not null && link.SavePath is not null && Path.GetFullPath(link.SavePath) == Path.GetFullPath(blackPath), link?.SaveName);
+    Check("anexado aponta para o Black", link is not null && link.SavePath is not null && Path.GetFullPath(link.SavePath) == Path.GetFullPath(blackPath), link?.SaveName ?? "");
 
     // 5. excluir variante
     vm.CurrentPage = vm.Bank; Pump();

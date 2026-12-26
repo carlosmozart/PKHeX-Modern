@@ -112,7 +112,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _history.Rollback(); // nada pela metade: volta os slots como estavam, sem deixar um refazer
-            Status = "Erro ao colar a equipe: " + ex.Message;
+            Status = "Erro ao colar a equipe: " + FriendlyError.Text(ex);
             OnHistoryChanged();
             RefreshSlots();
             return;

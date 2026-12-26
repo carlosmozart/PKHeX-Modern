@@ -226,7 +226,7 @@ public static class BankStorage
         }
         Directory.CreateDirectory(box.Folder);
         DeleteSlot(box, slot);
-        var name = CoreAdapter.IsEmpty(pk) ? "Pokemon" : CleanName(pk.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[pk.Species]);
+        var name = CoreAdapter.IsEmpty(pk) ? "Pokemon" : CleanName(pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(pk.Species));
         CoreAdapter.ExportEntity(pk, Path.Combine(box.Folder, $"{slot + 1:00} {name}.{pk.Extension}"));
     }
 

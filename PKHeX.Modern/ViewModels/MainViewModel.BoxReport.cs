@@ -41,7 +41,7 @@ public sealed partial class MainViewModel
             Status = string.Format(Loc.T("Relatório exportado: {0} Pokémon."), entries.Count);
             return true;
         }
-        catch (Exception ex) { Status = Loc.T("Não foi possível exportar o relatório: ") + ex.Message; return false; }
+        catch (Exception ex) { Status = Loc.T("Não foi possível exportar o relatório: ") + FriendlyError.Text(ex); return false; }
         finally { IsReportBusy = false; }
     }
 }

@@ -69,6 +69,9 @@ public static class CrashLog
         }
     }
 
+    /// <summary>Falha esperada e ja tratada: so a etapa e o tipo do erro, sem mensagem (que pode citar caminho ou dados do save).</summary>
+    public static void Stage(string stage, Exception ex) => Info($"{stage}: {ex.GetType().Name}");
+
     public static void Write(Exception ex)
     {
         try

@@ -22,17 +22,38 @@ public sealed class HelpPageViewModel : PageViewModel
         OpenLatestCommand = new RelayCommand(() => _ = InstallUpdateAsync(), () => !IsReviewingUpdate && !IsDownloading);
         InstallUpdateCommand = new RelayCommand(() => _ = InstallUpdateAsync(), () => HasUpdate && !IsDownloading && !IsReadyToRestart && !IsReviewingUpdate);
         RestartCommand = new RelayCommand(() => RestartRequested?.Invoke());
-        OpenReleasesCommand = new RelayCommand(() => Links.Open(UpdateChecker.ReleasesUrl));
-        OpenRepoCommand = new RelayCommand(() => Links.Open(UpdateChecker.RepoUrl));
-        OpenIssuesCommand = new RelayCommand(() => Links.Open(UpdateChecker.IssuesUrl));
-        OpenDiscussionsCommand = new RelayCommand(() => Links.Open(UpdateChecker.DiscussionsUrl));
-        OpenCoffeeCommand = new RelayCommand(() => Links.Open(UpdateChecker.CoffeeUrl));
-        OpenWikiCommand = new RelayCommand(() => Links.Open(Links.AllGenWiki));
+        OpenReleasesCommand = new RelayCommand(() => _ = OpenLinkAsync(UpdateChecker.ReleasesUrl));
+        OpenRepoCommand = new RelayCommand(() => _ = OpenLinkAsync(UpdateChecker.RepoUrl));
+        OpenIssuesCommand = new RelayCommand(() => _ = OpenLinkAsync(UpdateChecker.IssuesUrl));
+        OpenDiscussionsCommand = new RelayCommand(() => _ = OpenLinkAsync(UpdateChecker.DiscussionsUrl));
+        OpenCoffeeCommand = new RelayCommand(() => _ = OpenLinkAsync(UpdateChecker.CoffeeUrl));
+        OpenWikiCommand = new RelayCommand(() => _ = OpenLinkAsync(Links.AllGenWiki));
         HideOverlayCommand = new RelayCommand(() => { OverlayHidden = true; _demoCts?.Cancel(); });
         DemoAnimationCommand = new RelayCommand(() => _ = DemoAsync(), () => !IsDownloading && !IsDemo);
         DiagnosticCommand = new RelayCommand(() => _ = ShareDiagnosticAsync(), () => !IsPreparingDiagnostic);
         ApplyFilter();
     }
+
+    /// <summary>O sistema nao abriu o link: o MainViewModel avisa e oferece copiar.</summary>
+    public Action<string>? LinkFailed { get; set; }
+    private async Task OpenLinkAsync(string url) { if (!await Links.OpenAsync(url)) LinkFailed?.Invoke(url); }
+
+    // Topico aberto pelo "?" de uma tela: so a secao dela, com "Ver toda a ajuda"
+    private string? _topic;
+    public string? Topic
+    {
+        get => _topic;
+        set
+        {
+            _topic = value;
+            if (value is not null) { SelectedTab = 0; _filter = ""; Raise(nameof(Filter)); }
+            ApplyFilter();
+            Raise(); Raise(nameof(HasTopic));
+        }
+    }
+    public bool HasTopic => Topic is not null;
+    public RelayCommand ShowAllCommand => _showAll ??= new RelayCommand(() => Topic = null);
+    private RelayCommand? _showAll;
 
     public override string Title => "Ajuda";
     public override string Icon => "❔";
@@ -45,7 +66,7 @@ public sealed class HelpPageViewModel : PageViewModel
     // Funcoes
     private string _filter = "";
     /// <summary>Filtra as funcoes por titulo ou texto (sem diferenciar maiusculas e acentos).</summary>
-    public string Filter { get => _filter; set { if (Set(ref _filter, value ?? "")) ApplyFilter(); } }
+    public string Filter { get => _filter; set { if (Set(ref _filter, value ?? "")) { if (_filter.Length > 0 && _topic is not null) Topic = null; ApplyFilter(); } } }
     public IReadOnlyList<HelpSection> Sections { get; private set; } = [];
     public bool HasNoResults => Sections.Count == 0;
 
@@ -53,9 +74,10 @@ public sealed class HelpPageViewModel : PageViewModel
     {
         var f = Normalize(_filter.Trim());
         // Atalhos de teclado so no desktop; a secao Android so no Android.
-        var all = HelpContent.Sections.Where(s => s.Title != (App.ShowShortcuts ? "Android" : "Atalhos")).ToArray();
-        Sections = f.Length == 0
-            ? all
+        var all = HelpContent.Sections.Where(s => s.Title != (App.ShowShortcuts ? "Android" : "Atalhos"))
+            .Select(s => App.ShowShortcuts ? s : s with { Items = [.. s.Items.Select(i => i with { Shortcut = "" })] }).ToArray();
+        Sections = _topic is { } topic && all.Where(s => s.Id == topic).ToArray() is { Length: > 0 } one ? one
+            : f.Length == 0 ? all
             : [.. all
                 .Select(s => Normalize($"{s.Title} {Loc.T(s.Title)}").Contains(f) ? s : s with { Items = [.. s.Items.Where(i => Normalize($"{i.Title} {i.Text} {i.Shortcut} {Loc.T(i.Title)} {Loc.T(i.Text)}").Contains(f))] })
                 .Where(s => s.Items.Count > 0)];
@@ -94,7 +116,7 @@ public sealed class HelpPageViewModel : PageViewModel
             var sent = SendDiagnostic is not null && await SendDiagnostic(text);
             DiagnosticStatus?.Invoke(sent ? "Diagnóstico preparado para compartilhar." : "Não foi possível compartilhar o diagnóstico.");
         }
-        catch (Exception ex) { DiagnosticStatus?.Invoke("Diagnóstico: " + ex.Message); }
+        catch (Exception ex) { DiagnosticStatus?.Invoke("Diagnóstico: " + FriendlyError.Text(ex)); }
         finally { IsPreparingDiagnostic = false; }
     }
     public RelayCommand OpenReleasesCommand { get; }
@@ -222,7 +244,7 @@ public sealed class HelpPageViewModel : PageViewModel
         if (!accepted || Latest != release) return;
         if (!CanSelfUpdate)
         {
-            Links.Open(release.Url);
+            await OpenLinkAsync(release.Url);
             return;
         }
         _demoCts?.Cancel();
@@ -244,7 +266,7 @@ public sealed class HelpPageViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            UpdateText = $"Não foi possível atualizar: {ex.Message}. Consulte a página de releases para baixar pelo site.";
+            UpdateText = $"Não foi possível atualizar: {FriendlyError.Text(ex)}. Consulte a página de releases para baixar pelo site.";
         }
         finally
         {
@@ -277,7 +299,7 @@ public sealed class HelpPageViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            UpdateText = silent ? "Não foi possível verificar agora (sem conexão?)." : $"Não foi possível verificar: {ex.Message}";
+            UpdateText = silent ? "Não foi possível verificar agora (sem conexão?)." : $"Não foi possível verificar: {FriendlyError.Text(ex)}";
         }
         finally
         {

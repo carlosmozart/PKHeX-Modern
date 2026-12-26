@@ -99,7 +99,7 @@ public static class BankLinks
         list.Add(new BankLink
         {
             Id = id, SavePath = savePath, SaveName = saveName,
-            Name = bankPk.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[bankPk.Species],
+            Name = bankPk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(bankPk.Species),
             Linked = DateTime.Now,
             Variants = variants,
         });
@@ -224,7 +224,7 @@ public static class BankLinks
                 continue;
             }
             var bankPk = bankSlot.Pk;
-            link.Name = found.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[found.Species];
+            link.Name = found.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(found.Species);
             if (found.GetType() == bankPk.GetType())
             {
                 if (found.Data[..found.SIZE_STORED].SequenceEqual(bankPk.Data[..bankPk.SIZE_STORED]))

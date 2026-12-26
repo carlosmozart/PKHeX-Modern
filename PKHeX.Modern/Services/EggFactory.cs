@@ -12,8 +12,8 @@ public sealed record EggRequest(ushort Species, ushort For);
 /// <summary>Resultado de um ovo: o Pokémon (ovo) gerado ou o motivo de não ter saído.</summary>
 public sealed record EggResult(EggRequest Request, PKM? Egg, string Note)
 {
-    public string Name => CoreAdapter.SpeciesNames[Request.Species]
-        + (Request.For != Request.Species ? $" (→ {CoreAdapter.SpeciesNames[Request.For]})" : "");
+    public string Name => CoreAdapter.GetSpeciesName(Request.Species)
+        + (Request.For != Request.Species ? $" (→ {CoreAdapter.GetSpeciesName(Request.For)})" : "");
 }
 
 /// <summary>

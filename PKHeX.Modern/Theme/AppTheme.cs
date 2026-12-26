@@ -87,8 +87,8 @@ public static class AppTheme
     public static IReadOnlyList<AppThemePreset> Presets { get; } =
     [
         new("default", "Padrão", "Escuro neutro com cantos arredondados (o visual de sempre).",
-            new("#14161B", "#1B1E25", "#20242C", "#2A2F39", "#353B48", "#2E333D", "#8C93A3"),
-            new("#F4F5F8", "#FFFFFF", "#FFFFFF", "#EEF0F4", "#E1E4EB", "#E2E5EB", "#6B7280"),
+            new("#14161B", "#1B1E25", "#20242C", "#2A2F39", "#353B48", "#2E333D", "#949BAA"),
+            new("#F4F5F8", "#FFFFFF", "#FFFFFF", "#EEF0F4", "#E1E4EB", "#E2E5EB", "#606775"),
             1, null, "red"),
         new("pss", "PSS (X/Y)", "Azul do Player Search System de X/Y, com cantos bem arredondados.",
             new("#0C1828", "#10213A", "#152C4A", "#1C3A5E", "#244A74", "#2B5784", "#8FB3D9"),
@@ -96,7 +96,7 @@ public static class AppTheme
             1.6, null, "cyan"),
         new("pixel", "Pixel (GBA)", "Menus do Game Boy Advance: cantos retos, bordas grossas e fonte pixelada.",
             new("#121812", "#1A231A", "#202D20", "#293A29", "#334A33", "#55735A", "#9DB79D"),
-            new("#E6DEC6", "#F7F2E4", "#FFFCF3", "#EEE4C9", "#E2D5B0", "#5C5446", "#6E6452"),
+            new("#E6DEC6", "#F7F2E4", "#FFFCF3", "#EEE4C9", "#E2D5B0", "#5C5446", "#695F4D"),
             0, PixelFont, "green", 2),
         new("za", "Z-A (Lumiose)", "Preto e lima da Lumiose de Legends: Z-A, com cantos quase retos.",
             new("#0D0D0E", "#141416", "#1A1A1D", "#242428", "#2F2F34", "#38383E", "#9A9AA0"),

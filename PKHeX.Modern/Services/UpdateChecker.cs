@@ -30,6 +30,8 @@ public static class UpdateChecker
     /// <summary>Escolha do modelo de issue (erro ou correcao de traducao), em .github/ISSUE_TEMPLATE.</summary>
     public const string IssuesUrl = "https://github.com/" + Repo + "/issues/new/choose";
     public const string DiscussionsUrl = "https://github.com/" + Repo + "/discussions";
+    /// <summary>Categoria de ideias das Discussions.</summary>
+    public const string IdeasUrl = DiscussionsUrl + "/categories/ideas";
     /// <summary>Perfil do autor no Buy Me a Coffee (apoio opcional; o app continua gratuito).</summary>
     public const string CoffeeUrl = "https://buymeacoffee.com/carlosmozart";
     private const string TagPrefix = "modern-v";
@@ -129,20 +131,25 @@ public static class Links
 {
     public const string AllGenWiki = "https://allgenwiki.com/";
 
-    /// <summary>Abre o link pelo sistema quando nao ha Process.Start (Android: Launcher do Avalonia).</summary>
-    public static Func<string, bool>? Opener { get; set; }
+    /// <summary>
+    /// Abre o link pelo sistema quando nao ha Process.Start (Android: Launcher do Avalonia). O resultado chega depois:
+    /// false = nenhum app aceitou o link.
+    /// </summary>
+    public static Func<string, Task<bool>>? Opener { get; set; }
 
-    public static bool Open(string url)
+    /// <summary>Pede ao sistema para abrir o link. Nao diz se a pagina carregou, so se algum app aceitou.</summary>
+    public static async Task<bool> OpenAsync(string url)
     {
-        if (Opener is { } open)
-            return open(url);
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            if (Opener is { } open)
+                return await open(url);
+            using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            CrashLog.Stage("abrir link", ex);
             return false;
         }
     }

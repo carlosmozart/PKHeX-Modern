@@ -2,19 +2,18 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 
 namespace PKHeX.Modern.Views;
 
 /// <summary>
-/// Vista unica do Android: a mesma <see cref="MainView"/> do desktop, em paisagem, reduzida quando a tela tem
-/// menos espaco que o tamanho minimo da janela do desktop (telefones), para caber sem cortar a barra lateral e o editor.
+/// Vista unica do Android: a mesma <see cref="MainView"/> do desktop, em paisagem. O arranjo de telefone (menu em ícones,
+/// páginas próprias, alvos de 48) vem de <see cref="AdaptiveLayout"/>; aqui só entra a escala de telas menores que o
+/// mínimo dele. Barras do sistema e recorte da câmera já ficam de fora na Activity.
 /// </summary>
 public sealed class MobileShell : UserControl
 {
-    /// <summary>Area minima (em pixels logicos) que a interface do desktop precisa para nao apertar.</summary>
-    public const double DesignWidth = 1180, DesignHeight = 620;
-
     private readonly ScaleTransform _scale = new();
     public MainView View { get; }
 
@@ -29,7 +28,7 @@ public sealed class MobileShell : UserControl
                 return;
             top.BackRequested += (_, e) => { e.Handled = true; Back(vm); };
             // Links (releases, wiki) pelo Android: Process.Start nao existe la.
-            Services.Links.Opener = url => { _ = top.Launcher.LaunchUriAsync(new Uri(url)); return true; };
+            Services.Links.Opener = url => top.Launcher.LaunchUriAsync(new Uri(url));
             // Como o MainWindow.Opened do desktop: limpa o APK de uma atualizacao anterior e verifica a release nova.
             Services.AutoUpdater.CleanupOld();
             // Traz o que mudou nas pastas externas do Bank desde a ultima abertura.
@@ -48,9 +47,9 @@ public sealed class MobileShell : UserControl
         vm.Bank.Reload();
     }
 
-    /// <summary>Escala usada para uma tela de <paramref name="size"/> (1 em tablets e telas grandes).</summary>
+    /// <summary>Escala da tela inteira: 1, a não ser em telas menores que o mínimo do arranjo de telefone.</summary>
     public static double ScaleFor(Size size) =>
-        size.Width <= 0 || size.Height <= 0 ? 1 : Math.Min(1, Math.Min(size.Width / DesignWidth, size.Height / DesignHeight));
+        size.Width <= 0 || size.Height <= 0 ? 1 : AdaptiveLayout.For(size.Width, size.Height, true).ShellScale;
 
     private void Fit(Size size)
     {

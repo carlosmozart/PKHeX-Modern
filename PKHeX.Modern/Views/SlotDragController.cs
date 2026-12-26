@@ -23,6 +23,10 @@ namespace PKHeX.Modern.Views;
 /// - Ctrl+clique marca/desmarca, Shift+clique marca um intervalo (selecao multipla); arrastar um marcado leva o grupo.
 /// No toque (segurar e mover), o arraste e conduzido aqui, sem o DragDrop: o do Android e o do sistema, que mostra
 /// uma copia da tela inteira debaixo do dedo e so aceita copiar.
+///
+/// É o único reconhecedor de toque dos slots: cada sequência vira uma coisa só, decidida no primeiro movimento.
+/// Segurar e mover = arrastar; para o lado antes disso = trocar de caixa (<see cref="BoxSwipe"/>); para cima ou para
+/// baixo = rolar; com a seleção ligada, passar o dedo = marcar (ou desmarcar) todos por onde ele passa.
 /// </summary>
 public sealed class SlotDragController
 {
@@ -45,20 +49,30 @@ public sealed class SlotDragController
     private Button? _hoverArrow;
     private readonly DispatcherTimer _hold = new() { Interval = TimeSpan.FromMilliseconds(550) };
     private bool _touchPress, _held, _scrolling, _holdStartedSelection;
+    private readonly BoxSwipe _swipe;
+    private IPointer? _finger;          // o dedo que começou a sequência
+    private IPointer? _painting;        // o dedo que está marcando
+    private bool? _paintMark;           // marcar ou desmarcar: quem decide é o primeiro Pokémon tocado
+    private Point _paintLast;
+    private bool _pressedSlot;          // o toque começou num slot (mesmo vazio)
+    private Control? _swipeArea;
+    private DateTime _pressTime;
+    private object? _page;
     private IPointer? _touchDrag; // o dedo que leva o Pokemon (null = nenhum arraste por toque)
 
-    public SlotDragController(Control window, Func<MainViewModel> vm)
+    public SlotDragController(Control window, Func<MainViewModel> vm, Func<Controls.BoxPeek?> peek)
     {
         _window = window;
         _vm = vm;
+        _swipe = new BoxSwipe(window, peek);
         window.AddHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
         window.AddHandler(InputElement.PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel);
-        window.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel);
+        window.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         window.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         window.AddHandler(DragDrop.DragLeaveEvent, (_, _) => { SetHover(null, null); _vm().DragPreview.Hide(); });
         window.AddHandler(DragDrop.DropEvent, OnDrop);
-        window.DetachedFromVisualTree += (_, _) => { _hold.Stop(); EndTouchDrag(); };
-        window.PointerCaptureLost += (_, e) => { if (e.Pointer == _touchDrag) EndTouchDrag(); }; // o sistema tomou o toque
+        window.DetachedFromVisualTree += (_, _) => Cancel();
+        window.PointerCaptureLost += (_, e) => { if (e.Pointer == _finger) Cancel(); }; // o sistema tomou o toque
         _hold.Tick += (_, _) =>
         {
             _hold.Stop();
@@ -97,21 +111,46 @@ public sealed class SlotDragController
         => (source as Visual)?.GetSelfAndVisualAncestors().OfType<Button>()
             .FirstOrDefault(b => b.Classes.Contains("boxArrow") || b.Classes.Contains("boxTab"));
 
+    /// <summary>
+    /// Larga o gesto no meio, sem mover, trocar nem gravar nada: o sistema tomou o toque, a página mudou ou uma janela abriu.
+    /// </summary>
+    public void Cancel()
+    {
+        _hold.Stop();
+        if (_held) SetHover(null, null);
+        _pressed = null; _pressArgs = null; _finger = null; _painting = null; _paintMark = null; _swipeArea = null;
+        _held = false; _released = true;
+        if (_swipe.IsActive) _swipe.Cancel(); // a troca já confirmada termina
+        EndTouchDrag();
+    }
+
+    private bool InGesture => _touchDrag is not null || _painting is not null || _swipe.IsActive;
+
     private void OnPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_touchDrag is not null)
-            return; // outro dedo durante o arraste
+        if (InGesture)
+        {
+            e.Handled = true;
+            return; // outro dedo durante o gesto
+        }
+        _swipe.Finish();
         _pressed = null;
         _hold.Stop(); _held = false; _scrolling = false;
         _touchPress = e.Pointer.Type == PointerType.Touch || !App.ShowShortcuts;
         if (!e.GetCurrentPoint(_window).Properties.IsLeftButtonPressed)
             return;
-        if (SlotAt(e.Source) is { IsEmpty: false } slot)
+        _finger = e.Pointer;
+        _pressTime = DateTime.UtcNow;
+        _pressPoint = e.GetPosition(_window);
+        _page = _vm().CurrentPage;
+        _swipeArea = e.Pointer.Type == PointerType.Touch ? BoxSwipe.AreaAt(e.Source as Visual) : null;
+        var at = SlotAt(e.Source);
+        _pressedSlot = at is { IsParty: false };
+        if (at is { IsEmpty: false } slot)
         {
             _pressed = slot;
             _pressArgs = e;
             _released = false;
-            _pressPoint = e.GetPosition(_window);
             _pressMods = e.KeyModifiers;
             if (_touchPress) _hold.Start();
         }
@@ -120,6 +159,22 @@ public sealed class SlotDragController
     /// <summary>Soltou sem arrastar com Ctrl/Shift: marca o slot em vez de abrir no editor.</summary>
     private void OnReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (e.Pointer == _finger) { _finger = null; _swipeArea = null; }
+        else if (InGesture) { e.Handled = true; return; }
+        if (InGesture && _vm().CurrentPage != _page) Cancel();
+        if (_painting is not null)
+        {
+            Paint(e.GetPosition(_window));
+            _painting = null; _paintMark = null;
+            e.Handled = true;
+            return;
+        }
+        if (_swipe.IsActive)
+        {
+            _swipe.End(e.GetPosition(_window));
+            e.Handled = true;
+            return;
+        }
         if (_touchDrag is not null)
         {
             e.Handled = true;
@@ -151,6 +206,17 @@ public sealed class SlotDragController
 
     private async void OnMoved(object? sender, PointerEventArgs e)
     {
+        if (InGesture && _vm().CurrentPage != _page) Cancel();
+        if (_painting is not null || _swipe.IsActive)
+        {
+            e.PreventGestureRecognition();
+            e.Handled = true;
+            if (e.Pointer != _finger) return;
+            if (_painting is not null) Paint(e.GetPosition(_window)); else _swipe.Move(e.GetPosition(_window));
+            return;
+        }
+        if (_touchPress && !_held && _touchDrag is null && !_scrolling && e.Pointer == _finger && ClaimTouch(e))
+            return;
         if (_touchDrag is not null)
         {
             e.PreventGestureRecognition();
@@ -214,6 +280,48 @@ public sealed class SlotDragController
             SetHover(null, null);
             preview.End();
         }
+    }
+
+    /// <summary>Antes do "segurar": com a seleção ligada, passar o dedo marca; para o lado, troca de caixa.</summary>
+    private bool ClaimTouch(PointerEventArgs e)
+    {
+        var point = e.GetPosition(_window);
+        var delta = point - _pressPoint;
+        if (Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) < 14) return false;
+        if (_vm().TouchSelectionMode && _pressedSlot)
+        {
+            _painting = e.Pointer; _paintMark = null; _paintLast = _pressPoint;
+            Visit(_pressPoint);
+            Paint(point);
+        }
+        else if (_swipeArea is { } area && BoxSwipe.IsHorizontal(delta) && DateTime.UtcNow - _pressTime < _hold.Interval)
+        {
+            _swipe.Begin(area, _pressPoint, _pressTime);
+            _swipe.Move(point);
+        }
+        else return false;
+        _hold.Stop(); _pressed = null; _pressArgs = null;
+        e.Pointer.Capture(_window);
+        e.PreventGestureRecognition();
+        e.Handled = true;
+        return true;
+    }
+
+    /// <summary>Marca por onde o dedo passou, em passos curtos: um movimento rápido não pula slots.</summary>
+    private void Paint(Point to)
+    {
+        Vector path = to - _paintLast;
+        int steps = Math.Max(1, (int)Math.Ceiling(path.Length / 12));
+        for (int i = 1; i <= steps; i++)
+            Visit(_paintLast + path * ((double)i / steps));
+        _paintLast = to;
+    }
+
+    private void Visit(Point point)
+    {
+        if (SlotAt(_window.InputHitTest(point)) is not { IsEmpty: false, IsParty: false } slot) return;
+        _paintMark ??= !slot.IsMarked;
+        _vm().SetMark(slot, _paintMark.Value);
     }
 
     /// <summary>Soltou o dedo: move para o slot debaixo dele (fora de um slot, nada muda).</summary>

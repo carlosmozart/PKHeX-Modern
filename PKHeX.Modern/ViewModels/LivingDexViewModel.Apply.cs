@@ -55,7 +55,7 @@ public sealed partial class LivingDexViewModel
             if (revision != _revision || !ReferenceEquals(_activeSave(), target)) return;
             ApplicationPreview = preview;
             Summary = preview.Summary;
-            _rows = preview.Placements.Select(p => new LivingDexRowViewModel(new LivingDexRow(p.Species, p.Form, CoreAdapter.SpeciesNames[p.Species], p.Source,
+            _rows = preview.Placements.Select(p => new LivingDexRowViewModel(new LivingDexRow(p.Species, p.Form, CoreAdapter.GetSpeciesName(p.Species), p.Source,
                 p.Source is not null && converted.GetValueOrDefault(p.Source).Legal, [], p.Box + 1, p.Slot + 1),
                 new RelayCommand(() => _find(p.Species, target.Version)), p.Source is null ? null : new RelayCommand(() => _ = _open(p.Source)),
                 p.Source is not null ? audit.Labels.GetValueOrDefault(p.Source.LocationId, "") : p.Note)).ToArray();
@@ -77,7 +77,7 @@ public sealed partial class LivingDexViewModel
             Raise(nameof(ApplicationPreview)); Raise(nameof(ApplicationDetails));
         }
         catch (OperationCanceledException) { Progress = "Leitura cancelada. Atualize para obter um resultado completo."; }
-        catch (Exception ex) { Progress = Loc.T("Não foi possível preparar a prévia: ") + ex.Message; }
+        catch (Exception ex) { Progress = Loc.T("Não foi possível preparar a prévia: ") + FriendlyError.Text(ex); }
         finally { IsBusy = false; Raise(nameof(CanApplyPlan)); }
     }
     public async Task<bool> ApplyPreviewAsync()

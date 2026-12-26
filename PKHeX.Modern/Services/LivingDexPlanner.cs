@@ -78,7 +78,7 @@ public static class LivingDexPlanner
                     || FormInfo.IsTotemForm(sp, form) || FormInfo.IsLordForm(sp, form, target.Context))) continue;
                 indexed.TryGetValue((sp, form), out var candidates);
                 var best = candidates?.FirstOrDefault();
-                var name = CoreAdapter.SpeciesNames[sp];
+                var name = CoreAdapter.GetSpeciesName(sp);
                 if (includeForms)
                 {
                     var label = FormConverter.GetStringFromForm(sp, form, GameInfo.Strings, target.Context);

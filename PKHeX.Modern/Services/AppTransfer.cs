@@ -41,7 +41,8 @@ public static class AppTransfer
     {
         nameof(AppSettings.LastSavePath), nameof(AppSettings.RecentSaves), nameof(AppSettings.RomHackSeen), nameof(AppSettings.SavesFolder),
         nameof(AppSettings.ExternalBankFolders), nameof(AppSettings.LockedBoxes), nameof(AppSettings.EmulatorScan),
-        nameof(AppSettings.AndroidUpdatesReady),
+        nameof(AppSettings.AndroidUpdatesReady), nameof(AppSettings.InterfaceMode), nameof(AppSettings.EditorWidth), nameof(AppSettings.EditorCollapsed),
+        nameof(AppSettings.FavoriteSaves), nameof(AppSettings.GuideState), nameof(AppSettings.HintsSeen),
     };
 
     /// <summary>Pasta dos pacotes guardados antes de importar (ao lado dos backups dos saves, sem misturar com eles).</summary>

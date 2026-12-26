@@ -79,7 +79,7 @@ Check("fechar app pergunta e cancela", !closeOk);
 
 // fechar abas: Emerald (limpa, sem pergunta), FireRed (suja: cancelar, depois confirmar)
 Run(() => vm.CloseTabAsync(vm.ActiveTab!));
-Check("Emerald fechado, outra aba ativa", vm.OpenSaves.Count == 2 && vm.HasSave, vm.ActiveTab?.FileName);
+Check("Emerald fechado, outra aba ativa", vm.OpenSaves.Count == 2 && vm.HasSave, vm.ActiveTab?.FileName ?? "");
 var frTab = vm.OpenSaves.First(t => t.FileName == "fr.sav");
 Run(() => vm.CloseTabAsync(frTab), false);
 Check("cancelar mantem a aba suja", vm.OpenSaves.Contains(frTab));

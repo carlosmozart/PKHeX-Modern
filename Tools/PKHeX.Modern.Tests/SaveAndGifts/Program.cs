@@ -35,7 +35,7 @@ vm.Editor!.Level = 80; Check("edição pendente", vm.Editor.IsModified);
 win.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control); Pump();
 Check("Ctrl+S inclui edição sem Aplicar", CoreAdapter.LoadSave(path)!.GetBoxSlotAtIndex(0, 0).CurrentLevel == 80 && !vm.Editor.IsModified && !vm.IsDirty);
 vm.Editor.Level = 81;
-var saveButton = win.GetVisualDescendants().OfType<Button>().First(b => b.Content?.ToString() == "💾  Salvar");
+var saveButton = win.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content?.ToString() == "💾  Salvar");
 var point = saveButton.TranslatePoint(new Avalonia.Point(saveButton.Bounds.Width / 2, saveButton.Bounds.Height / 2), win)!.Value;
 win.MouseDown(point, MouseButton.Left); win.MouseUp(point, MouseButton.Left); Pump();
 Check("clique em Salvar inclui edição", CoreAdapter.LoadSave(path)!.GetBoxSlotAtIndex(0, 0).CurrentLevel == 81 && !vm.IsDirty);
@@ -45,11 +45,15 @@ using (var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileSha
 {
     Check("falha de gravação é informada", !vm.Export(path) && vm.SaveError is not null && vm.IsDirty);
     win.MouseDown(point, MouseButton.Left); win.MouseUp(point, MouseButton.Left); Pump();
-    for (int w = 0; w < 50 && vm.Dialog is null; w++) Pump(); // a janela abre depois da gravacao falhar (assincrono)
-    Check("clique com erro mostra janela", vm.Dialog?.Title == "Não foi possível salvar");
-    vm.Dialog?.Complete(false); Pump();
+    for (int w = 0; w < 50 && vm.Notice is null; w++) Pump(); // o aviso aparece depois da gravacao falhar (assincrono)
+    Check("clique com erro avisa, diz que o arquivo ficou como estava e oferece Salvar como", vm.Dialog is null
+        && vm.Notice is { IsError: true, ActionText: "Salvar como...", SecondText: "Tentar de novo" } n && n.Text.StartsWith("Não foi possível salvar: o arquivo está em uso") && n.Text.Contains("continua como estava"));
+    Check("o erro nao mostra a mensagem do sistema nem o caminho", !vm.Notice!.Text.Contains(path) && !vm.Notice.Text.Contains("process"));
+    Check("a edição continua no app", vm.IsDirty && vm.Boxes.Slots[0].Pkm!.CurrentLevel == 82);
 }
 Check("falha preserva arquivo", File.ReadAllBytes(path).SequenceEqual(before));
+vm.Notice!.Second!.Execute(null); Pump();
+Check("Tentar de novo grava e fecha o aviso", vm.Notice is null && !vm.IsDirty && CoreAdapter.LoadSave(path)!.GetBoxSlotAtIndex(0, 0).CurrentLevel == 82);
 vm.QuickSave();
 var giftPath = Path.Combine(dir, "event.pgf"); File.WriteAllBytes(giftPath, gift.Write().ToArray());
 Run(vm.ImportFileAsync(vm.Boxes.Slots[1], giftPath));

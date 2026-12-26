@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             x:Class="PKHeX.Modern.Views.FeedbackView"
+             x:DataType="vm:FeedbackViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Text="Relatar erro ou sugerir melhoria" Classes="title" VerticalAlignment="Center" TextWrapping="Wrap" />
+        <Button Grid.Column="1" Content="Fechar" Command="{Binding CloseCommand}" />
+      </Grid>
+      <UniformGrid Columns="2" ColumnSpacing="10">
+        <Button Classes="homeTile feedback" Command="{Binding ReportCommand}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="🐞  Relatar um erro" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
+            <TextBlock Text="Algo falhou, um save não abriu ou um texto está mal traduzido." Classes="muted" FontSize="13" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
+        <Button Classes="homeTile feedback" Command="{Binding IdeaCommand}">
+          <StackPanel Spacing="4">
+            <TextBlock Text="💡  Sugerir uma melhoria" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
+            <TextBlock Text="Conte o que você queria fazer. Na página, use “New discussion”." Classes="muted" FontSize="13" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+      <TextBlock Text="Abre o GitHub no navegador. As publicações são públicas e podem pedir login. O app não envia nada: você revisa e publica." Classes="muted" FontSize="13" TextWrapping="Wrap" />
+      <Border Classes="card notice" Padding="12,8" IsVisible="{Binding HasMessage}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Classes="soft" Content="Copiar link" Command="{Binding CopyLinkCommand}" IsVisible="{Binding HasFailed}" />
+        </Grid>
+      </Border>
+      <TextBlock Text="SEM NAVEGADOR AGORA?" Classes="section" Margin="0" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Content="Copiar modelo de relato" Command="{Binding CopyBugCommand}" ToolTip.Tip="Versão, sistema e perguntas para você completar. Nada do seu save." />
+        <Button Content="Copiar modelo de sugestão" Command="{Binding CopyIdeaCommand}" />
+        <Button Content="📋  Diagnóstico..." Command="{Binding DiagnosticCommand}" ToolTip.Tip="Mostra o texto antes de copiar ou compartilhar" />
+      </WrapPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

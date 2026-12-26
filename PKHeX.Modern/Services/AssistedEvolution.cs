@@ -67,7 +67,7 @@ public static class AssistedEvolution
             if (m.Level > 0 && !requirement.Contains(T("Nível"), StringComparison.OrdinalIgnoreCase))
                 requirement += " · " + F("Nível {0}", m.Level);
             var forms = FormConverter.GetFormList(m.Species, GameInfo.Strings.types, GameInfo.Strings.forms, GameInfo.GenderSymbolASCII, save.Context);
-            string name = CoreAdapter.SpeciesNames[m.Species] + (forms.Length > 1 && form < forms.Length ? " · " + forms[form] : "");
+            string name = CoreAdapter.GetSpeciesName(m.Species) + (forms.Length > 1 && form < forms.Length ? " · " + forms[form] : "");
             result.Add(new(m, form, name, requirement, blocked is null ? null : T(blocked), ready));
         }
         return result;
@@ -200,7 +200,7 @@ public static class AssistedEvolution
             UseItemWormhole => F("Usar {0} no Ultra Espaço", item), UseItemFullMoon => F("Usar {0} na lua cheia", item),
             LevelUpHeldItemDay => F("Segurando {0}, de dia", item), LevelUpHeldItemNight => F("Segurando {0}, à noite", item),
             LevelUpKnowMove or LevelUpKnowMoveEC100 or LevelUpKnowMoveECElse => F("Sabendo {0}", move),
-            LevelUpWithTeammate => F("Com {0} na equipe", CoreAdapter.SpeciesNames[m.Argument]),
+            LevelUpWithTeammate => F("Com {0} na equipe", CoreAdapter.GetSpeciesName(m.Argument)),
             // Method 30 is Pancham's Dark-type party member, despite the historical enum name.
             LevelUpMoveType => T("Com um Pokémon Dark na equipe"),
             LevelUpFriendship => T("Felicidade alta"), LevelUpFriendshipMorning => T("Felicidade alta, de dia"), LevelUpFriendshipNight => T("Felicidade alta, à noite"),

@@ -158,7 +158,7 @@ public sealed class BatchPageViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            Error = $"Erro na edição em lote: {ex.Message}";
+            Error = $"Erro na edição em lote: {FriendlyError.Text(ex)}";
             return null;
         }
         finally
@@ -255,7 +255,7 @@ public sealed class BatchChangeViewModel(BatchChange change)
         }
     }
 
-    public string Name => Change.Result.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[Change.Result.Species];
+    public string Name => Change.Result.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(Change.Result.Species);
     public string Where => Change.Target.Where;
     public bool IsShiny => Change.Result.IsShiny;
     public bool BecomesIllegal => Change.BecomesIllegal;
@@ -270,7 +270,7 @@ public static class BatchDiff
     public static IEnumerable<string> Describe(PKM a, PKM b)
     {
         if (a.Species != b.Species)
-            yield return $"{CoreAdapter.SpeciesNames[a.Species]} → {CoreAdapter.SpeciesNames[b.Species]}";
+            yield return $"{CoreAdapter.GetSpeciesName(a.Species)} → {CoreAdapter.GetSpeciesName(b.Species)}";
         if (a.CurrentLevel != b.CurrentLevel)
             yield return $"Nv. {a.CurrentLevel} → {b.CurrentLevel}";
         if (a.IsShiny != b.IsShiny)

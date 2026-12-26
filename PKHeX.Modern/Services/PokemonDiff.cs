@@ -58,7 +58,7 @@ public static class PokemonDiff
         var items = pairs.Select(p => (p.Before, Changes: Compare(p.Before, p.After))).ToArray();
         return [.. items.SelectMany(x => x.Changes).GroupBy(c => (c.Field, c.Before, c.After))
             .Select(g => $"{g.Count()} Pokémon · {g.First().Text}"),
-            .. items.SelectMany(x => new[] { "— " + CoreAdapter.SpeciesNames[x.Before.Species] }.Concat(x.Changes.Select(c => c.Text)))];
+            .. items.SelectMany(x => new[] { "— " + CoreAdapter.GetSpeciesName(x.Before.Species) }.Concat(x.Changes.Select(c => c.Text)))];
     }
 
     public static string BatchSummary(IEnumerable<(PKM Before, PKM After)> pairs)

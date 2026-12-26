@@ -86,7 +86,7 @@ public sealed partial class MainViewModel
                 }
                 rejected.Add(Path.GetFileName(path) + ": " + (reason ?? "Formato incompatível com este jogo."));
             }
-            catch (Exception ex) { rejected.Add(Path.GetFileName(path) + ": " + ex.Message); }
+            catch (Exception ex) { rejected.Add(Path.GetFileName(path) + ": " + FriendlyError.Text(ex)); }
         }
         if (imported.Count == 0) { Status = $"Importados: 0; recusados: {rejected.Count}."; await ShowBoxImportRefusalsAsync(rejected); return; }
         if ((clear || overwrite) && !await ConfirmAsync("Importar caixas da pasta?",
@@ -94,7 +94,7 @@ public sealed partial class MainViewModel
         var illegal = imported.Select((pk, i) => (pk, i)).Where(x => !new LegalityAnalysis(x.pk).Valid).ToList();
         if (LegalMode && illegal.Count > 0 && await ConfirmAsync($"{illegal.Count} Pokémon ilegais",
                 "O lote contém Pokémon ilegais neste jogo. Legalizar tenta gerar cada um a partir de um encontro real; se falhar, mantém o original.",
-                "✨ Legalizar", "Trazer como estão", details: [.. illegal.Select(x => CoreAdapter.SpeciesNames[x.pk.Species])], icon: "🛡"))
+                "✨ Legalizar", "Trazer como estão", details: [.. illegal.Select(x => CoreAdapter.GetSpeciesName(x.pk.Species))], icon: "🛡"))
             foreach (var (pk, i) in illegal) imported[i] = (await LegalizeOutsideAsync(pk)).Pk;
         if (!ReferenceEquals(_sav, sav)) { Status = "O save ativo mudou. Repita a importação."; return; }
 

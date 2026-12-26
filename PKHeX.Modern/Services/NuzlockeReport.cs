@@ -13,7 +13,7 @@ public enum NuzlockeStatus { Party, Alive, Dead }
 public sealed record NuzlockeEntry(PKM Pkm, int Box, int Slot, string Where, string Route, DateOnly? Date, int Order,
     NuzlockeStatus Status, ushort Family, bool Hatched)
 {
-    public string Name => Pkm.IsNicknamed ? $"{Pkm.Nickname} ({CoreAdapter.SpeciesNames[Pkm.Species]})" : CoreAdapter.SpeciesNames[Pkm.Species];
+    public string Name => Pkm.IsNicknamed ? $"{Pkm.Nickname} ({CoreAdapter.GetSpeciesName(Pkm.Species)})" : CoreAdapter.GetSpeciesName(Pkm.Species);
 }
 
 /// <summary>Uma rota: o primeiro encontro (o que vale na regra) e as capturas a mais no mesmo lugar.</summary>

@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:core="using:PKHeX.Core"
+             x:Class="PKHeX.Modern.Views.BoxFilterView"
+             x:DataType="vm:BoxFilterViewModel">
+  <StackPanel Spacing="8" Width="260">
+    <TextBlock Text="Destaca os Pokémon desta caixa que combinam; os outros ficam apagados, sem sair do lugar." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+    <CheckBox Content="★ Só shiny" IsChecked="{Binding Shiny}" />
+    <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+      <TextBlock Text="Legalidade" VerticalAlignment="Center" FontSize="13" />
+      <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding LegalOptions}" SelectedIndex="{Binding LegalIndex}" AutomationProperties.Name="Legalidade" />
+      <TextBlock Grid.Row="1" Text="Tipo" VerticalAlignment="Center" FontSize="13" />
+      <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" AutomationProperties.Name="Tipo">
+        <ComboBox.ItemTemplate><DataTemplate x:DataType="core:ComboItem"><TextBlock Text="{Binding Text}" /></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Grid.Row="2" Text="Origem" VerticalAlignment="Center" FontSize="13" IsVisible="{Binding HasGenerations}" />
+      <ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Generations}" SelectedItem="{Binding Generation}" IsVisible="{Binding HasGenerations}" AutomationProperties.Name="Origem">
+        <ComboBox.ItemTemplate><DataTemplate x:DataType="core:ComboItem"><TextBlock Text="{Binding Text}" /></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+    <TextBlock Text="{Binding Summary}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsActive}" />
+    <Button Content="Limpar filtros" Command="{Binding ClearCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+  </StackPanel>
+</UserControl>

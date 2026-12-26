@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             CrashLog.Write(ex);
-            await ConfirmAsync(Loc.T("Não foi possível exportar"), ex.Message, "OK", cancelText: "", icon: "⚠");
+            await ConfirmAsync(Loc.T("Não foi possível exportar"), FriendlyError.Text(ex), "OK", cancelText: "", icon: "⚠");
         }
         finally
         {
@@ -62,7 +62,7 @@ public sealed partial class MainViewModel
             }
             catch (System.IO.InvalidDataException ex)
             {
-                await ConfirmAsync(Loc.T("Não foi possível importar"), ex.Message, "OK", cancelText: "", icon: "⚠");
+                await ConfirmAsync(Loc.T("Não foi possível importar"), FriendlyError.Text(ex), "OK", cancelText: "", icon: "⚠");
                 return;
             }
             var current = AppTransfer.Summarize(Settings);
@@ -82,7 +82,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             CrashLog.Write(ex);
-            await ConfirmAsync(Loc.T("Não foi possível importar"), ex.Message, "OK", cancelText: "", icon: "⚠");
+            await ConfirmAsync(Loc.T("Não foi possível importar"), FriendlyError.Text(ex), "OK", cancelText: "", icon: "⚠");
         }
         finally
         {

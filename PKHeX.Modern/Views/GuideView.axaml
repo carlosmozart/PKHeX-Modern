@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.GuideView"
+             x:DataType="vm:GuideViewModel">
+  <!-- Primeiros passos: um cartão por vez, com Pular sempre à vista -->
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}" Classes="title" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding StepText}" Classes="muted" FontSize="12" />
+      </StackPanel>
+      <Button Grid.Column="1" x:Name="Skip" Classes="ghost" Content="Pular" Command="{Binding SkipCommand}" VerticalAlignment="Top" ToolTip.Tip="Fecha o guia. Ele continua em Ajuda › Primeiros passos (Esc)" />
+    </Grid>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+        <c:EmptyArt Kind="{Binding Art}" Width="120" Height="100" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" Spacing="12">
+          <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" FontSize="15" LineHeight="22" />
+          <Grid IsVisible="{Binding IsWelcome}" ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Idioma" Classes="muted" FontSize="12" />
+              <ItemsControl ItemsSource="{Binding App.LanguageOptions}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LanguageOptionViewModel">
+                    <Button Classes="small" Classes.accent="{Binding IsSelected}" Content="{Binding Name}" Command="{Binding SelectCommand}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="Interface" Classes="muted" FontSize="12" />
+              <ComboBox ItemsSource="{Binding App.InterfaceModeOptions}" SelectedIndex="{Binding App.InterfaceModeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Interface" />
+              <TextBlock Text="A automática se ajusta ao tamanho da tela." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Points}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GuidePoint">
+                <Grid ColumnDefinitions="28,*" ColumnSpacing="8" Margin="0,0,0,10">
+                  <TextBlock Text="{Binding Icon}" FontSize="17" HorizontalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" LineHeight="19" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <WrapPanel IsVisible="{Binding IsOpenStep}" ItemSpacing="8" LineSpacing="8">
+            <Button Classes="soft" Content="📂  Abrir save..." Command="{Binding OpenSaveCommand}" />
+            <Button Content="Escolher pasta..." Command="{Binding ChooseFolderCommand}" />
+            <Button Content="Procurar nos emuladores" Command="{Binding FindEmulatorsCommand}" IsVisible="{Binding CanFindEmulators}"
+                    ToolTip.Tip="O Android pede o acesso aos arquivos depois deste toque" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding IsLast}" ItemSpacing="8" LineSpacing="8">
+            <Button Classes="soft" Content="📂  Abrir save..." Command="{Binding OpenSaveCommand}" IsVisible="{Binding ShowFinalOpen}" />
+            <Button Content="🐞  Relatar erro ou sugerir melhoria" Command="{Binding FeedbackCommand}" />
+          </WrapPanel>
+        </StackPanel>
+      </Grid>
+    </ScrollViewer>
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
+      <Button Content="‹  Voltar" Command="{Binding BackCommand}" />
+      <ItemsControl Grid.Column="1" ItemsSource="{Binding Dots}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:Boolean"><Border Classes="guideDot" Classes.on="{Binding}" /></DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Grid.Column="2" x:Name="Next" Classes="accent" Content="{Binding NextText}" Command="{Binding NextCommand}" />
+    </Grid>
+  </Grid>
+</UserControl>

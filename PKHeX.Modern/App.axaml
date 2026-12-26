@@ -131,185 +131,37 @@
   <!-- Pagina Bank: duas telas lado a lado (bank local | save aberto). Arraste entre elas para guardar ou trazer Pokemon. -->
   <!-- Inicio: cartao do jogo, equipe no topo, atalhos grandes e saves recentes -->
   <DataTemplate DataType="vm:HomePageViewModel">
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="18" MaxWidth="1100">
-        <!-- Cena de inverno do tema Natal (Controls/Holiday.cs) -->
-        <Border Name="HolidayCard" Height="164" CornerRadius="{DynamicResource CardRadius}" ClipToBounds="True" IsVisible="{DynamicResource HolidayVisible}">
-          <Panel>
-            <c:HolidayScene Active="{DynamicResource HolidayVisible}" />
-            <c:HolidaySnow Active="{DynamicResource HolidayVisible}" />
-            <TextBlock Classes="display" Text="Boas festas!" Foreground="White" FontSize="22" Margin="20,14" HorizontalAlignment="Left" VerticalAlignment="Top" />
-          </Panel>
-        </Border>
-        <Border Classes="card">
-          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="18">
-            <Border Classes="gameBadge" Width="72" Height="72" CornerRadius="{DynamicResource Radius16}" Background="{Binding Art.Background}">
-              <Viewbox Margin="4">
+    <views:HomeView />
+  </DataTemplate>
+
+  <!-- Save favorito ou recente (Início e tela sem save) -->
+  <DataTemplate DataType="vm:ShelfSaveViewModel">
+    <Grid Width="330">
+      <Button Classes="homeRecent shelf" Command="{Binding OpenCommand}" ToolTip.Tip="Abrir numa aba nova" AutomationProperties.Name="{Binding Game}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,34,0">
+          <Border Classes="gameBadge" Width="44" Height="44" CornerRadius="{DynamicResource Radius8}" Background="{Binding Art.Background, FallbackValue={x:Null}}">
+            <Panel>
+              <Viewbox Margin="2">
                 <Panel Width="100" Height="100">
-                  <Image Source="{Binding Art.Sprite}" IsVisible="{Binding !Art.IsDual}" />
-                  <Image Source="{Binding Art.Sprite}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                  <Image Source="{Binding Art.Sprite2}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                  <Image Source="{Binding Art.Sprite, FallbackValue={x:Null}}" IsVisible="{Binding !Art.IsDual, FallbackValue=False}" />
+                  <Image Source="{Binding Art.Sprite, FallbackValue={x:Null}}" IsVisible="{Binding Art.IsDual, FallbackValue=False}" Width="70" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                  <Image Source="{Binding Art.Sprite2, FallbackValue={x:Null}}" IsVisible="{Binding Art.IsDual, FallbackValue=False}" Width="70" Height="70" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
                 </Panel>
               </Viewbox>
-            </Border>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-              <TextBlock Classes="display" Text="{Binding GameName}" FontSize="24" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding Trainer}" Classes="muted" FontSize="13" />
-              <TextBlock Text="{Binding Facts}" Classes="muted" FontSize="13" />
-            </StackPanel>
-            <!-- Status do save: alteracoes, ultimo backup, vagas e arquivo (clicaveis quando tem acao) -->
-            <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding Status}" Margin="0,14,0,0">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:HomeStatusViewModel">
-                  <Panel>
-                    <Button Classes="homeStatus" Classes.warning="{Binding IsWarning}" Command="{Binding Command}"
-                            IsVisible="{Binding HasCommand}" ToolTip.Tip="{Binding Tip}">
-                      <StackPanel Spacing="2">
-                        <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
-                    </Button>
-                    <Border Classes="homeStatus" Classes.warning="{Binding IsWarning}" IsVisible="{Binding !HasCommand}" ToolTip.Tip="{Binding Tip}">
-                      <StackPanel Spacing="2">
-                        <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
-                    </Border>
-                  </Panel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Grid>
-        </Border>
-
-        <StackPanel Spacing="8" IsVisible="{Binding HasParty}">
-          <TextBlock Text="EQUIPE" Classes="section" Margin="0" />
-          <ItemsControl ItemsSource="{Binding Party}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HomePartyViewModel">
-                <Button Classes="homeParty" Command="{Binding OpenCommand}" ToolTip.Tip="Abrir na página Equipe">
-                  <StackPanel Spacing="2" HorizontalAlignment="Center">
-                    <Panel>
-                      <Image Source="{Binding Sprite}" Width="72" Height="72" />
-                      <TextBlock Text="★" Classes="shiny" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsShiny}" />
-                    </Panel>
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Level}" Classes="muted" FontSize="11" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <!-- Linha do tempo do save (Services/SaveTimeline.cs): o que mudou entre uma abertura e outra -->
-        <StackPanel Spacing="8">
-          <TextBlock Text="LINHA DO TEMPO" Classes="section" Margin="0" />
-          <Border Classes="card" Padding="16,12">
-            <Panel>
-              <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasNoTimeline}"
-                         Text="Nada mudou desde a última vez. A cada abertura, o Início compara com a anterior e mostra o que mudou: horas de jogo, Pokémon e espécies novas, shinies, insígnias e Pokédex." />
-              <ItemsControl ItemsSource="{Binding TimelineEntries}" IsVisible="{Binding HasTimeline}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:HomeTimelineViewModel">
-                    <Grid ColumnDefinitions="118,22,*" Margin="0,0,0,2">
-                      <StackPanel Spacing="3" Margin="0,2,0,12">
-                        <TextBlock Text="{Binding When}" FontWeight="SemiBold" FontSize="13" />
-                        <Border Classes="chip timelineSource" Classes.app="{Binding IsFromApp}" HorizontalAlignment="Left">
-                          <TextBlock Text="{Binding Source}" />
-                        </Border>
-                      </StackPanel>
-                      <!-- Trilho: bolinha e linha vertical -->
-                      <Panel Grid.Column="1">
-                        <Border Width="2" Background="{DynamicResource CardBorder}" HorizontalAlignment="Center" Margin="0,14,0,0" />
-                        <Ellipse Width="10" Height="10" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,5,0,0" />
-                      </Panel>
-                      <StackPanel Grid.Column="2" Spacing="3" Margin="6,1,0,12">
-                        <ItemsControl ItemsSource="{Binding Changes}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                              <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" />
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <ItemsControl ItemsSource="{Binding Shinies}" IsVisible="{Binding HasShinies}">
-                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="Bitmap">
-                              <Image Source="{Binding}" Width="40" Height="36" />
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <TextBlock Text="⚠" FontSize="18" Classes="unsaved" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding HasProblem}" />
             </Panel>
           </Border>
-        </StackPanel>
-
-        <StackPanel Spacing="8">
-          <TextBlock Text="ATALHOS" Classes="section" Margin="0" />
-          <ItemsControl ItemsSource="{Binding Tiles}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HomeTileViewModel">
-                <Button Classes="homeTile" Command="{Binding Command}">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <c:LineIcon Kind="{Binding Icon}" Width="30" Height="30" Margin="3,0" StrokeWidth="1.7" VerticalAlignment="Center"
-                                Foreground="{DynamicResource Accent}" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                      <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding Shortcut}" Classes="muted" FontSize="10" VerticalAlignment="Top" />
-                  </Grid>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <StackPanel Spacing="8" IsVisible="{Binding HasRecent}">
-          <TextBlock Text="SAVES RECENTES" Classes="section" Margin="0" />
-          <ItemsControl ItemsSource="{Binding Recent}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HomeRecentViewModel">
-                <Button Classes="homeRecent" Command="{Binding OpenCommand}" ToolTip.Tip="Abrir numa aba nova">
-                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                    <Border Classes="gameBadge" Width="40" Height="40" CornerRadius="{DynamicResource Radius8}" Background="{Binding Art.Background}">
-                      <Viewbox Margin="2">
-                        <Panel Width="100" Height="100">
-                          <Image Source="{Binding Art.Sprite}" IsVisible="{Binding !Art.IsDual}" />
-                          <Image Source="{Binding Art.Sprite}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                          <Image Source="{Binding Art.Sprite2}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                        </Panel>
-                      </Viewbox>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                      <TextBlock Text="{Binding Game}" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                  </Grid>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </StackPanel>
-    </ScrollViewer>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" IsVisible="{Binding !HasProblem}" />
+            <TextBlock Text="{Binding When}" Classes="muted" FontSize="11" IsVisible="{Binding !HasProblem}" />
+            <TextBlock Text="{Binding Problem}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasProblem}" />
+          </StackPanel>
+        </Grid>
+      </Button>
+      <Button Classes="ghost shelfStar" Classes.on="{Binding IsFavorite}" Content="{Binding Star}" HorizontalAlignment="Right" VerticalAlignment="Center"
+              Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="{Binding StarTip}" AutomationProperties.Name="{Binding StarTip}" />
+    </Grid>
   </DataTemplate>
 
   <DataTemplate DataType="vm:BankPageViewModel">
@@ -324,6 +176,7 @@
                     ToolTip.Tip="Bancos do app e pastas de arquivos .pk*" />
             <Button Classes="small" Classes.accent="{Binding ShowOther}" Content="💾  Outro save" Command="{Binding ShowOtherCommand}"
                     ToolTip.Tip="Abre um segundo save aqui para mover Pokémon entre dois jogos (com conversão de geração)" />
+            <c:HelpButton Topic="bank" />
           </StackPanel>
           <Panel>
           <DockPanel Classes="boxSwipe" IsVisible="{Binding ShowBank}">
@@ -381,6 +234,10 @@
                       ToolTip.Tip="Abre a pasta desta caixa no Explorer (os Pokémon são arquivos .pk*)" />
             </Grid>
           </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,8,0,0" IsVisible="{Binding IsBoxEmpty}">
+            <TextBlock Text="Esta caixa do Bank está vazia. Para guardar um Pokémon, arraste-o do save à direita até um slot daqui." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            <Button Classes="small" Content="Como guardar um Pokémon" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).HelpTopicCommand}" CommandParameter="bank" />
+          </StackPanel>
           <!-- Variantes do anexado selecionado (versao de cada jogo de outra geracao) -->
           <ContentControl DockPanel.Dock="Bottom" Content="{Binding Details}" IsVisible="{Binding HasDetails}" MaxHeight="{Binding DetailsMaxHeight}" Margin="0,8,0,0" />
           <Border DockPanel.Dock="Bottom" Classes="variantsPanel" IsVisible="{Binding HasVariants}">
@@ -411,7 +268,7 @@
             </StackPanel>
           </Border>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <ItemsControl ItemsSource="{Binding Slots}">
+          <ItemsControl Classes="swipeContent" ItemsSource="{Binding Slots}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -487,7 +344,7 @@
               <c:EmptyState IsVisible="{Binding HasNoSave}" Art="transfer" ArtSize="96" Margin="20" Title="Nenhum outro save aberto"
                             Hint="Escolha outro save para mover Pokémon entre ele e o save aberto à direita. Cada Pokémon é convertido para a geração do jogo de destino; depois salve os dois saves." />
               <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasSave}">
-                <ItemsControl ItemsSource="{Binding Slots}">
+                <ItemsControl Classes="swipeContent" ItemsSource="{Binding Slots}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
@@ -536,9 +393,10 @@
       <Border Grid.Column="2" Classes="card bankPane boxSwipe" DataContext="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext)}" x:DataType="vm:MainViewModel">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-              <TextBlock Text="💾 SAVE" Classes="section" Margin="0" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{Binding GameName}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <TextBlock Text="💾 SAVE ABERTO" Classes="section" Margin="0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding GameName}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ActiveTab.Tooltip}" />
+              <TextBlock Grid.Column="2" Text="{Binding Boxes.RoomText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
             </Grid>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" DataContext="{Binding Boxes}" x:DataType="vm:BoxesPageViewModel">
               <Button Classes="boxArrow" Content="‹" FontSize="16" Command="{Binding PreviousBoxCommand}"
@@ -593,7 +451,7 @@
             </StackPanel>
           </StackPanel>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <ItemsControl DataContext="{Binding Boxes}" ItemsSource="{Binding Slots}">
+          <ItemsControl Classes="swipeContent" DataContext="{Binding Boxes}" ItemsSource="{Binding Slots}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -645,15 +503,18 @@
           <TextBlock Text="Consulta do Bank · somente leitura" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Button Grid.Column="1" Content="✕" Classes="ghost small" Command="{Binding CloseCommand}" />
         </Grid>
-        <WrapPanel DockPanel.Dock="Top" ItemSpacing="4" LineSpacing="4" Margin="0,0,0,6">
-          <Button Content="Abrir no editor" Classes="small" Command="{Binding OpenCommand}" IsEnabled="{Binding CanOpen}" />
-          <Button Content="Exportar .pk*" Classes="small" Command="{Binding ExportCommand}" />
-          <Button Content="Ver variantes" Classes="small" Command="{Binding VariantsCommand}" IsVisible="{Binding HasVariants}" />
-          <Button Content="Copiar Showdown" Classes="small" Command="{Binding CopyCommand}" />
-          <Button Content="⚖ Comparar" Classes="small" Command="{Binding CompareCommand}" IsVisible="{Binding CanCompare}" ToolTip.Tip="{Binding CompareTip}" />
-        </WrapPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">
+            <!-- As acoes rolam junto: em janelas baixas, a grade do Bank continua a vista -->
+            <WrapPanel ItemSpacing="4" LineSpacing="4">
+              <Button Content="Mover para a caixa aberta" Classes="small accent" Command="{Binding MoveCommand}" IsVisible="{Binding CanMove}" ToolTip.Tip="Vai para o primeiro slot vazio da caixa aberta do save, à direita. O original sai do Bank (com Anexar ligado, fica)." />
+              <Button Content="Copiar para a caixa aberta" Classes="small" Command="{Binding CopyToSaveCommand}" IsVisible="{Binding CanCopyToSave}" ToolTip.Tip="Vai uma cópia para o primeiro slot vazio da caixa aberta do save; o original continua no Bank" />
+              <Button Content="Abrir no editor" Classes="small" Command="{Binding OpenCommand}" IsEnabled="{Binding CanOpen}" />
+              <Button Content="Exportar .pk*" Classes="small" Command="{Binding ExportCommand}" />
+              <Button Content="Ver variantes" Classes="small" Command="{Binding VariantsCommand}" IsVisible="{Binding HasVariants}" />
+              <Button Content="Copiar Showdown" Classes="small" Command="{Binding CopyCommand}" />
+              <Button Content="⚖ Comparar" Classes="small" Command="{Binding CompareCommand}" IsVisible="{Binding CanCompare}" ToolTip.Tip="{Binding CompareTip}" />
+            </WrapPanel>
             <Grid ColumnDefinitions="70,*" ColumnSpacing="8">
               <Image Source="{Binding Sprite}" Height="64" Stretch="Uniform" />
               <StackPanel Grid.Column="1" Spacing="2">
@@ -1072,21 +933,26 @@
       <ContentControl Grid.Row="1" Content="{Binding LivingDex}" IsVisible="{Binding ShowLivingDex}" />
       <ContentControl Grid.Row="1" Content="{Binding Nuzlocke}" IsVisible="{Binding ShowNuzlocke}" />
     <Grid Grid.Row="1" ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowCollection}">
-      <DockPanel>
+      <DockPanel c:PhoneScroll.Host="{Binding #DexHeader}">
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
-          <StackPanel Spacing="2">
-            <TextBlock Text="Pokédex" Classes="title" />
-            <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" />
-          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Pokédex" Classes="title" />
+              <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+              <Button Classes="small" Content="⟳  Atualizar" Command="{Binding RefreshCommand}"
+                      ToolTip.Tip="Relê os saves da pasta, o save aberto e o bank" />
+              <c:HelpButton Topic="pokedex" />
+            </StackPanel>
+          </Grid>
+          <!-- Ações: estas gravam na Pokédex (os filtros ficam na linha de baixo e só mudam o que aparece) -->
           <WrapPanel ItemSpacing="6" LineSpacing="6">
-            <ToggleButton Content="◉  Só o save aberto" IsChecked="{Binding OnlyOpenSave}" IsEnabled="{Binding HasOpenSave}" Padding="10,4" FontSize="12"
-                          ToolTip.Tip="Mostra só a Pokédex do save aberto: o que ele viu, capturou e tem guardado, sem misturar com os outros saves nem com o bank" />
+            <TextBlock Text="Alterar a Pokédex:" Classes="muted" FontSize="12" VerticalAlignment="Center" />
             <Button Classes="small info" Content="⇄  Sincronizar com o save aberto" Command="{Binding SyncCommand}"
                     ToolTip.Tip="Marca na Pokédex do save aberto o que foi capturado/visto nos outros saves e o que você tem guardado (caixas e bank)" />
             <Button Classes="small" Content="⇄  Sincronizar todos os saves" Command="{Binding SyncAllCommand}"
                     ToolTip.Tip="Registra em cada save da pasta (e no aberto) o que foi capturado ou visto nos outros e o que está guardado nas caixas/bank. Os saves fechados são gravados na hora, com backup." />
-            <Button Classes="small" Content="⟳  Atualizar" Command="{Binding RefreshCommand}"
-                    ToolTip.Tip="Relê os saves da pasta, o save aberto e o bank" />
             <Button Classes="small accent" Content="✔  Completar Pokédex do save ▾" IsVisible="{Binding CanEditDex}"
                     ToolTip.Tip="Completar ou limpar a Pokédex do save aberto (vistas, capturadas, formas, gêneros e idiomas). Ctrl+Z desfaz.">
               <Button.Flyout>
@@ -1106,15 +972,23 @@
             </Button>
           </WrapPanel>
         </StackPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="3*,2*,1.4*,2*" ColumnSpacing="8" Margin="0,0,0,8">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="3*,2*,2*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
           <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
           <ComboBox Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="0"
                     ToolTip.Tip="Situação: possuída (está numa caixa, equipe ou no bank), capturada/vista (pela Pokédex dos saves)" />
-          <ComboBox Grid.Column="2" ItemsSource="{Binding TypeOptions}" SelectedIndex="{Binding TypeIndex}" HorizontalAlignment="Stretch" MinWidth="0" />
-          <ComboBox Grid.Column="3" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" HorizontalAlignment="Stretch" MinWidth="0"
+          <ComboBox Grid.Column="2" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" HorizontalAlignment="Stretch" MinWidth="0"
                     ToolTip.Tip="Contar tudo junto ou só um save (ou só o bank)" />
+          <ToggleButton Grid.Column="3" Content="◉  Só o save aberto" IsChecked="{Binding OnlyOpenSave}" IsEnabled="{Binding HasOpenSave}" Padding="10,4" FontSize="12"
+                        ToolTip.Tip="Mostra só a Pokédex do save aberto: o que ele viu, capturou e tem guardado, sem misturar com os outros saves nem com o bank" />
         </Grid>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="0,0,0,8">
+          <ToggleButton x:Name="DexAdvanced" Content="{Binding AdvancedFilterText}" IsChecked="{Binding ShowAdvancedFilters}" Padding="10,4" FontSize="12" ToolTip.Tip="Tipo, geração, Origin Dex, formas e gêneros" />
+          <Button Grid.Column="1" Classes="small" Content="✕  Limpar filtros" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" />
+          <TextBlock Grid.Column="2" Text="{Binding VisibleCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+        <StackPanel DockPanel.Dock="Top" IsVisible="{Binding ShowAdvancedFilters}">
+        <WrapPanel ItemSpacing="10" LineSpacing="6" Margin="0,0,0,8">
+          <ComboBox ItemsSource="{Binding TypeOptions}" SelectedIndex="{Binding TypeIndex}" MinWidth="150" AutomationProperties.Name="Tipo" />
           <ItemsControl ItemsSource="{Binding Generations}" VerticalAlignment="Center">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
@@ -1128,16 +1002,15 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
             <CheckBox Content="Origin Dex" IsChecked="{Binding OriginOnly}"
                       ToolTip.Tip="Só conta como possuída a espécie obtida na geração em que estreou: Bulbasaur da Gen 1, Vulpix de Alola da Gen 7. Os outros aparecem em “Onde estão” com a geração em que foram obtidos" />
             <CheckBox Content="Formas e gêneros" IsChecked="{Binding ShowForms}"
                       ToolTip.Tip="Cada forma (Alola, Galar, Unown A–?...) e cada gênero com sprite próprio vira uma entrada; formas só de batalha (Mega, Gigantamax) ficam de fora" />
-            <TextBlock Text="{Binding VisibleCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
           </StackPanel>
-        </Grid>
+        </WrapPanel>
         <!-- Categorias da lista de formas: o que entra na Living Dex (a forma normal sempre conta) -->
-        <WrapPanel DockPanel.Dock="Top" IsVisible="{Binding ShowForms}" ItemSpacing="12" LineSpacing="4" Margin="0,0,0,8">
+        <WrapPanel IsVisible="{Binding ShowForms}" ItemSpacing="12" LineSpacing="4" Margin="0,0,0,8">
           <TextBlock Text="Contam na Living Dex:" Classes="muted" FontSize="12" VerticalAlignment="Center" />
           <CheckBox Content="Formas regionais" IsChecked="{Binding IncludeRegional}" ToolTip.Tip="Formas de Alola, Galar, Hisui e Paldea" />
           <CheckBox Content="Diferenças de gênero" IsChecked="{Binding IncludeGender}"
@@ -1145,6 +1018,7 @@
           <CheckBox Content="Outras formas" IsChecked="{Binding IncludeOtherForms}" ToolTip.Tip="Unown, Vivillon, Pikachu de boné, Burmy, Rotom e as demais formas colecionáveis" />
           <CheckBox Content="Cremes da Alcremie" IsChecked="{Binding IncludeAlcremie}" ToolTip.Tip="Os 9 cremes da Alcremie (os doces não são contados)" />
         </WrapPanel>
+        </StackPanel>
         <Border DockPanel.Dock="Top" Classes="card dexStats" Margin="0,0,0,10">
           <StackPanel Spacing="6">
             <TextBlock Text="{Binding Stats}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
@@ -1175,6 +1049,8 @@
         </Border>
         <Panel>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+            <StackPanel x:Name="DexHeader" />
             <!-- Grade virtualizada: so os cartoes visiveis na tela sao criados (sao 1025 especies) -->
             <ItemsRepeater ItemsSource="{Binding VisibleCards}">
               <ItemsRepeater.Layout>
@@ -1215,13 +1091,18 @@
                 </DataTemplate>
               </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
+            <StackPanel IsVisible="{Binding HasNoCards}" HorizontalAlignment="Center" Spacing="10" Margin="0,24,0,0">
+              <c:EmptyState Art="search" ArtSize="80" Title="Nenhuma espécie com esses filtros." Hint="Os filtros ligados escondem todas as espécies da lista." />
+              <Button Content="✕  Limpar filtros" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" />
+            </StackPanel>
+            </StackPanel>
           </ScrollViewer>
           <TextBlock Text="Lendo saves e bank..." Classes="muted" IsVisible="{Binding IsBusy}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Panel>
       </DockPanel>
 
       <!-- Detalhes da especie selecionada -->
-      <Border Grid.Column="2" Classes="card" Width="{Binding $parent[UserControl].Bounds.Width, Converter={x:Static c:WidthPickConverter.Instance}, ConverterParameter='1400,320,250'}">
+      <Border Grid.Column="2" Classes="card dexSide" Classes.on="{Binding HasSelection}" Width="{Binding $parent[UserControl].Bounds.Width, Converter={x:Static c:WidthPickConverter.Instance}, ConverterParameter='1400,320,250'}">
         <Panel>
           <!-- Sem especie escolhida: resumo da colecao, o que falta por geracao e "proxima que falta" -->
           <ScrollViewer IsVisible="{Binding !HasSelection}">
@@ -1374,7 +1255,7 @@
   <!-- Pagina Encontros -->
   <!-- Pesquisa: todos os Pokemon dos saves abertos, da pasta e do bank -->
   <DataTemplate DataType="vm:SearchPageViewModel">
-    <DockPanel>
+    <DockPanel c:PhoneScroll.Host="{Binding #SearchHeader}">
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
         <Button Content="Pesquisa" Command="{Binding ShowSearchCommand}" />
         <Button Content="Duplicados" Command="{Binding ShowDuplicatesCommand}" ToolTip.Tip="Consultar cópias idênticas e vínculos registrados, sem alterar as fontes." />
@@ -1427,8 +1308,16 @@
         </ItemsControl>
         <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="muted" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
       </Grid>
-      <Panel IsVisible="{Binding ShowSearch}">
+      <!-- Um painel so para as duas abas: o ultimo filho do DockPanel ocupa a largura toda -->
+      <Panel>
+      <DockPanel IsVisible="{Binding ShowSearch}">
+      <Border DockPanel.Dock="Right" Width="290" Margin="10,0,0,0" Classes="summaryPane" IsVisible="{Binding HasSummary}">
+        <views:PokemonSummaryView DataContext="{Binding PokemonSummary}" />
+      </Border>
+      <Panel>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel>
+          <StackPanel x:Name="SearchHeader" />
           <!-- Lista virtualizada: so as linhas visiveis sao montadas -->
           <ItemsRepeater ItemsSource="{Binding Results}">
             <ItemsRepeater.Layout>
@@ -1436,7 +1325,8 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
               <DataTemplate x:DataType="vm:DbResultViewModel">
-                <Button Classes="homeRecent searchRow" ToolTip.Tip="{Binding OpenTip}" Margin="0,0,10,0"
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,10,0" ColumnSpacing="4">
+                <Button Classes="homeRecent searchRow" ToolTip.Tip="{Binding OpenTip}"
                         Command="{Binding $parent[ItemsRepeater].((vm:SearchPageViewModel)DataContext).OpenCommand}"
                         CommandParameter="{Binding}">
                   <Grid ColumnDefinitions="56,2*,3*,2*" ColumnSpacing="12">
@@ -1460,13 +1350,22 @@
                     </StackPanel>
                   </Grid>
                 </Button>
+                <Button Grid.Column="1" Classes="ghost" Content="ℹ" VerticalAlignment="Center" ToolTip.Tip="Resumo: ver os dados sem sair da pesquisa" AutomationProperties.Name="Ver o resumo"
+                        Command="{Binding $parent[ItemsRepeater].((vm:SearchPageViewModel)DataContext).InspectCommand}" CommandParameter="{Binding}" />
+                </Grid>
               </DataTemplate>
             </ItemsRepeater.ItemTemplate>
           </ItemsRepeater>
+          <!-- Dentro da rolagem: no celular os filtros tambem rolam, e o aviso fica sempre abaixo deles -->
+          <StackPanel IsVisible="{Binding HasNoResults}" HorizontalAlignment="Center" Spacing="10" Margin="0,24,0,0">
+            <c:EmptyState Art="search" Title="Nenhum Pokémon com esses filtros." Hint="Tente menos filtros ou outra parte do nome." />
+            <Button Content="✕  Limpar filtros" Command="{Binding ClearCommand}" HorizontalAlignment="Center" />
+          </StackPanel>
+          </StackPanel>
         </ScrollViewer>
         <TextBlock Text="Lendo saves e bank..." Classes="muted" IsVisible="{Binding IsBusy}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <c:EmptyState Art="search" Title="Nenhum Pokémon com esses filtros." Hint="Tente menos filtros ou outra parte do nome." IsVisible="{Binding HasNoResults}" />
       </Panel>
+      </DockPanel>
       <Grid IsVisible="{Binding ShowDuplicates}" RowDefinitions="Auto,*">
         <TextBlock Text="{Binding DuplicateSummary}" Classes="muted" TextWrapping="Wrap" />
         <ScrollViewer Grid.Row="1" IsVisible="{Binding ShowDuplicateList}">
@@ -1511,6 +1410,7 @@
           </ScrollViewer>
         </DockPanel>
       </Grid>
+      </Panel>
     </DockPanel>
   </DataTemplate>
 
@@ -1569,7 +1469,7 @@
               <DataTemplate x:DataType="vm:FlagRowViewModel">
                 <Border Classes="card" Padding="10,2" Margin="0,0,10,0">
                   <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
-                    <CheckBox IsChecked="{Binding IsSet}" MinWidth="0" />
+                    <CheckBox IsChecked="{Binding IsSet}" MinWidth="0" AutomationProperties.Name="{Binding Name}" />
                     <TextBlock Grid.Column="1" Text="{Binding Number}" MinWidth="72" Classes="muted" FontSize="12" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                     <TextBlock Grid.Column="3" Text="{Binding Category}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
@@ -1941,12 +1841,12 @@
                     <TextBlock Text="{Binding Number}" Classes="muted" />
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                   </StackPanel>
-                  <CheckBox Grid.Column="2" IsChecked="{Binding Speed}" HorizontalAlignment="Center" />
-                  <CheckBox Grid.Column="3" IsChecked="{Binding Power}" HorizontalAlignment="Center" />
-                  <CheckBox Grid.Column="4" IsChecked="{Binding Skill}" HorizontalAlignment="Center" />
-                  <CheckBox Grid.Column="5" IsChecked="{Binding Stamina}" HorizontalAlignment="Center" />
-                  <CheckBox Grid.Column="6" IsChecked="{Binding Jump}" HorizontalAlignment="Center" />
-                  <CheckBox Grid.Column="7" IsChecked="{Binding All}" HorizontalAlignment="Center" />
+                  <CheckBox Grid.Column="2" IsChecked="{Binding Speed}" HorizontalAlignment="Center" AutomationProperties.Name="Speed" />
+                  <CheckBox Grid.Column="3" IsChecked="{Binding Power}" HorizontalAlignment="Center" AutomationProperties.Name="Power" />
+                  <CheckBox Grid.Column="4" IsChecked="{Binding Skill}" HorizontalAlignment="Center" AutomationProperties.Name="Skill" />
+                  <CheckBox Grid.Column="5" IsChecked="{Binding Stamina}" HorizontalAlignment="Center" AutomationProperties.Name="Stamina" />
+                  <CheckBox Grid.Column="6" IsChecked="{Binding Jump}" HorizontalAlignment="Center" AutomationProperties.Name="Jump" />
+                  <CheckBox Grid.Column="7" IsChecked="{Binding All}" HorizontalAlignment="Center" AutomationProperties.Name="Todas" />
                 </Grid>
               </Border>
             </DataTemplate>
@@ -2356,7 +2256,9 @@
   <DataTemplate DataType="vm:BoxesPageViewModel">
     <DockPanel Classes="boxSwipe">
       <DockPanel DockPanel.Dock="Top" Margin="0,4,0,10">
-        <Button x:Name="SortButton" DockPanel.Dock="Right" Classes="small" Content="⇅  Ordenar" Margin="10,0,0,0" VerticalAlignment="Top"
+        <StackPanel x:Name="SortGroup" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0" VerticalAlignment="Top">
+        <c:HelpButton Topic="boxes" />
+        <Button x:Name="SortButton" Classes="small" Content="⇅  Ordenar"
                 ToolTip.Tip="Ordena a caixa aberta ou todas as caixas (Ctrl+Z desfaz)">
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -2379,8 +2281,9 @@
             </MenuFlyout>
           </Button.Flyout>
         </Button>
-      <!-- Espaco do tamanho do Ordenar: as abas ficam centralizadas na pagina; se nao couberem, rolam ate a atual (Controls/CenteredTabs.cs) -->
-      <Border x:Name="TabsSpacer" DockPanel.Dock="Left" Width="{Binding #SortButton.Bounds.Width}" Margin="0,0,10,0" />
+        </StackPanel>
+      <!-- Espaco do tamanho do grupo Ajuda + Ordenar: as abas ficam centralizadas na pagina; se nao couberem, rolam ate a atual (Controls/CenteredTabs.cs) -->
+      <Border x:Name="TabsSpacer" DockPanel.Dock="Left" Width="{Binding #SortGroup.Bounds.Width}" Margin="0,0,10,0" />
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" c:CenteredTabs.Spacer="{Binding #TabsSpacer}">
         <ItemsControl ItemsSource="{Binding BoxTabs}" HorizontalAlignment="Center">
           <ItemsControl.ItemsPanel>
@@ -2404,31 +2307,29 @@
         <Button Classes="boxArrow" Content="‹" FontSize="18" Command="{Binding PreviousBoxCommand}"
                 ToolTip.Tip="Caixa anterior (arraste um Pokémon até aqui para trocar de caixa)" />
         <!-- Espaco do tamanho do "⋯ Caixa": o titulo fica no centro da pagina, alinhado com as abas -->
-        <Border Grid.Column="1" Width="{Binding #BoxMenuButton.Bounds.Width}" />
+        <Panel Grid.Column="1" MinWidth="{Binding #BoxMenuButton.Bounds.Width}">
+          <Button Classes="small" Classes.accent="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BoxFilter.IsActive}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Content="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BoxFilter.ButtonText}" ToolTip.Tip="Destacar shiny, legalidade, tipo ou origem">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <views:BoxFilterView DataContext="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BoxFilter, FallbackValue={x:Null}}" />
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </Panel>
         <WrapPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" ItemSpacing="10">
           <TextBlock Text="🔒" Classes="title" VerticalAlignment="Center" IsVisible="{Binding IsLocked}" ToolTip.Tip="Caixa travada: destrave em “⋯ Caixa”" />
           <TextBlock Text="{Binding BoxName}" Classes="title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding BoxLabel}" Classes="muted" VerticalAlignment="Center" />
+          <Button Classes="ghost small" Command="{Binding RefreshOverviewCommand}" VerticalAlignment="Center" ToolTip.Tip="Ver todas as caixas" AutomationProperties.Name="Ver todas as caixas">
+            <TextBlock Classes="muted"><Run Text="{Binding BoxLabel}" /><Run Text="  ▾" /></TextBlock>
+            <Button.Flyout><Flyout Placement="Bottom"><views:BoxOverviewView Width="604" /></Flyout></Button.Flyout>
+          </Button>
         </WrapPanel>
         <!-- Acoes da caixa num menu so: o cabecalho cabe numa linha mesmo em 1100 px -->
         <Button x:Name="BoxMenuButton" Grid.Column="3" Classes="small" Content="⋯  Caixa" VerticalAlignment="Center"
                 ToolTip.Tip="Renomear, papel de parede, relatório CSV e equipe Showdown desta caixa">
           <Button.Flyout>
-            <Flyout Placement="BottomEdgeAlignedRight">
-              <StackPanel Spacing="8" MinWidth="250">
-                <Button Classes="small" HorizontalAlignment="Stretch" Content="{Binding LockText}" Command="{Binding ToggleLockCommand}" IsVisible="{Binding CanLock}"
-                        ToolTip.Tip="Caixa travada não muda: arrastar, excluir, aplicar, ordenar, colar e edição em lote são recusados até destravar. Fica salvo para este save." />
-                <Button Classes="small" HorizontalAlignment="Stretch" Content="✎  Renomear caixa" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}" />
-                <StackPanel Spacing="4" IsVisible="{Binding HasWallpapers}">
-                  <TextBlock Text="Papel de parede" Classes="muted" FontSize="12" />
-                  <ComboBox ItemsSource="{Binding Wallpapers}" SelectedIndex="{Binding WallpaperIndex}" HorizontalAlignment="Stretch" ToolTip.Tip="Papel de parede da caixa (salvo no jogo)" />
-                </StackPanel>
-                <Separator />
-                <Button Classes="small" HorizontalAlignment="Stretch" Content="⇩  Colar equipe Showdown nos slots vazios" Command="{Binding PasteShowdownCommand}" />
-                <Button Classes="small" HorizontalAlignment="Stretch" Content="⇧  Copiar a caixa (Showdown)" Command="{Binding CopyShowdownCommand}" />
-                <Button Classes="small" HorizontalAlignment="Stretch" Content="⭳  Exportar relatório (CSV)" Command="{Binding ExportReportCommand}" />
-              </StackPanel>
-            </Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight"><views:BoxMenuView /></Flyout>
           </Button.Flyout>
         </Button>
         <Button Grid.Column="4" Classes="boxArrow" Content="›" FontSize="18" Command="{Binding NextBoxCommand}"
@@ -2476,7 +2377,7 @@
           <Image x:Name="BoxWallpaperImage" Source="{Binding Wallpaper}" Stretch="UniformToFill" Opacity="{Binding WallpaperOpacity}" IsHitTestVisible="False"
                  Height="{Binding #BoxSlots.Bounds.Height}" VerticalAlignment="Top" ClipToBounds="True" />
           <!-- Top: esticada, a grade ficaria com a altura antiga do papel de parede (que copia a dela) e nunca encolheria -->
-          <ItemsControl x:Name="BoxSlots" VerticalAlignment="Top" ItemsSource="{Binding Slots}" Classes.fullWallpaper="{Binding IsFullWallpaper}">
+          <ItemsControl x:Name="BoxSlots" Classes="swipeContent" VerticalAlignment="Top" ItemsSource="{Binding Slots}" Classes.fullWallpaper="{Binding IsFullWallpaper}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="{Binding #BoxScroll.Bounds.Width, Converter={x:Static c:WidthToColumnsConverter.Instance}, ConverterParameter='112,6'}" />
@@ -2825,15 +2726,23 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
           <Button Classes="accent small" Content="{Binding RestartText}" Command="{Binding RestartCommand}" IsVisible="{Binding IsReadyToRestart}" />
           <Button Classes="small" Content="‹  Voltar" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).CloseHelpCommand}"
-                  ToolTip.Tip="Volta para onde você estava (Esc)" />
+                  IsVisible="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).IsNotPhone, FallbackValue=True}" ToolTip.Tip="Volta para onde você estava (Esc)" />
         </StackPanel>
       </Grid>
       <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedTab}">
         <TabItem Header="Funções">
           <DockPanel Margin="0,12,0,0">
-            <TextBox DockPanel.Dock="Top" Text="{Binding Filter}" PlaceholderText="🔍  Procurar uma função (ex.: bank, shiny, legalizar)"
-                     MaxWidth="920" HorizontalAlignment="Left" Width="920" Margin="0,0,0,12" />
-            <TextBlock DockPanel.Dock="Top" Text="Nenhuma função encontrada." Classes="muted" IsVisible="{Binding HasNoResults}" />
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="920" /></Grid.ColumnDefinitions>
+              <TextBox Text="{Binding Filter}" PlaceholderText="🔍  Procurar uma função (ex.: bank, shiny, legalizar)" />
+            </Grid>
+            <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,0,0,12">
+              <Button Classes="soft" Content="‹  Ver toda a ajuda" Command="{Binding ShowAllCommand}" IsVisible="{Binding HasTopic}" />
+              <Button Classes="small" Content="👋  Primeiros passos" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).OpenGuideCommand}" />
+              <Button Classes="small" Content="🐞  Relatar erro ou sugerir melhoria" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).OpenFeedbackCommand}" />
+              <Button Classes="small" Content="💬  Tirar uma dúvida" Command="{Binding OpenDiscussionsCommand}" ToolTip.Tip="Abre as Discussions do GitHub no navegador" />
+            </WrapPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Nenhuma função encontrada. Tente outra palavra ou veja toda a ajuda." Classes="muted" IsVisible="{Binding HasNoResults}" />
             <ScrollViewer>
               <ItemsControl ItemsSource="{Binding Sections}" MaxWidth="920" HorizontalAlignment="Left">
                 <ItemsControl.ItemTemplate>
@@ -3081,6 +2990,33 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://PKHeX.Modern.UI/Theme/Palette.axaml" />
       </ResourceDictionary.MergedDictionaries>
-    </ResourceDictionary>
+        <!-- Slot das grades de celular (FitGrid): o sprite enche a célula e as marcas ficam nos cantos -->
+    <DataTemplate x:Key="SlotTile" DataType="vm:SlotViewModel">
+      <Button Classes="slot tile" Classes.selected="{Binding IsSelected}" Classes.empty="{Binding IsEmpty}"
+              Classes.dropTarget="{Binding IsDropTarget}" Classes.match="{Binding IsMatch}" Classes.dimmed="{Binding IsDimmed}" Classes.marked="{Binding IsMarked}"
+              ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Accessible}"
+              Command="{Binding $parent[ItemsControl].((vm:SlotPageViewModel)DataContext).SelectSlotCommand}" CommandParameter="{Binding}">
+        <Panel>
+          <c:TypeGlow />
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" IsVisible="{Binding IsRoomy, RelativeSource={RelativeSource FindAncestor, AncestorType=c:FitGrid, Tree=Visual}, FallbackValue=False}">
+              <TextBlock Text="{Binding Title}" Classes="slotName" />
+              <TextBlock Text="{Binding Subtitle}" Classes="slotLevel" HorizontalAlignment="Center" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="?" FontWeight="Bold" IsVisible="{Binding IsUnknown}" HorizontalAlignment="Center" />
+            <Image Source="{Binding Sprite}" Stretch="Uniform" MaxHeight="68" />
+          </DockPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <TextBlock Text="✓" Classes="markCheck" FontSize="12" Padding="4,0" IsVisible="{Binding IsMarked}" />
+            <TextBlock Text="🔗" FontSize="11" IsVisible="{Binding IsAttached}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <TextBlock Text="★" Classes="shiny" FontSize="13" IsVisible="{Binding IsShiny}" />
+            <TextBlock Text="⚠" Classes="legalBad" FontSize="13" IsVisible="{Binding IsLegalBad}" />
+          </StackPanel>
+        </Panel>
+      </Button>
+    </DataTemplate>
+</ResourceDictionary>
   </Application.Resources>
 </Application>

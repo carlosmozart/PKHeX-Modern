@@ -37,6 +37,6 @@ public sealed partial class MainViewModel
             Status = "Living Dex aplicada em memória. Use Salvar para gravar o arquivo.";
             return true;
         }
-        catch (Exception ex) { Status = Loc.T("Não foi possível aplicar a Living Dex: ") + ex.Message; RefreshSlots(); return false; }
+        catch (Exception ex) { Status = Loc.T("Não foi possível aplicar a Living Dex: ") + FriendlyError.Text(ex); RefreshSlots(); return false; }
     }
 }

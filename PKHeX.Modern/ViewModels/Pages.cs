@@ -27,6 +27,10 @@ public abstract class PageViewModel : ViewModelBase
     public bool IsGroupStart => _groupHeader.Length > 0;
     /// <summary>Espaco acima da linha para o titulo do grupo (a linha em si tem altura fixa).</summary>
     public Avalonia.Thickness NavMargin => IsGroupStart ? new(0, 26, 0, 0.5) : new(0, 0.5);
+    private bool _isPinned;
+    /// <summary>Fixada no acesso rapido do Inicio (definido pelo MainViewModel).</summary>
+    public bool IsPinned { get => _isPinned; set { if (Set(ref _isPinned, value)) Raise(nameof(PinText)); } }
+    public string PinText => IsPinned ? "★  Tirar do acesso rápido" : "☆  Pôr no acesso rápido";
     /// <summary>Chamado quando a pagina altera o save (marca alteracoes nao exportadas).</summary>
     public Action? Changed { get; set; }
     /// <summary>Indica se a pagina se aplica ao save atual (ex.: jogos sem mochila).</summary>
@@ -41,6 +45,11 @@ public abstract class SlotPageViewModel(Action<SlotViewModel> select) : PageView
     /// <summary>Chamado depois que os slots sao recarregados (a busca global reaplica o destaque).</summary>
     public Action? SlotsLoaded { get; set; }
     public RelayCommand SelectSlotCommand { get; } = new(p => { if (p is SlotViewModel s) select(s); });
+    /// <summary>Sprites da caixa vizinha (-1 anterior, 1 próxima), para a prévia do deslize; null = não há.</summary>
+    public virtual IReadOnlyList<Avalonia.Media.Imaging.Bitmap?>? PeekBox(int direction) => null;
+    protected static IReadOnlyList<Avalonia.Media.Imaging.Bitmap?>? PeekBox(SaveFile? sav, int box) => sav is null || (uint)box >= sav.BoxCount ? null
+        : [.. Enumerable.Range(0, sav.BoxSlotCount).Select(i => PeekSprite(sav.GetBoxSlotAtIndex(box, i)))];
+    protected static Avalonia.Media.Imaging.Bitmap? PeekSprite(PKM? pk) => pk is null || CoreAdapter.IsEmpty(pk) ? null : SpriteService.GetSprite(pk);
     /// <summary>Colar/copiar varios sets Showdown (equipe e caixas; definidos pelo MainViewModel).</summary>
     public RelayCommand? PasteShowdownCommand { get; set; }
     public RelayCommand? CopyShowdownCommand { get; set; }
@@ -71,6 +80,7 @@ public sealed class BoxesPageViewModel : SlotPageViewModel
 
     public override string Title => "Caixas";
     public override string Icon => "▦";
+    public override IReadOnlyList<Avalonia.Media.Imaging.Bitmap?>? PeekBox(int direction) => PeekBox(_sav, CurrentBox + direction);
     public RelayCommand PreviousBoxCommand { get; }
     public RelayCommand NextBoxCommand { get; }
     public Func<string, string, string, System.Threading.Tasks.Task<string?>>? Prompt { get; set; }
@@ -155,6 +165,28 @@ public sealed class BoxesPageViewModel : SlotPageViewModel
     /// <summary>Mensagem na barra de status (definida pelo MainViewModel).</summary>
     public Action<string>? Status { get; set; }
 
+    /// <summary>Visão geral para saltar entre caixas. A ocupação é contada quando ela abre, não a cada mudança.</summary>
+    public IReadOnlyList<BoxOverviewItem> Overview { get; private set; } = [];
+    public RelayCommand RefreshOverviewCommand => _refreshOverview ??= new(() =>
+    {
+        if (_sav is not { } sav) return;
+        Overview = [.. Enumerable.Range(0, sav.BoxCount).Select(box =>
+        {
+            int filled = Enumerable.Range(0, sav.BoxSlotCount).Count(slot => !CoreAdapter.IsEmpty(CoreAdapter.GetBoxSlot(sav, box, slot)));
+            return new BoxOverviewItem(CoreAdapter.GetBoxName(sav, box), filled, sav.BoxSlotCount, box == CurrentBox, BoxLocks.IsLocked(sav, box),
+                new RelayCommand(() => CurrentBox = box));
+        })];
+        Raise(nameof(Overview));
+    });
+    private RelayCommand? _refreshOverview;
+    /// <summary>Ocupação curta, para o cabeçalho do celular: "12/30".</summary>
+    public string CountText => _sav is null ? "" : $"{FilledCount}/{Slots.Count}";
+    /// <summary>Quanto cabe na caixa aberta (destino das transferências).</summary>
+    public string RoomText => _sav is null ? "" : string.Format(Services.Loc.T("{0} vaga(s) nesta caixa"), Slots.Count(s => s.IsFree));
+    /// <summary>Colunas da grade do celular: 6, ou 5 nas caixas de 20 da Gen 1 e 2 (4 linhas).</summary>
+    public int GridColumns => Slots.Count == 20 ? 5 : 6;
+    public string BoxNumberText => _sav is null ? "" : $"{CurrentBox + 1}/{_sav.BoxCount}";
+
     private void RefreshLocks()
     {
         if (_sav is null) return;
@@ -215,6 +247,10 @@ public sealed class BoxesPageViewModel : SlotPageViewModel
         }
         Raise(nameof(BoxName));
         Raise(nameof(BoxLabel));
+        Raise(nameof(CountText));
+        Raise(nameof(RoomText));
+        Raise(nameof(GridColumns));
+        Raise(nameof(BoxNumberText));
         Raise(nameof(IsBoxEmpty));
         RefreshNames();
         RefreshWallpaper();
@@ -325,7 +361,7 @@ public sealed class BagPageViewModel(Action<string> status) : PageViewModel
         }
         catch (Exception ex)
         {
-            status($"Mochila indisponível: {ex.Message}");
+            status($"Mochila indisponível: {FriendlyError.Text(ex)}");
         }
         SelectedPouch = Pouches.FirstOrDefault();
         Raise(nameof(IsAvailable));

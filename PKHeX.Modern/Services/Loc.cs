@@ -107,7 +107,8 @@ public static class Loc
 
     private static Dictionary<string, string> _exact = [];
     private static List<(Regex Pattern, string Template, string Prefix)> _patterns = [];
-    private static readonly Dictionary<string, string> _cache = [];
+    // Concorrente: comparacoes e resumos de backup traduzem em segundo plano.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _cache = new(StringComparer.Ordinal);
     private static bool _hooked;
 
     /// <summary>Carrega o dicionario do idioma (portugues = sem traducao). Retorna false se nao houver dicionario.</summary>
@@ -145,13 +146,12 @@ public static class Loc
         {
             if (string.IsNullOrEmpty(pt) || string.IsNullOrEmpty(tr) || pt.StartsWith("//", StringComparison.Ordinal))
                 continue;
+            // " · {0} capturados": o texto junto e dividido no " · " antes de traduzir, entao o pedaco vale sem o separador.
+            if (Placeholder.IsMatch(pt) && pt.StartsWith(" · ", StringComparison.Ordinal) && tr.StartsWith(" · ", StringComparison.Ordinal))
+                AddPattern(pt[3..], tr[3..], single: true);
             if (Placeholder.IsMatch(pt))
             {
-                // Modelo: o texto fixo vira literal e cada {n} captura qualquer coisa (o menor trecho possivel).
-                var parts = PlaceholderSplit.Split(pt);
-                var names = Placeholder.Matches(pt).Select(m => m.Groups[1].Value).ToList();
-                var regex = "^" + string.Concat(parts.Select((p, i) => Regex.Escape(p) + (i < names.Count ? $"(?<p{names[i]}>.*?)" : ""))) + "$";
-                _patterns.Add((new Regex(regex, RegexOptions.Singleline | RegexOptions.CultureInvariant), tr, parts[0]));
+                AddPattern(pt, tr);
             }
             else
             {
@@ -170,6 +170,16 @@ public static class Loc
         }
         // Modelos com mais texto fixo primeiro (mais especificos).
         _patterns = [.. _patterns.OrderByDescending(p => p.Pattern.ToString().Length)];
+    }
+
+    /// <param name="single">So casa com um pedaco (o valor nao pode conter " · "), senao engoliria os vizinhos.</param>
+    private static void AddPattern(string pt, string tr, bool single = false)
+    {
+        // Modelo: o texto fixo vira literal e cada {n} captura qualquer coisa (o menor trecho possivel).
+        var parts = PlaceholderSplit.Split(pt);
+        var names = Placeholder.Matches(pt).Select(m => m.Groups[1].Value).ToList();
+        var regex = "^" + string.Concat(parts.Select((p, i) => Regex.Escape(p) + (i < names.Count ? $"(?<p{names[i]}>{(single ? "(?:(?! · ).)*?" : ".*?")})" : ""))) + "$";
+        _patterns.Add((new Regex(regex, RegexOptions.Singleline | RegexOptions.CultureInvariant), tr, parts[0]));
     }
 
     private static readonly Regex Placeholder = new(@"\{(\d+)\}", RegexOptions.Compiled);

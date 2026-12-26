@@ -18,7 +18,15 @@ public sealed class BankPageViewModel : SlotPageViewModel
     public BankDetailsViewModel? Details { get => _details; set { if (Set(ref _details, value)) { Raise(nameof(HasDetails)); Raise(nameof(ShowSelectors)); } } }
     public bool HasDetails => Details is not null;
     public bool ShowSelectors => App.ShowShortcuts || !HasDetails;
-    public double DetailsMaxHeight => App.ShowShortcuts ? 250 : 200;
+    public double DetailsMaxHeight { get; private set; } = 250;
+    /// <summary>Em janelas baixas a consulta encolhe (e rola), para sobrar pelo menos uma fileira da grade.</summary>
+    public void FitDetails(double windowHeight)
+    {
+        var height = windowHeight > 0 ? System.Math.Clamp(windowHeight - 470, 130, App.ShowShortcuts ? 250 : 200) : 250;
+        if (height == DetailsMaxHeight) return;
+        DetailsMaxHeight = height;
+        Raise(nameof(DetailsMaxHeight));
+    }
     public Func<Task>? ExportDetails { get; set; }
     public Func<string, Task>? CopyDetails { get; set; }
     private readonly Func<string, string, string, Task<string?>> _prompt;
@@ -72,7 +80,7 @@ public sealed class BankPageViewModel : SlotPageViewModel
         }
         catch (Exception ex)
         {
-            _status($"Não deu para ordenar: {ex.Message}");
+            _status($"Não deu para ordenar: {FriendlyError.Text(ex)}");
         }
         Sorted?.Invoke();
         LoadBox();
@@ -139,6 +147,8 @@ public sealed class BankPageViewModel : SlotPageViewModel
     public override string Title => "Bank";
     public override string Icon => "🏦";
 
+    public override IReadOnlyList<Avalonia.Media.Imaging.Bitmap?>? PeekBox(int direction) =>
+        Boxes.ElementAtOrDefault(BoxIndex + direction) is { } box ? [.. BankStorage.ReadBox(box).Take(BankStorage.SlotsPerBox).Select(PeekSprite)] : null;
     public RelayCommand PreviousBoxCommand { get; }
     public RelayCommand NextBoxCommand { get; }
     public RelayCommand NewBankCommand { get; }
@@ -183,7 +193,15 @@ public sealed class BankPageViewModel : SlotPageViewModel
     }
 
     public BankBox? CurrentBox => (uint)_boxIndex < (uint)Boxes.Count ? Boxes[_boxIndex] : null;
+    /// <summary>Banco e caixa numa linha, com a ocupação: "Shinies › Caixa 2 · 12/30".</summary>
+    public string BoxPlaceText => CurrentBox is { } box ? Loc.T(box.Name) : "";
+    /// <summary>Banco e ocupação, em cima do nome da caixa (celular): "Shinies · 12/30".</summary>
+    public string BankPlaceText => CurrentBox is null ? _bank ?? "" : $"{_bank} · {Slots.Count(s => !s.IsEmpty)}/{Slots.Count}";
+    public string PlaceText => CurrentBox is { } box ? $"{_bank} › {Loc.T(box.Name)} · {Slots.Count(s => !s.IsEmpty)}/{Slots.Count}" : _bank ?? "";
     public string Summary { get; private set; } = "";
+    /// <summary>Caixa sem nenhum Pokémon: a tela explica como guardar um.</summary>
+    public bool IsBoxEmpty => Slots.Count > 0 && Slots.All(s => s.IsEmpty);
+    public string RoomText => string.Format(Loc.T("{0} vaga(s) nesta caixa"), Slots.Count(s => s.IsFree));
 
     /// <summary>O bank nao depende do save; so recarrega (o save aberto aparece na tela da direita).</summary>
     public override void Load(SaveFile sav) => Reload();
@@ -273,7 +291,7 @@ public sealed class BankPageViewModel : SlotPageViewModel
                 Variants.Add(new BankVariantViewModel(v,
                     new RelayCommand(() => { if (UseVariant is { } use) _ = use(pk, v); }),
                     new RelayCommand(() => _ = DeleteVariantAsync(pk, v))));
-            VariantsTitle = $"VARIANTES DE {(pk.IsEgg ? "OVO" : CoreAdapter.SpeciesNames[pk.Species].ToUpperInvariant())} · ORIGINAL {pk.Extension.ToUpperInvariant()}";
+            VariantsTitle = $"VARIANTES DE {(pk.IsEgg ? "OVO" : CoreAdapter.GetSpeciesName(pk.Species).ToUpperInvariant())} · ORIGINAL {pk.Extension.ToUpperInvariant()}";
         }
         Raise(nameof(HasVariants));
     }
@@ -281,7 +299,7 @@ public sealed class BankPageViewModel : SlotPageViewModel
     private async Task DeleteVariantAsync(PKM original, BankVariant variant)
     {
         if (!await _confirm("Excluir variante?",
-                $"A versão {variant.Pk.Extension.ToUpperInvariant()} de {CoreAdapter.SpeciesNames[variant.Pk.Species]} (Nv. {variant.Pk.CurrentLevel}) será apagada. O original do bank não muda.",
+                $"A versão {variant.Pk.Extension.ToUpperInvariant()} de {CoreAdapter.GetSpeciesName(variant.Pk.Species)} (Nv. {variant.Pk.CurrentLevel}) será apagada. O original do bank não muda.",
                 "Excluir"))
             return;
         try
@@ -291,7 +309,7 @@ public sealed class BankPageViewModel : SlotPageViewModel
         }
         catch (Exception ex)
         {
-            _status($"Não deu para excluir a variante: {ex.Message}");
+            _status($"Não deu para excluir a variante: {FriendlyError.Text(ex)}");
         }
         LoadBox();
         var slot = Slots.FirstOrDefault(s => s.Pkm is { } p && !CoreAdapter.IsEmpty(p) && BankLinks.IdOf(p) == BankLinks.IdOf(original));
@@ -325,6 +343,9 @@ public sealed class BankPageViewModel : SlotPageViewModel
             : $"{BankStorage.CountBank(_bank)} Pokémon no banco · caixa {_boxIndex + 1} de {Boxes.Count}";
         Raise(nameof(Summary));
         Raise(nameof(CurrentBox));
+        Raise(nameof(PlaceText)); Raise(nameof(BoxPlaceText)); Raise(nameof(BankPlaceText));
+        Raise(nameof(IsBoxEmpty));
+        Raise(nameof(RoomText));
         Raise(nameof(AttachedText));
         PreviousBoxCommand.NotifyCanExecuteChanged();
         NextBoxCommand.NotifyCanExecuteChanged();
@@ -397,7 +418,7 @@ public sealed class BankVariantViewModel(BankVariant variant, RelayCommand use, 
     public BankVariant Variant { get; } = variant;
     public Avalonia.Media.Imaging.Bitmap? Sprite { get; } = SpriteService.GetSprite(variant.Pk);
     public string Format { get; } = variant.Pk.Extension.ToUpperInvariant();
-    public string Title { get; } = $"{(variant.Pk.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[variant.Pk.Species])} · Nv. {variant.Pk.CurrentLevel}";
+    public string Title { get; } = $"{(variant.Pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(variant.Pk.Species))} · Nv. {variant.Pk.CurrentLevel}";
     public string Detail { get; } = $"Formato da Gen {variant.Pk.Format} · origem {GameInfo.GetVersionName(variant.Pk.Version)} · guardada em {variant.Saved:dd/MM/yyyy HH:mm}";
     public RelayCommand UseCommand { get; } = use;
     public RelayCommand DeleteCommand { get; } = delete;

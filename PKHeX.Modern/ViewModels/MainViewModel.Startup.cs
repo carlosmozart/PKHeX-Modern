@@ -28,6 +28,8 @@ public sealed partial class MainViewModel
             if (share)
                 await Help.ShareDiagnosticAsync();
         }
+        bool opensLast = path is null && openLast && Settings.OpenLastSaveOnStartup && HasLastSave;
+        OfferGuide(somethingElseFirst: leftover is not null || path is not null || opensLast);
         if (path is not null)
             await OpenAsync(path);
         else if (openLast && Settings.OpenLastSaveOnStartup && HasLastSave)

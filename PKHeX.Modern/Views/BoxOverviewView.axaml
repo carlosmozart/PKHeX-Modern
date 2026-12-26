@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.BoxOverviewView"
+             x:DataType="vm:BoxesPageViewModel">
+  <!-- Visão geral: todas as caixas com nome e ocupação; tocar vai para a caixa -->
+  <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Disabled">
+    <ItemsControl ItemsSource="{Binding Overview}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemWidth="148" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:BoxOverviewItem">
+          <Button Classes="boxCard" Classes.current="{Binding IsCurrent}" Command="{Binding GoCommand}" AutomationProperties.Name="{Binding Accessible}">
+            <StackPanel Spacing="3">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                <TextBlock Text="🔒" FontSize="11" IsVisible="{Binding IsLocked}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+              </Grid>
+              <ProgressBar Classes="dexProgress" Value="{Binding Percent}" Maximum="100" />
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>

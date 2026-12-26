@@ -13,6 +13,9 @@ namespace PKHeX.Modern.Services;
 public static class CoreAdapter
 {
     public static IReadOnlyList<string> SpeciesNames => GameInfo.Strings.specieslist;
+    /// <summary>Nome da especie, ou "#2000" quando ela nao esta no catalogo (ROM modificada). Nunca lanca erro nem troca por outra especie.</summary>
+    public static string GetSpeciesName(int species)
+        => (uint)species < (uint)SpeciesNames.Count && SpeciesNames[species] is { Length: > 0 } name ? name : $"#{species}";
     public static IReadOnlyList<string> MoveNames => GameInfo.Strings.movelist;
     /// <summary>Lista geral de itens (numeracao da Gen 4+). Para um Pokemon ou save, use <see cref="GetItemNames(PKM)"/>.</summary>
     public static IReadOnlyList<string> ItemNames => GameInfo.Strings.itemlist;
@@ -572,7 +575,7 @@ public static class CoreAdapter
             }
             if (converted.Species > sav.MaxSpeciesID || converted.Species == 0)
             {
-                error = $"{SpeciesNames[pk.Species]} não existe em {GetGameName(sav)}.";
+                error = $"{GetSpeciesName(pk.Species)} não existe em {GetGameName(sav)}.";
                 return null;
             }
             if (!IsFormInGame(sav, converted, out error))
@@ -600,7 +603,7 @@ public static class CoreAdapter
             return true;
         if (pk.Form == 0 || !sav.Personal.IsPresentInGame(pk.Species, 0))
         {
-            error = $"{SpeciesNames[pk.Species]} não existe em {GetGameName(sav)}.";
+            error = $"{GetSpeciesName(pk.Species)} não existe em {GetGameName(sav)}.";
             return false;
         }
         string form;
@@ -610,7 +613,7 @@ public static class CoreAdapter
             form = pk.Form < names.Length && !string.IsNullOrWhiteSpace(names[pk.Form]) ? names[pk.Form] : $"#{pk.Form}";
         }
         catch { form = $"#{pk.Form}"; }
-        error = $"{SpeciesNames[pk.Species]} ({form}) não existe em {GetGameName(sav)}.";
+        error = $"{GetSpeciesName(pk.Species)} ({form}) não existe em {GetGameName(sav)}.";
         return false;
     }
 
@@ -669,7 +672,7 @@ public static class CoreAdapter
         }
         catch
         {
-            lines.Add(SpeciesNames[pk.Species]);
+            lines.Add(GetSpeciesName(pk.Species));
         }
         try
         {
@@ -698,7 +701,7 @@ public static class CoreAdapter
         if (!ShowdownParsing.TryParseAnyLanguage(text, out var set) || set.Species == 0)
             return "Texto Showdown inválido.";
         if (set.Species > pk.MaxSpeciesID) // o formato cortaria o numero e trocaria a especie (Sprigatito → Genesect na Gen 5)
-            return $"{(set.Species < SpeciesNames.Count ? SpeciesNames[set.Species] : "Esta espécie")} não existe neste jogo.";
+            return $"{(set.Species < SpeciesNames.Count ? GetSpeciesName(set.Species) : "Esta espécie")} não existe neste jogo.";
         pk.ApplySetDetails(set);
         return set.InvalidLines.Count == 0 ? null : $"{set.InvalidLines.Count} linha(s) ignorada(s).";
     }
@@ -1076,7 +1079,7 @@ public static class CoreAdapter
                 : m.Species is (ushort)Species.Espeon or (ushort)Species.Umbreon && sylveonReady ? "Sylveon tem prioridade; remova o golpe Fairy para escolher esta evolução"
                 : sav?.Version is GameVersion.FR or GameVersion.LG && m.Method is EvolutionType.LevelUpFriendshipMorning or EvolutionType.LevelUpFriendshipNight ? "FireRed/LeafGreen não têm ciclo de dia/noite para esta evolução"
                 : null;
-            list.Add(new(m.Species, form, SpeciesNames[m.Species], requirement, m.Method, blocked));
+            list.Add(new(m.Species, form, GetSpeciesName(m.Species), requirement, m.Method, blocked));
         }
         return list;
     }
@@ -1115,11 +1118,11 @@ public static class CoreAdapter
             int item = m.Method == EvolutionType.TradeHeldItem ? m.Argument
                 : pk.Context == EntityContext.Gen2 && Gen2TradeItems.TryGetValue(m.Species, out var name2) ? FindItem(items, name2) : 0;
             var requirement = m.Method == EvolutionType.TradeShelmetKarrablast
-                ? $"troca por um {SpeciesNames[pk.Species == (ushort)PKHeX.Core.Species.Shelmet ? (ushort)PKHeX.Core.Species.Karrablast : (ushort)PKHeX.Core.Species.Shelmet]}"
+                ? $"troca por um {GetSpeciesName(pk.Species == (ushort)PKHeX.Core.Species.Shelmet ? (ushort)PKHeX.Core.Species.Karrablast : (ushort)PKHeX.Core.Species.Shelmet)}"
                 : item > 0 ? $"troca segurando {(item < items.Count && items[item].Length > 0 ? items[item] : $"item #{item}")}"
                 : "troca";
             var blocked = held == "Everstone" ? "está segurando uma Everstone, que impede a evolução" : null;
-            list.Add(new TradeEvolution(m.Species, m.GetDestinationForm(pk.Form), SpeciesNames[m.Species], requirement, item, blocked));
+            list.Add(new TradeEvolution(m.Species, m.GetDestinationForm(pk.Form), GetSpeciesName(m.Species), requirement, item, blocked));
         }
         return list;
     }
@@ -1169,7 +1172,7 @@ public static class CoreAdapter
             string requirement = (pk.CurrentLevel == 100 ? "usar Rare Candy no nível 100" : "subir 1 nível")
                 + (raise ? $", Beauty sobe de {stats.ContestBeauty} para {m.Argument}" : $", Beauty ≥ {m.Argument}")
                 + (GetHeldItemName(pk) == "Everstone" ? ", tira a Everstone" : "");
-            list.Add(new(m.Species, form, SpeciesNames[m.Species], requirement, 0, blocked));
+            list.Add(new(m.Species, form, GetSpeciesName(m.Species), requirement, 0, blocked));
         }
         return list;
     }
@@ -1239,7 +1242,7 @@ public static class CoreAdapter
                 EvolutionType.UseItemFemale when pk.Gender != 1 => "só fêmeas evoluem assim",
                 _ => null,
             };
-            list.Add(new ItemEvolution(m.Species, m.GetDestinationForm(pk.Form), SpeciesNames[m.Species], requirement, item, blocked));
+            list.Add(new ItemEvolution(m.Species, m.GetDestinationForm(pk.Form), GetSpeciesName(m.Species), requirement, item, blocked));
         }
         return list;
     }
@@ -1249,7 +1252,7 @@ public static class CoreAdapter
     {
         bool nicknamed = pk.IsNicknamed;
         int abilitySlot = pk.AbilityNumber switch { 2 => 1, 4 => 2, _ => 0 };
-        var from = SpeciesNames[pk.Species];
+        var from = GetSpeciesName(pk.Species);
         pk.Species = evo.Species;
         pk.Form = evo.Form;
         if (!nicknamed)
@@ -1273,7 +1276,7 @@ public static class CoreAdapter
 
         bool nicknamed = pk.IsNicknamed;
         int abilitySlot = pk.AbilityNumber switch { 2 => 1, 4 => 2, _ => 0 };
-        var from = SpeciesNames[pk.Species];
+        var from = GetSpeciesName(pk.Species);
         pk.Species = evo.Species;
         pk.Form = evo.Form;
         if (!nicknamed)

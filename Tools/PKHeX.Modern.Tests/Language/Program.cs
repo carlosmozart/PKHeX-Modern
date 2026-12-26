@@ -37,8 +37,10 @@ BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(
 // Unidade: exato, modelo, frases juntadas, prefixo de icone e texto sem traducao.
 Check("carrega " + lang, Loc.Load(lang) && Loc.IsTranslating);
 Check("exato", Loc.T("Caixas") == Pick("Boxes", "Cajas", "盒子"));
-Check("modelo", Loc.T("Pikachu gravado em caixa 1, slot 2. Lembre-se de salvar.") == Pick("Pikachu written to box 1, slot 2. Remember to save.",
-    "Pikachu grabado en caja 1, casilla 2. Recuerda guardar.", "Pikachu 已写入 盒子 1，格子 2。别忘了保存。"));
+Check("modelo", Loc.T("Pikachu aplicado em caixa 1, slot 2. Falta salvar no arquivo.") == Pick("Pikachu applied to box 1, slot 2. Not saved to the file yet.",
+    "Pikachu aplicado en caja 1, casilla 2. Falta guardar en el archivo.", "Pikachu 已应用到 盒子 1，格子 2。尚未保存到文件。"));
+Check("pedacos com separador", foreign ? !Loc.T("3 save(s) · 2 arquivo(s) ignorado(s) por não serem saves reconhecidos").Contains("reconhecidos")
+    && Loc.T("38h 12m · $45.300 · 20 capturados") == "38h 12m · $45.300 · " + Pick("20 caught", "20 capturados", "已捕获 20") : Loc.T("38h 12m · 20 capturados") == "38h 12m · 20 caught");
 Check("modelo aninhado", Loc.T("Pikachu ({0})".Replace("{0}", "x")) == "Pikachu (x)");
 Check("nome do jogo intacto", Loc.T("Pikachu") == "Pikachu" && Loc.T("Thunderbolt") == "Thunderbolt");
 Check("frases juntadas", Loc.T("Nada para desfazer (Ctrl+Z). Nada para refazer (Ctrl+Y).") is var j && !j.Contains("desfazer") && !j.Contains("refazer"));
@@ -194,6 +196,21 @@ var backupsTask=vm.SaveManager.RefreshBackupsAsync();while(!backupsTask.IsComple
 var prefs=win.GetVisualDescendants().OfType<Button>().Single(b=>b.Name=="PrefsButton");prefs.Flyout!.ShowAt(prefs);Scan("Theme preferences",(prefs.Flyout as Flyout)?.Content as Control);prefs.Flyout.Hide();
 App.ShowShortcuts=false;vm.IsTouchUI=true;vm.CurrentPage=vm.Boxes;vm.TouchSelectionMode=true;Scan("Touch selection");
 prefs.Flyout.ShowAt(prefs);Scan("Touch preferences",(prefs.Flyout as Flyout)?.Content as Control);prefs.Flyout.Hide();
+
+// Telas da apresentacao, do contato e do celular.
+vm.TouchSelectionMode=false;vm.CurrentPage=vm.Home;vm.OpenGuide();
+for(int g=0;g<4;g++){vm.Guide!.Step=g;Scan("Guia "+(g+1));}
+vm.Back();Pump();vm.OpenFeedback();Scan("Contato");vm.Back();Pump();
+win.Content=null;var phoneShell=new MobileShell(vm);win.Width=892;win.Height=412;win.Content=phoneShell;Pump();
+foreach(var page in new PageViewModel[]{vm.Home}.Concat(vm.Pages)){vm.CurrentPage=page;Scan("Celular "+page.Title);}
+vm.CurrentPage=vm.Boxes;
+{
+    var select=vm.SelectSlotAsync(vm.Boxes.Slots[0]);
+    for(int w=0;w<2000&&!select.IsCompleted;w++){Pump(1);if(vm.Dialog is not null){Scan("Celular pergunta");vm.Dialog?.Complete(true);}System.Threading.Thread.Sleep(5);}
+    Check("celular: slot selecionado",select.IsCompletedSuccessfully);
+}
+Scan("Celular resumo");vm.ExpandEditorCommand.Execute(null);Scan("Celular editor");
+win.Content=originalContent;win.Width=1440;win.Height=900;App.ShowShortcuts=true;vm.IsTouchUI=false;Pump();
 
 if (foreign) File.WriteAllLines(Path.Combine(work, "untranslated.txt"), untranslated.Select(m => $"{m.Value}\t{m.Key.Replace("\n", " ")}"));
 File.WriteAllLines(Path.Combine(work, "missing.txt"), missing.Select(m => $"{m.Value}\t{m.Key.Replace("\n", "\n")}"));

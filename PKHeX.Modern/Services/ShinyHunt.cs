@@ -158,7 +158,7 @@ public static class ShinyHuntCsv
         void Line(IEnumerable<string> cells) => text.AppendJoin(',', cells.Select(BoxReport.Escape)).Append("\r\n");
     }
 
-    private static string Name(ushort species) => species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[species] : $"#{species}";
+    private static string Name(ushort species) => CoreAdapter.GetSpeciesName(species);
     private static string Game(int version) => EncounterDatabase.GetVersionName((GameVersion)version);
     private static string N(long value) => value.ToString(CultureInfo.InvariantCulture);
     private static string Date(DateTime d) => d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);

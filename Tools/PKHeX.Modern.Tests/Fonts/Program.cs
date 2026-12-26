@@ -28,7 +28,6 @@ var vm = new MainViewModel(settings);
 var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show();
 void Pump(int n = 12) { for (int i = 0; i < n; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
 vm.Open(path); Pump();
-string Used() => Application.Current!.Resources["AppFontFamily"] is FontFamily f ? f.Name : "?";
 string NavFont() => win.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Caixas").FontFamily.Name;
 FontOptionViewModel Opt(string key) => vm.FontOptions.First(o => o.Font.Key == key);
 

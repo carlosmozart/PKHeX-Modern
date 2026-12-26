@@ -40,13 +40,21 @@
   </UserControl.DataTemplates>
   <StackPanel Spacing="12">
 
+    <!-- Básico e Avançado mostram o mesmo Pokémon: trocar não muda nem perde nada -->
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
+      <Button x:Name="BasicButton" Classes="small" Classes.accent="{Binding IsBasic}" Content="Básico" Command="{Binding BasicCommand}" ToolTip.Tip="Só o essencial: identificação, nível, natureza, habilidade, item e golpes" />
+      <Button x:Name="AdvancedButton" Grid.Column="1" Classes="small" Classes.accent="{Binding IsAdvanced}" Content="Avançado" Command="{Binding AdvancedCommand}" ToolTip.Tip="Todas as abas: IVs, EVs, encontro, treinador, fitas e dados técnicos" />
+      <TextBlock Grid.Column="2" Text="IVs, EVs, encontro e fitas ficam em Avançado." Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding IsBasic}" />
+      <c:HelpButton Grid.Column="3" Topic="editor" />
+    </Grid>
+
     <!-- Cabecalho: ficha do Pokemon (brilho do tipo, nivel e natureza, bola e jogo de origem) -->
     <Border Classes="card hero" ClipToBounds="True">
       <Panel>
       <Border Background="{Binding CardGlow}" Margin="-12" IsHitTestVisible="False" />
       <Grid ColumnDefinitions="Auto,*">
         <Panel VerticalAlignment="Top">
-          <Border Classes="spriteWell" Width="112" Height="100">
+          <Border Classes="spriteWell heroWell">
             <Image Source="{Binding Sprite}" Stretch="Uniform" />
           </Border>
           <!-- Brilho ✦ ao ficar legal ou shiny (Controls/Effects.cs) -->
@@ -101,7 +109,7 @@
                 <TextBlock Text="{Binding CardBallName}" FontSize="12" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Border Classes="chip originChip" IsVisible="{Binding HasCardOrigin}" ToolTip.Tip="Jogo de origem">
+            <Border Classes="chip originChip" VerticalAlignment="Center" IsVisible="{Binding HasCardOrigin}" ToolTip.Tip="Jogo de origem">
               <TextBlock Text="{Binding CardOrigin}" />
             </Border>
           </WrapPanel>
@@ -142,7 +150,7 @@
               <TextBlock Text="GERAL" Classes="section" Margin="0,0,0,8" />
               <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                 <TextBlock Text="Apelido" VerticalAlignment="Center" />
-                <TextBox Grid.Column="1" Text="{Binding Nickname}" />
+                <TextBox Grid.Column="1" Text="{Binding Nickname}" MaxLength="{Binding NicknameLength}" PlaceholderText="{Binding DefaultNickname}" />
                 <TextBlock Grid.Row="1" Text="Espécie" VerticalAlignment="Center" />
                 <!-- Lista inteira ao tocar; digitar filtra (contém, ex.: chu) -->
                 <c:FullListAutoComplete Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SpeciesNames}"
@@ -153,11 +161,11 @@
                   <Slider Minimum="1" Maximum="100" Value="{Binding Level}" IsSnapToTickEnabled="True" TickFrequency="1" />
                   <NumericUpDown Grid.Column="1" Width="110" Minimum="1" Maximum="100" FormatString="0" Value="{Binding Level}" />
                 </Grid>
-                <TextBlock Grid.Row="3" Text="Natureza" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="3" Text="Natureza" VerticalAlignment="Center" IsVisible="{Binding HasNature}" />
                 <ComboBox Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch"
-                          ItemsSource="{Binding NatureList}" SelectedIndex="{Binding Nature}" />
-                <TextBlock Grid.Row="4" Text="Item" VerticalAlignment="Center" />
-                <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                          IsVisible="{Binding HasNature}" ItemsSource="{Binding NatureList}" SelectedIndex="{Binding Nature}" />
+                <TextBlock Grid.Row="4" Text="Item" VerticalAlignment="Center" IsVisible="{Binding HasHeldItem}" />
+                <Grid Grid.Row="4" Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding HasHeldItem}">
                   <Image Source="{Binding HeldItemIcon}" Width="24" Height="24" IsVisible="{Binding HasItem}" VerticalAlignment="Center"
                          ToolTip.Tip="{Binding HeldItemTip}" />
                   <c:FullListAutoComplete Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ItemOptions}" SelectedItem="{Binding SelectedItem}"
@@ -173,8 +181,8 @@
                   <Button Grid.Column="2" Classes="ghost small" Content="✕" Command="{Binding ClearItemCommand}"
                           IsVisible="{Binding HasItem}" ToolTip.Tip="Remover item" />
                 </Grid>
-                <TextBlock Grid.Row="5" Text="Habilidade" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding AbilityOptions}"
+                <TextBlock Grid.Row="5" Text="Habilidade" VerticalAlignment="Center" IsVisible="{Binding HasAbility}" />
+                <ComboBox Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" IsVisible="{Binding HasAbility}" ItemsSource="{Binding AbilityOptions}"
                           SelectedItem="{Binding SelectedAbility}" ItemTemplate="{StaticResource ComboItemTemplate}"
                           ToolTip.Tip="{Binding AbilityTip}" />
                 <TextBlock Grid.Row="6" Text="Forma" VerticalAlignment="Center" IsVisible="{Binding HasForms}" />
@@ -253,7 +261,10 @@
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button Content="{Binding ActionText}" Command="{Binding Action}" IsVisible="{Binding HasAction}" Classes="small" />
+                        <WrapPanel ItemSpacing="6" LineSpacing="6">
+                          <Button Content="{Binding ActionText}" Command="{Binding Action}" IsVisible="{Binding HasAction}" Classes="small" />
+                          <Button Content="Ir ao campo" Command="{Binding GoToCommand}" IsVisible="{Binding CanGoTo}" Classes="small" ToolTip.Tip="Abre a aba onde este dado é editado" />
+                        </WrapPanel>
                       </StackPanel>
                     </Expander>
                   </DataTemplate>
@@ -281,7 +292,7 @@
 
         </StackPanel>
       </TabItem>
-      <TabItem Header="Atributos">
+      <TabItem Header="Atributos" IsVisible="{Binding IsAdvanced}">
         <StackPanel Spacing="12" Margin="0,12,0,0" IsEnabled="{Binding CanEdit}">
           <!-- Atributos -->
           <Border Classes="card" IsVisible="{Binding HasHiddenPower}">
@@ -437,7 +448,7 @@
 
         </StackPanel>
       </TabItem>
-      <TabItem Header="Encontro">
+      <TabItem Header="Encontro" IsVisible="{Binding IsAdvanced}">
         <StackPanel Spacing="12" Margin="0,12,0,0" IsEnabled="{Binding CanEdit}">
           <!-- Encontro -->
           <Border Classes="card">
@@ -470,7 +481,7 @@
           </Border>
         </StackPanel>
       </TabItem>
-      <TabItem Header="Treinador">
+      <TabItem Header="Treinador" IsVisible="{Binding IsAdvanced}">
         <StackPanel Spacing="12" Margin="0,12,0,0" IsEnabled="{Binding CanEdit}">
           <!-- Treinador original -->
           <Border Classes="card">
@@ -490,7 +501,7 @@
           </Border>
         </StackPanel>
       </TabItem>
-      <TabItem Header="Extras">
+      <TabItem Header="Extras" IsVisible="{Binding IsAdvanced}">
         <StackPanel Spacing="12" Margin="0,12,0,0" IsEnabled="{Binding CanEdit}">
           <Border Classes="card" IsVisible="{Binding HasPokerus}">
             <StackPanel Spacing="8">
@@ -583,7 +594,7 @@
           </Border>
         </StackPanel>
       </TabItem>
-      <TabItem Header="Fitas e memórias">
+      <TabItem Header="Fitas e memórias" IsVisible="{Binding IsAdvanced}">
         <StackPanel Spacing="12" Margin="0,12,0,0" IsEnabled="{Binding CanEdit}">
           <!-- Fitas -->
           <Border Classes="card" IsVisible="{Binding HasRibbons}">
@@ -633,8 +644,5 @@
       <TextBlock TextWrapping="Wrap" FontSize="12"
                  Text="🛡 Modo legal: este Pokémon está ilegal e não pode ser aplicado. Use ✨ Legalizar ou as correções sugeridas na aba Visão geral." />
     </Border>
-    <Button Classes="accent" Content="Aplicar alterações" HorizontalAlignment="Stretch" Height="40"
-            HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Command="{Binding ApplyCommand}"
-            ToolTip.Tip="{Binding ApplyTip}" ToolTip.ShowOnDisabled="True" />
   </StackPanel>
 </UserControl>

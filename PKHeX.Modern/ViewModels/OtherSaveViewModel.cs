@@ -79,6 +79,7 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
     public override string Icon => "💾";
     public override void Load(SaveFile sav) => RefreshOptions();
 
+    public override IReadOnlyList<Avalonia.Media.Imaging.Bitmap?>? PeekBox(int direction) => PeekBox(Sav, BoxIndex + direction);
     public RelayCommand PreviousBoxCommand { get; }
     public RelayCommand NextBoxCommand { get; }
     public RelayCommand SaveCommand { get; }
@@ -220,7 +221,7 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
         }
         catch (Exception ex)
         {
-            _status($"Erro ao salvar {FileName}: {ex.Message}");
+            _status($"Erro ao salvar {FileName}: {FriendlyError.Text(ex)}");
         }
     }
 

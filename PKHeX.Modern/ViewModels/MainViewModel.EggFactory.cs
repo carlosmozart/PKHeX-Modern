@@ -71,7 +71,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Status = "Erro na fábrica de ovos: " + ex.Message;
+            Status = "Erro na fábrica de ovos: " + FriendlyError.Text(ex);
             return;
         }
         finally
@@ -113,7 +113,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _history.Rollback(); // nada pela metade
-            Status = "Erro ao gravar os ovos: " + ex.Message;
+            Status = "Erro ao gravar os ovos: " + FriendlyError.Text(ex);
             OnHistoryChanged();
             RefreshSlots();
             return;

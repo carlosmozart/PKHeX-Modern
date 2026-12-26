@@ -64,6 +64,23 @@ public static class ZipSaves
         }
     }
 
+    /// <summary>
+    /// Os saves de um arquivo de verdade: o proprio arquivo (entrada "") ou, num .zip, cada save reconhecido dentro dele.
+    /// Vazio quando nao ha nenhum save legivel.
+    /// </summary>
+    public static IReadOnlyList<(string Entry, SaveFile Sav)> ReadFile(string file)
+    {
+        if (!file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            return CoreAdapter.LoadSave(file) is { } sav ? [("", sav)] : [];
+        var list = new List<(string, SaveFile)>();
+        foreach (var (path, zipped) in ReadAll(file))
+        {
+            SaveNameHint.Apply(zipped, path);
+            list.Add((path[(file.Length + 1)..], zipped));
+        }
+        return list;
+    }
+
     /// <summary>Todos os saves reconhecidos dentro de um zip, com o caminho "zip|entrada".</summary>
     public static IEnumerable<(string Path, SaveFile Sav)> ReadAll(string zip, CancellationToken token = default, Action<string>? readError = null)
     {

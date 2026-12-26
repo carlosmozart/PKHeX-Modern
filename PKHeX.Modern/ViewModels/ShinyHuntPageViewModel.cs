@@ -58,7 +58,7 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
     {
         _sav = sav;
         _loading = true;
-        SpeciesNames = [.. Enumerable.Range(1, sav.MaxSpeciesID).Where(s => s < CoreAdapter.SpeciesNames.Count).Select(s => CoreAdapter.SpeciesNames[s])];
+        SpeciesNames = [.. Enumerable.Range(1, sav.MaxSpeciesID).Where(s => s < CoreAdapter.SpeciesNames.Count).Select(s => CoreAdapter.GetSpeciesName(s))];
         Methods = ShinyOdds.For(sav);
         CharmInSave = ShinyOdds.SaveHasCharm(sav);
         if (Hunt is { } h && IsSameGame(h))
@@ -81,6 +81,8 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
     // Alvo
     public IReadOnlyList<string> SpeciesNames { get; private set; } = [];
     public bool HasHunt => Hunt is not null;
+    /// <summary>Caçada em andamento no jogo do save aberto (cartão do Início).</summary>
+    public bool IsActive => Hunt is { IsFinished: false } && !IsOtherGame;
     public bool HasNoHunt => !HasHunt;
     public bool IsOtherGame => Hunt is not null && _sav is not null && !IsSameGame(Hunt);
     public string OtherGameText => Hunt is null || _sav is null ? ""
@@ -88,7 +90,7 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
             EncounterDatabase.GetVersionName((GameVersion)Hunt.Version), EncounterDatabase.GetVersionName(_sav.Version));
     public string TargetName
     {
-        get => Hunt is { } h && h.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[h.Species] : _typed;
+        get => Hunt is { } h && h.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.GetSpeciesName(h.Species) : _typed;
         set
         {
             _typed = value ?? "";
@@ -119,7 +121,7 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
         Save();
         RaiseAll();
         _ = LoadLocationsAsync();
-        _status(string.Format(Loc.T("Caçada de {0} começada. Espaço ou + conta um encontro."), CoreAdapter.SpeciesNames[species]));
+        _status(string.Format(Loc.T("Caçada de {0} começada. Espaço ou + conta um encontro."), CoreAdapter.GetSpeciesName(species)));
     }
 
     /// <summary>Nova caçada: a atual sai (a concluída continua nos troféus); pergunta antes se tiver encontros contados.</summary>
@@ -127,7 +129,7 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
     {
         if (Hunt is { IsFinished: false, Count: > 0 } h && Confirm is { } confirm
             && !await confirm("Nova caçada", string.Format(Loc.T("A caçada de {0} tem {1:N0} encontros e ainda não achou o shiny. Apagar e começar outra?"),
-                CoreAdapter.SpeciesNames[h.Species], h.Count), "Apagar caçada"))
+                CoreAdapter.GetSpeciesName(h.Species), h.Count), "Apagar caçada"))
             return;
         _data.Current = null;
         _typed = "";
@@ -385,7 +387,7 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
     internal async Task RemoveTrophyAsync(ShinyHunt trophy)
     {
         if (Confirm is { } confirm && !await confirm("Remover troféu",
-                string.Format(Loc.T("Remover o troféu de {0}? O Pokémon continua no save."), CoreAdapter.SpeciesNames[trophy.Species]), "Remover"))
+                string.Format(Loc.T("Remover o troféu de {0}? O Pokémon continua no save."), CoreAdapter.GetSpeciesName(trophy.Species)), "Remover"))
             return;
         _data.Trophies.Remove(trophy);
         Save();
@@ -504,7 +506,7 @@ public sealed class HuntPhaseViewModel(HuntPhase phase, int number, long previou
     public IReadOnlyList<string> SpeciesNames => page.SpeciesNames;
     public string SpeciesName
     {
-        get => phase.Species > 0 && phase.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[phase.Species] : "";
+        get => phase.Species > 0 && phase.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.GetSpeciesName(phase.Species) : "";
         set => page.SetPhaseSpecies(phase, value ?? "");
     }
     public RelayCommand RemoveCommand => new(() => page.RemovePhase(phase));
@@ -514,7 +516,7 @@ public sealed class HuntPhaseViewModel(HuntPhase phase, int number, long previou
 public sealed class HuntTrophyViewModel(ShinyHunt hunt, ShinyHuntPageViewModel page)
 {
     public Bitmap? Sprite => SpriteService.GetSpeciesSprite(hunt.Species, true, hunt.Form, 0, EntityContext.Gen9);
-    public string Title => hunt.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[hunt.Species] : $"#{hunt.Species}";
+    public string Title => CoreAdapter.GetSpeciesName(hunt.Species);
     public string Game => EncounterDatabase.GetVersionName((GameVersion)hunt.Version)
         + (hunt.MethodName.Length > 0 ? " · " + Loc.T(hunt.MethodName) : "");
     public string Summary => string.Format(Loc.T("{0:N0} encontros · {1} fase(s)"), hunt.Count, hunt.Phases.Count);

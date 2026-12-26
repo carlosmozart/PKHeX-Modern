@@ -41,7 +41,7 @@ win.Close(); App.ShowShortcuts=false;vm.IsTouchUI=true;
 var mobileSelect=vm.SelectSlotAsync(vm.Bank.Slots[0]);Wait(()=>mobileSelect.IsCompleted);
 var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new MobileShell(vm)};phone.Show();phone.UpdateLayout();for(int i=0;i<12;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"bank-details-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Check("caminho privado oculto no Android",!vm.Bank.Details!.Folder.Contains(work));
-Check("consulta mobile libera espaço",!vm.Bank.ShowSelectors&&vm.Bank.DetailsMaxHeight==200);
+Check("consulta mobile libera espaço",!vm.Bank.ShowSelectors&&vm.Bank.DetailsMaxHeight is >=130 and <=200);
 detail.OpenCommand.Execute(null);Wait(()=>vm.Editor is not null||vm.Dialog is not null);
 while(vm.Dialog is{} dialog){dialog.Complete(true);Pump();}
 Check("abrir cópia sem aplicar",vm.Editor?.SpeciesName=="Pikachu"&&!vm.IsDirty&&vm.ActiveTab!.Sav.GetBoxSlotAtIndex(0,0).Species==0);

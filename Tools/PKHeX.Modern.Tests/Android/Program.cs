@@ -150,20 +150,23 @@ Check("save com alteracoes no app nao e trocado pela pasta", File.ReadAllBytes(m
 sub.Remove("outro.sav");
 Wait(restartedFolder.SyncAsync(treeProvider));
 Check("save apagado na pasta sai da lista", !File.Exists(subLocal) && restartedDocs.FolderDocuments.All(d => d.Relative != "Pokemon Black 2/outro.sav"));
-// Telefone em paisagem (S24+: 892x412 dp): a interface do desktop inteira, reduzida para caber.
+// Telefone em paisagem (S24+: 892x412 dp): arranjo proprio, em tamanho real.
 var mobile = new MobileShell(vm);
 var window = new Window { Width = 892, Height = 412, Content = mobile }; window.Show(); Dispatcher.UIThread.RunJobs();
-Check("escala de telefone", Math.Abs(MobileShell.ScaleFor(new Size(892, 412)) - 412 / MobileShell.DesignHeight) < 0.001);
+Check("telefone sem reducao", MobileShell.ScaleFor(new Size(892, 412)) == 1);
 Check("tablet sem reducao", MobileShell.ScaleFor(new Size(1280, 800)) == 1);
 Check("interface do desktop no Android", mobile.View.GetVisualDescendants().OfType<TextBox>().Any(t => t.Name == "SearchBox"));
 vm.CurrentPage = vm.Boxes; Dispatcher.UIThread.RunJobs();
 var slotButton = mobile.GetVisualDescendants().OfType<Button>().First(b => b.DataContext is SlotViewModel { IsEmpty: false });
 Wait(vm.SelectSlotAsync((SlotViewModel)slotButton.DataContext!)); Dispatcher.UIThread.RunJobs();
-Check("editor ao lado das caixas", mobile.GetVisualDescendants().OfType<PokemonEditorView>().Any());
+Check("resumo ao lado das caixas", vm.ShowSummary && mobile.GetVisualDescendants().OfType<PokemonSummaryView>().Any(v => v.IsEffectivelyVisible));
+vm.ExpandEditorCommand.Execute(null); Dispatcher.UIThread.RunJobs();
+Check("Editar abre o editor inteiro", mobile.GetVisualDescendants().OfType<PokemonEditorView>().Any(v => v.IsEffectivelyVisible));
+vm.ShrinkEditorCommand.Execute(null); Dispatcher.UIThread.RunJobs();
 foreach (var page in vm.Pages.Where(p => p != vm.SaveManager && p != vm.Batch))
 {
     vm.CurrentPage = page; Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-    Check("pagina cabe na tela: " + page.Title, mobile.View.Bounds.Width >= MobileShell.DesignWidth - 1 && mobile.Bounds.Width <= 892 && mobile.Bounds.Height <= 412);
+    Check("pagina cabe na tela: " + page.Title, mobile.View.Bounds.Width >= 640 && mobile.Bounds.Width <= 892 && mobile.Bounds.Height <= 412);
 }
 vm.CurrentPage = vm.Boxes; Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
 window.CaptureRenderedFrame()?.Save(Path.Combine(artifactRoot, "android-landscape.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);

@@ -71,7 +71,7 @@ public static class TeamSpeed
             var scarf = new Pair(speed.At50 * 3 / 2, speed.At100 * 3 / 2);
             bool holds = modifiers && pk.HeldItem == ChoiceScarf;
             var current = holds ? scarf : speed;
-            var name = pk.IsNicknamed ? pk.Nickname : CoreAdapter.SpeciesNames[pk.Species];
+            var name = pk.IsNicknamed ? pk.Nickname : CoreAdapter.GetSpeciesName(pk.Species);
             members.Add(new Member(pk, name, pk.PersonalInfo.SPE, NatureEffect(pk), speed, holds, current, scarf,
                 new Pair(current.At50 * 2, current.At100 * 2), new Pair(current.At50 / divisor, current.At100 / divisor)));
         }

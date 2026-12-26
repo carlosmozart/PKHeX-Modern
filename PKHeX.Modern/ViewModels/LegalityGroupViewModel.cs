@@ -4,7 +4,7 @@ using PKHeX.Modern.Services;
 
 namespace PKHeX.Modern.ViewModels;
 
-public sealed class LegalityGroupViewModel(LegalityTopic topic, bool expanded, RelayCommand? action, string actionText) : ViewModelBase
+public sealed class LegalityGroupViewModel(LegalityTopic topic, bool expanded, RelayCommand? action, string actionText, RelayCommand? goTo = null) : ViewModelBase
 {
     public string Topic => topic.Name;
     public string Header => $"{(topic.Invalid ? "✕" : "⚠")} {Loc.T(Topic)} · {topic.Issues.Count}";
@@ -16,4 +16,7 @@ public sealed class LegalityGroupViewModel(LegalityTopic topic, bool expanded, R
     public RelayCommand? Action => action;
     public string ActionText => actionText;
     public bool HasAction => action is not null;
+    /// <summary>Abre a aba do campo com o problema (tambem quando o editor basico a esconde).</summary>
+    public RelayCommand? GoToCommand => goTo;
+    public bool CanGoTo => goTo is not null;
 }

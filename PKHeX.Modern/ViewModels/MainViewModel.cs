@@ -67,9 +67,9 @@ public sealed partial class MainViewModel : ViewModelBase
         };
         BankStorage.ExternalFolders = Settings.ExternalBankFolders;
         OtherSave = new OtherSaveViewModel(s => _ = SelectSlotAsync(s),
-            () => SaveManager.Entries
+            () => SaveOptions(SaveManager.Entries
                 .Where(e => _sav?.Metadata.FilePath is not { } open || !string.Equals(System.IO.Path.GetFullPath(e.Path), System.IO.Path.GetFullPath(open), StringComparison.OrdinalIgnoreCase))
-                .Select(e => new OtherSaveOption(e.Path, $"{e.Game} · {e.Entry.Trainer} — {e.FileName}")),
+                .ToList()),
             (t, m, ok) => ConfirmAsync(t, m, ok, isDanger: true), s => Status = s);
         Bank = new BankPageViewModel(s => _ = SelectSlotAsync(s), PromptAsync,
             (t, m, ok) => ConfirmAsync(t, m, ok, isDanger: true), s => Status = s, Settings, OtherSave);
@@ -78,6 +78,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Search = new SearchPageViewModel(Settings,
             () => [.. OpenSaves.Select(t => (t.Path, t == _activeTab && _sav is not null ? _sav : t.Sav))], OpenSearchResultAsync);
         Search.ShowComparison = details => ConfirmAsync("Comparar anexados", "Confira as diferenças entre os dados vinculados.", "OK", cancelText: "", details: details);
+        Search.Compare = e => CompareOrPin(e.Pkm.Clone(), $"{e.Source.Name} › {e.Where}");
         Search.IsPageActive = () => CurrentPage == Search;
         Encounters = new EncounterDbViewModel(UseEncounter);
         Gifts = new GiftDbViewModel(UseEncounter);
@@ -89,11 +90,11 @@ public sealed partial class MainViewModel : ViewModelBase
                 // "So deste jogo" so fica ligado quando o alvo e o proprio jogo do save; senao a busca mostra todos os jogos.
                 var sameGame = _sav is { } sav && (sav.Version == version || GameUtil.GetVersionsInGeneration(sav.Context, sav.Version).Contains(version));
                 Encounters.OnlyThisGame = sameGame;
-                Encounters.Species = CoreAdapter.SpeciesNames[species];
+                Encounters.Species = CoreAdapter.GetSpeciesName(species);
                 CurrentPage = Encounters;
                 _ = Encounters.SearchAsync();
                 if (!sameGame)
-                    Status = $"Encontros de {CoreAdapter.SpeciesNames[species]} em todos os jogos (o alvo da Living Dex, {CoreAdapter.GetVersionName(version)}, não é o jogo deste save).";
+                    Status = $"Encontros de {CoreAdapter.GetSpeciesName(species)} em todos os jogos (o alvo da Living Dex, {CoreAdapter.GetVersionName(version)}, não é o jogo deste save).";
             });
         Help = new HelpPageViewModel(Settings);
         Pokedex.LivingDex.LegalMode = () => LegalMode;
@@ -106,6 +107,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Help.ConfirmDiagnostic = text => ConfirmAsync("Compartilhar diagnóstico", "Confira o texto antes de compartilhar. Mensagens livres e dados de saves são omitidos para proteger sua privacidade.",
             App.ShowShortcuts ? "Copiar" : "Compartilhar", details: text.Split(Environment.NewLine), icon: "📋");
         Help.DiagnosticStatus = s => Status = s;
+        Help.LinkFailed = url => ShowError("Não foi possível abrir o navegador. Copie o link e abra você mesmo.", "Copiar link", () => _ = CopyTextAsync(url));
         // Animacao da atualizacao: a equipe do save aberto anda em fila sobre a barra.
         Controls.UpdateAnimation.Walkers = () => _sav is not { } sav ? []
             : [.. Enumerable.Range(0, sav.PartyCount).Select(sav.GetPartySlotAtIndex).Where(p => p.Species != 0 && !p.IsEgg).Select(p => (p.Species, p.IsShiny))];
@@ -121,9 +123,15 @@ public sealed partial class MainViewModel : ViewModelBase
         CloseHelpCommand = new RelayCommand(() => IsHelpOpen = false);
         Home = new HomePageViewModel(page => CurrentPage = page,
             i => { CurrentPage = Party; if (i < Party.Slots.Count) _ = SelectSlotAsync(Party.Slots[i]); },
-            p => _ = OpenAsync(p), () => Settings.RecentSaves, () => _activeTab is { } t ? FullPath(t.Path) : null)
+            () => _activeTab is { } t ? FullPath(t.Path) : null)
         {
-            Pages = () => Pages,
+            Pages = () => AllPages!,
+            Pinned = () => PinnedTools,
+            TogglePin = TogglePin,
+            Contents = () => Contents,
+            Hunt = () => ShinyHunt!,
+            ContinueTarget = () => ContinuePage,
+            ContinueCommand = new RelayCommand(ContinueWork),
             Pending = () => (IsDirty, PendingActions.Count),
             Timeline = () => _activeTab?.Timeline ?? [],
             ShowPendingCommand = new RelayCommand(() => _ = ShowPendingAsync()),
@@ -161,11 +169,14 @@ public sealed partial class MainViewModel : ViewModelBase
         };
         foreach (var page in AllPages)
             page.Changed = () => IsDirty = true;
+        InitializeHome();
+        Home.Shelf = Shelf;
+        RefreshPins();
         Game.HistoryChanged = OnHistoryChanged;
         Pokedex.EditSave = Game.Edit;
-        Boxes.SlotsLoaded = () => { ApplySearchHighlight(); ApplyMarks(); };
-        Bank.SlotsLoaded = ApplyMarks;
-        OtherSave.SlotsLoaded = ApplyMarks;
+        Boxes.SlotsLoaded = () => { ApplySearchHighlight(); ApplyMarks(); RefreshBankSummary(); };
+        Bank.SlotsLoaded = () => { ApplyMarks(); RefreshBankSummary(); };
+        OtherSave.SlotsLoaded = () => { ApplyMarks(); RefreshBankSummary(); };
         Bank.Sorted = ClearMarks;
         Bank.UseVariant = UseVariantAsync;
         Boxes.Sort = SortBoxes;
@@ -230,8 +241,7 @@ public sealed partial class MainViewModel : ViewModelBase
         get => _isHelpOpen;
         set
         {
-            if (Set(ref _isHelpOpen, value))
-                RaiseHome();
+            if (Set(ref _isHelpOpen, value)) { RaiseHome(); RaiseGuide(); }
         }
     }
     public bool ShowHomeSaves => !HasSave && !IsHelpOpen;
@@ -240,12 +250,12 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         Raise(nameof(ShowHomeSaves));
         Raise(nameof(ShowPage));
-        Raise(nameof(ShowEditorPanel));
+        RaisePageLayout();
         RaiseActionBar();
     }
 
     /// <summary>F1 / botao "Ajuda e novidades".</summary>
-    public void OpenHelp() => IsHelpOpen = true;
+    public void OpenHelp() { Help.Topic = null; IsHelpOpen = true; }
     public PartyPageViewModel Party { get; }
     /// <summary>Caçada shiny: contador, chances e ficha do alvo (fica no fim da lista; Ctrl+1–9 não mudam).</summary>
     public ShinyHuntPageViewModel ShinyHunt { get; }
@@ -311,33 +321,47 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         // Janelas por cima do app: no computador o Esc fecha antes de chegar aqui; no Android, o botao Voltar vem direto.
         if (HasQr) { CloseQr(); return; }
+        if (HasFeedback) { CloseFeedback(); return; }
         if (HasPalette) { ClosePalette(); return; }
         if (HasShowcase) { CloseShowcase(); return; }
         if (HasCompare) { CloseCompare(); return; }
         if (HasSaveCompare) { CloseSaveCompare(); return; }
+        if (HasGuide) { SkipGuide(); return; }
+        if (SaveManager.IsComparing) { SaveManager.CancelCompare(); return; }
+        if (IsMenuOpen) { IsMenuOpen = false; return; }
         if (IsHelpOpen)
         {
             IsHelpOpen = false;
             return;
         }
-        if (HasMarks)
+        // Editor por cima da pagina: volta ao resumo sem descartar a edicao.
+        if (IsEditorExpanded) { IsEditorExpanded = false; return; }
+        if (HasMarks || TouchSelectionMode)
         {
+            TouchSelectionMode = false;
             ClearMarks();
             return;
         }
+        if (Bank.Details is not null && CurrentPage == Bank) { Bank.Details = null; return; }
         if (Editor is not null)
         {
-            if (!await ConfirmDiscardEditAsync())
-                return;
-            Editor = null;
-            if (_selectedSlot is not null)
-                _selectedSlot.IsSelected = false;
-            _selectedSlot = null;
-            RaiseSelectionChanged();
+            await CloseEditorAsync();
             return;
         }
         if (HasSave)
             CurrentPage = Boxes;
+    }
+
+    /// <summary>Fecha o editor e solta a selecao (pergunta antes se ha edicao sem aplicar).</summary>
+    public async Task CloseEditorAsync()
+    {
+        if (Editor is null || !await ConfirmDiscardEditAsync())
+            return;
+        Editor = null;
+        if (_selectedSlot is not null)
+            _selectedSlot.IsSelected = false;
+        _selectedSlot = null;
+        RaiseSelectionChanged();
     }
 
     private PageViewModel _currentPage;
@@ -351,8 +375,10 @@ public sealed partial class MainViewModel : ViewModelBase
             IsHelpOpen = false;
             if (!Set(ref _currentPage, value))
                 return;
-            Raise(nameof(ShowEditorPanel));
-            Raise(nameof(ShowTouchToolbar));
+            IsMenuOpen = false;
+            RememberWorkPage(value);
+            RaiseGuide();
+            RaisePageLayout();
             Raise(nameof(SelectionBoxOptions));
             Raise(nameof(IsHomeActive));
             RaiseActionBar();
@@ -616,7 +642,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro ao atualizar anexados: {ex.Message}";
+            Status = $"Erro ao atualizar anexados: {FriendlyError.Text(ex)}";
             return;
         }
         Bank.LoadBox();
@@ -640,7 +666,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
     /// <summary>Painel do editor: some nas paginas de lista (Saves, Encontros, Eventos), que usam a largura toda.</summary>
-    public bool ShowEditorPanel => HasSave && CurrentPage != Home && CurrentPage != SaveManager && CurrentPage != Encounters && CurrentPage != Gifts && CurrentPage != Bank && CurrentPage != Pokedex && CurrentPage != Search && CurrentPage != Batch && CurrentPage != ShinyHunt && CurrentPage is not (BagPageViewModel or TrainerPageViewModel or GamePageViewModel) && !IsHelpOpen;
+    public bool ShowEditorPanel => ShowFullEditor || ShowSummary || ShowEditorHint;
     public bool ShowSlotActions => HasSave && !IsHelpOpen && (CurrentPage == Boxes || CurrentPage == Party);
     public bool ShowGameHistoryActions => HasSave && !IsHelpOpen && UsesGameHistory;
     /// <summary>Jogo e Pokedex desfazem pelo historico do save (flags, valores, Pokedex), nao pelo de slots.</summary>
@@ -665,7 +691,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public string Status { get => _status; set => Set(ref _status, value); }
 
     private PokemonEditorViewModel? _editor;
-    public PokemonEditorViewModel? Editor { get => _editor; private set { Set(ref _editor, value); Raise(nameof(HasEditor)); } }
+    public PokemonEditorViewModel? Editor { get => _editor; private set { if (!Set(ref _editor, value)) return; Raise(nameof(HasEditor)); OnEditorChanged(); } }
     public bool HasEditor => Editor is not null;
 
     // Busca global
@@ -729,14 +755,17 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             bool match = query.Length > 0 && s is { IsEmpty: false, Pkm: { } pk } && EntitySearch.Match(pk, query) is not null;
             s.IsMatch = match;
-            s.IsDimmed = query.Length > 0 && !match;
+            s.IsDimmed = query.Length > 0 && !match || !s.IsParty && !BoxFilter.Matches(s);
         }
+        BoxFilter.Summary = BoxFilter.IsActive
+            ? string.Format(Loc.T("{0} de {1} nesta caixa combinam."), Boxes.Slots.Count(s => !s.IsEmpty && BoxFilter.Matches(s)), Boxes.FilledCount) : "";
     }
 
     /// <summary>Os dados mudaram: a proxima busca rele o save.</summary>
     private void InvalidateSearch()
     {
         _searchIndex = null;
+        _contents = null;
         Search?.InvalidateSources();
         Pokedex?.LivingDex?.InvalidateSources();
         if (HasSearch)
@@ -822,10 +851,10 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>Mostra uma pergunta dentro da janela e espera a resposta (true = confirmar).</summary>
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText = "Cancelar", bool isDanger = false,
-        IReadOnlyList<string>? details = null, string icon = "", bool detailsExpanded = true)
+        IReadOnlyList<string>? details = null, string icon = "", bool detailsExpanded = true, IReadOnlyList<string>? highlights = null)
     {
         Dialog?.Complete(false); // so uma pergunta por vez
-        var dialog = new ConfirmDialogViewModel(title, message, confirmText, cancelText, isDanger, details, icon) { DetailsExpanded = detailsExpanded };
+        var dialog = new ConfirmDialogViewModel(title, message, confirmText, cancelText, isDanger, details, icon) { DetailsExpanded = detailsExpanded, Highlights = highlights ?? [] };
         Dialog = dialog;
         try { return await dialog.Result; }
         finally { if (Dialog == dialog) Dialog = null; }
@@ -890,6 +919,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 _activeTab.IsDirty = value;
             Raise(nameof(PendingActions));
             Raise(nameof(PendingText));
+            if (changed) _savedOnce = !value;
+            RaiseSaveState();
             if (value)
                 InvalidateSearch(); // algo no save mudou
             else
@@ -1106,14 +1137,17 @@ public sealed partial class MainViewModel : ViewModelBase
         _history = null;
         _isDirty = false;
         _historyAtSave = 0;
+        _contents = null;
         _searchIndex = null;
         SearchText = "";
         ClearMarks();
         _selectedSlot = null;
         Editor = null;
         _currentPage = Boxes;
-        foreach (var p in (string[])[nameof(IsDirty), nameof(PendingActions), nameof(PendingText), nameof(CurrentPage), nameof(HasSave), nameof(ShowLastSaveLink), nameof(ShowSidebarSaves), nameof(ShowEditorPanel), nameof(GameName), nameof(GameArt), nameof(TrainerInfo), nameof(Pages), nameof(ActiveTab)])
+        foreach (var p in (string[])[nameof(IsDirty), nameof(PendingActions), nameof(PendingText), nameof(CurrentPage), nameof(HasSave), nameof(ShowLastSaveLink), nameof(ShowSidebarSaves), nameof(ShowEditorPanel), nameof(RailPages), nameof(RailPage), nameof(ShowTabsBar), nameof(NeedsSaving), nameof(SaveStateText), nameof(ShowUndo), nameof(GameName), nameof(GameArt), nameof(TrainerInfo), nameof(Pages), nameof(ActiveTab)])
             Raise(p);
+        RaisePageLayout();
+        Shelf.Refresh();
         OnHistoryChanged();
         RaiseHome();
         RaiseSelectionChanged();
@@ -1152,7 +1186,9 @@ public sealed partial class MainViewModel : ViewModelBase
         _sav = tab.Sav;
         _history = tab.History;
         _isDirty = tab.IsDirty;
+        _savedOnce = false;
         _historyAtSave = tab.HistoryAtSave;
+        _contents = null;
         _searchIndex = null;
         SearchText = "";
         ClearMarks();
@@ -1167,6 +1203,7 @@ public sealed partial class MainViewModel : ViewModelBase
             Lap(page.GetType().Name);
         }
         Boxes.CurrentBox = tab.CurrentBox;
+        BoxFilter.Load(tab.Sav);
         if (Settings.AccentColor == Theme.AccentTheme.GameKey)
             ApplyAccent(); // destaque na cor do jogo deste save
         // Linha do tempo: registra o save na primeira vez que a aba fica ativa (o que mudou veio do jogo)
@@ -1177,8 +1214,9 @@ public sealed partial class MainViewModel : ViewModelBase
         Lap("Home");
         LogSlowSteps(load is null ? "Trocar de aba" : "Abrir save", tab, timings);
         CurrentPage = tab.LastPage ?? Home; // save recem-aberto cai no Inicio
-        foreach (var p in (string[])[nameof(IsDirty), nameof(PendingActions), nameof(PendingText), nameof(HasSave), nameof(ShowLastSaveLink), nameof(ShowSidebarSaves), nameof(ShowEditorPanel), nameof(GameName), nameof(GameArt), nameof(TrainerInfo), nameof(Pages), nameof(ActiveTab)])
+        foreach (var p in (string[])[nameof(IsDirty), nameof(PendingActions), nameof(PendingText), nameof(HasSave), nameof(ShowLastSaveLink), nameof(ShowSidebarSaves), nameof(ShowEditorPanel), nameof(RailPages), nameof(RailPage), nameof(ShowTabsBar), nameof(NeedsSaving), nameof(SaveStateText), nameof(ShowUndo), nameof(GameName), nameof(GameArt), nameof(TrainerInfo), nameof(Pages), nameof(ActiveTab)])
             Raise(p);
+        RaisePageLayout();
         IsHelpOpen = false;
         RaiseHome();
         RaiseSelectionChanged();
@@ -1209,7 +1247,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         for (int guard = 0; guard < 30 && ShinyHunt.FindNewShiny() is { } hit; guard++)
         {
-            var name = CoreAdapter.SpeciesNames[hit.Pk.Species];
+            var name = CoreAdapter.GetSpeciesName(hit.Pk.Species);
             var place = string.Join(" · ", new[] { hit.Where, ShinyHuntInfo.CaughtText(hit.Pk) }.Where(x => x.Length > 0));
             bool accept = hit.IsTarget
                 ? await ConfirmAsync("✨ Shiny encontrado!",
@@ -1287,6 +1325,7 @@ public sealed partial class MainViewModel : ViewModelBase
         };
         OpenSaves.Add(tab);
         Raise(nameof(HasTabs));
+        SaveLibrary.Remember(FullPath(path), sav); // o Inicio mostra este save nos recentes sem reler o arquivo
         ActivateTab(tab, ("LoadSave", loadMs));
         OpenToken++; // Pokébola abrindo (Controls/Effects.cs)
         Raise(nameof(OpenToken));
@@ -1300,16 +1339,47 @@ public sealed partial class MainViewModel : ViewModelBase
         Raise(nameof(HasLastSave));
         Raise(nameof(ShowLastSaveLink));
         Raise(nameof(LastSaveName));
+        GuideSawSave();
         _ = WarnRomHackAsync(tab, Settings.LastSavePath);
+    }
+
+    private async Task CopyTextAsync(string text)
+    {
+        if (WriteClipboard is null) return;
+        await WriteClipboard(text);
+        Status = "Copiado.";
     }
 
     /// <summary>Somente depois que o documento externo foi gravado e verificado.</summary>
     public void MarkExternallySaved() => IsDirty = false;
 
+    /// <summary>A gravacao no arquivo original (Android) falhou depois da copia do app: a mudanca continua pendente.</summary>
+    public void MarkNotSaved() { IsDirty = true; Status = "A mudança ainda não chegou ao arquivo original."; }
+
     public string? SaveError { get; private set; }
+    /// <summary>O que impediu o Salvar foi a edicao aberta (modo legal), e nao o arquivo.</summary>
+    public bool SaveBlockedByEdit { get; private set; }
+    /// <summary>Mostra por que nao salvou, com o que tentar. Fica na tela ate ser lido.</summary>
+    public void ReportSaveError(Action saveAs, Action retry)
+    {
+        if (SaveError is not { } error) return;
+        if (SaveBlockedByEdit) ShowError(error, "Ver o problema", ShowEditProblem);
+        else ShowError(error, "Salvar como...", saveAs, "Tentar de novo", retry);
+    }
+    /// <summary>Abre o editor na legalidade, onde estao os motivos e o "Ir ao campo".</summary>
+    private void ShowEditProblem()
+    {
+        IsHelpOpen = false;
+        if (Editor is not { } editor) return;
+        CurrentPage = _selectedSlot?.IsParty == true ? Party : Boxes;
+        editor.SelectedTab = 0;
+        IsEditorCollapsed = false;
+        IsEditorExpanded = true;
+    }
     public bool Export(string path, bool markSaved = true)
     {
         SaveError = null;
+        SaveBlockedByEdit = false;
         if (_sav is null)
             return false;
         try
@@ -1319,6 +1389,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 if (!editor.CanApply)
                 {
                     SaveError = "A edição do Pokémon ainda não pode ser aplicada no modo legal. Corrija a legalidade ou descarte a edição antes de salvar.";
+                    SaveBlockedByEdit = true;
                     Status = SaveError;
                     return false;
                 }
@@ -1340,8 +1411,9 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro ao salvar: {ex.Message}";
-            SaveError = Status;
+            Status = string.Format(Loc.T("Não foi possível salvar: {0}."), FriendlyError.Text(ex));
+            SaveError = Status + " " + Loc.T(FriendlyError.TargetIsIntact(ex) ? "O arquivo continua como estava, e suas mudanças continuam abertas no app."
+                : "Suas mudanças continuam abertas no app, mas o arquivo pode ter ficado incompleto: confira-o ou use o backup em Saves › Backups.");
             CrashLog.Write(ex);
             return false;
         }
@@ -1380,7 +1452,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Soltar um slot em outro: mover/trocar, copiar (Ctrl ou Shift) ou sobrescrever (Alt).</summary>
     public async Task MoveSlotAsync(SlotViewModel src, SlotViewModel dst, DropMode mode)
     {
-        if (_sav is null || src == dst)
+        if (_sav is null || src == dst || !await ConfirmDiscardEditAsync()) // mover recarrega os slots e fecha o editor
             return;
         if (mode == DropMode.Copy && BlockedByHardcore("copiar Pokémon"))
             return;
@@ -1430,6 +1502,8 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
 
         var legalNote = "";
+        var unchanged = WatchSlots([SlotKey(src), SlotKey(dst)]);
+        var kept = "Nada foi apagado da origem.";
         try
         {
             if (src.IsBank && dst.IsBank)
@@ -1450,19 +1524,20 @@ public sealed partial class MainViewModel : ViewModelBase
                     Status = $"Não dá para trocar: {dst.Title} não pode ir para o save ({err}). Solte num slot vazio do bank.";
                     return;
                 }
-                if (back is not null && !await ConfirmTransferAsync([(b!, back)])) return;
+                if (back is not null && !await ConfirmTransferAsync([(b!, back)], RouteOf(dst, src, false))) return;
+                if (!unchanged()) { ReportTransferChanged(); return; }
                 var srcInfo = CoreAdapter.GetSlotInfo(_sav, src.Box, src.Slot);
                 if (mode != DropMode.Copy && back is null && src.IsParty && _sav.IsPartyAllEggs(src.Slot))
                 {
                     Status = "A equipe precisa ter pelo menos um Pokémon (que não seja ovo).";
                     return;
                 }
+                BankStorage.WriteSlot(dst.BankBox!, dst.Slot, a.Clone()); // primeiro no bank: se falhar, o save nem muda
                 if (mode != DropMode.Copy)
                 {
                     _history!.Record($"guardar {name} no bank", SlotHistory.KeyOf(src.Box, src.Slot));
                     OnHistoryChanged();
                 }
-                BankStorage.WriteSlot(dst.BankBox!, dst.Slot, a.Clone());
                 if (back is not null)
                     CoreAdapter.ImportToSlot(_sav, srcInfo, back);
                 else if (mode != DropMode.Copy)
@@ -1484,7 +1559,8 @@ public sealed partial class MainViewModel : ViewModelBase
                 var beforeLegalize = converted;
                 (converted, legalNote) = await OfferLegalizeAsync(converted, "do bank");
                 // Quem aceitou o Legalizar ja viu a previa das mudancas: nao pergunta de novo.
-                if (ReferenceEquals(converted, beforeLegalize) && !await ConfirmTransferAsync([(a, converted)])) return;
+                if (ReferenceEquals(converted, beforeLegalize) && !await ConfirmTransferAsync([(a, converted)], RouteOf(src, dst, mode == DropMode.Copy))) return;
+                if (!unchanged()) { ReportTransferChanged(); return; }
                 var dstInfo = CoreAdapter.GetSlotInfo(_sav, dst.Box, dst.Slot);
                 _history!.Record($"trazer {name} do bank", SlotHistory.KeyOf(dst.Box, dst.Slot));
                 if (CoreAdapter.ImportToSlot(_sav, dstInfo, converted) is { } error)
@@ -1494,6 +1570,8 @@ public sealed partial class MainViewModel : ViewModelBase
                     return;
                 }
                 OnHistoryChanged();
+                IsDirty = true;
+                kept = "O Pokémon chegou ao save, mas o Bank não pôde ser atualizado: o original continua lá.";
                 if (mode == DropMode.Move && b is not null)
                     BankStorage.WriteSlot(src.BankBox!, src.Slot, b.Clone());
                 else if (mode != DropMode.Copy)
@@ -1511,7 +1589,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro no bank: {ex.Message}";
+            ShowError(string.Format(Loc.T("A transferência com o Bank falhou: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(kept));
         }
         Bank.LoadBox();
         RefreshSlots();
@@ -1576,10 +1654,12 @@ public sealed partial class MainViewModel : ViewModelBase
         if (dstSav == _sav)
             (converted, legalNote) = await OfferLegalizeAsync(converted, "do outro save");
         // Quem aceitou o Legalizar ja viu a previa dele; a troca de volta (back) ainda entra na conferencia.
+        var unchanged = WatchSlots([SlotKey(src), SlotKey(dst)]);
         IReadOnlyList<(PKM, PKM)> review = ReferenceEquals(converted, beforeLegalize) ? [(a, converted)] : [];
         if (back is not null)
             review = [.. review, (b!, back)];
-        if (!await ConfirmTransferAsync(review)) return;
+        if (!await ConfirmTransferAsync(review, RouteOf(src, dst, mode == DropMode.Copy))) return;
+        if (!unchanged()) { ReportTransferChanged(); return; }
         if (mode != DropMode.Copy && back is null && src.IsParty && srcSav.IsPartyAllEggs(src.Slot))
         {
             Status = "A equipe precisa ter pelo menos um Pokémon (que não seja ovo).";
@@ -1605,6 +1685,7 @@ public sealed partial class MainViewModel : ViewModelBase
         bool otherChanges = dstSav != _sav || mode != DropMode.Copy;
         if (otherChanges)
             OtherSave.History?.Record($"{(dstSav == _sav ? "enviar" : "receber")} {name}", SlotHistory.KeyOf(otherSlot.Box, otherSlot.Slot));
+        var failed = "";
         try
         {
             CoreAdapter.ImportToSlot(dstSav, dstInfo, converted);
@@ -1615,7 +1696,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro ao mover: {ex.Message}";
+            failed = FriendlyError.Text(ex);
         }
         if (mainChanges)
         {
@@ -1629,6 +1710,11 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         OtherSave.LoadBox();
         RefreshSlots();
+        if (failed != "")
+        {
+            ShowError(string.Format(Loc.T("A transferência parou no meio: {0}. Confira os dois saves antes de salvar; o Desfazer de cada um volta ao estado anterior."), failed));
+            return;
+        }
         var legal = legalNote != "" ? " " + legalNote : CoreAdapter.IsLegal(converted) == false ? " Atenção: ficou ilegal depois da conversão." : "";
         Status = $"{name} {(mode == DropMode.Copy ? "copiado" : "movido")} para {dst.Location}.{legal} Salve os dois saves para gravar (Ctrl+Z desfaz o save aberto; o outro save tem ↶ próprio no painel).";
     }
@@ -1672,7 +1758,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_sav is null || CoreAdapter.IsLegal(pk) != false)
             return (pk, "");
-        var name = CoreAdapter.SpeciesNames[pk.Species];
+        var name = CoreAdapter.GetSpeciesName(pk.Species);
         if (Hardcore)
             return (pk, $"Atenção: {name} está ilegal neste save (no modo Hardcore ele vem como está).");
         if (!LegalMode)
@@ -1690,7 +1776,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     private async Task<(PKM Pk, string Note)> LegalizeOutsideAsync(PKM pk)
     {
-        var name = CoreAdapter.SpeciesNames[pk.Species];
+        var name = CoreAdapter.GetSpeciesName(pk.Species);
         var sav = _sav!;
         Status = $"Legalizando {name}...";
         try
@@ -1703,7 +1789,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            return (pk, $"Erro ao legalizar {name} ({ex.Message}); entrou como estava.");
+            return (pk, $"Erro ao legalizar {name} ({FriendlyError.Text(ex)}); entrou como estava.");
         }
     }
 
@@ -1712,14 +1798,19 @@ public sealed partial class MainViewModel : ViewModelBase
     /// muda algo que o usuario costuma querer preservar (⚠: shiny, PID, IVs, natureza, OT, apelido, Pokebola, golpes);
     /// conversoes que so mexem em campos comuns passam direto, sem uma janela a cada arraste.
     /// </summary>
-    private Task<bool> ConfirmTransferAsync(IReadOnlyList<(PKM Before, PKM After)> pairs)
+    private Task<bool> ConfirmTransferAsync(IReadOnlyList<(PKM Before, PKM After)> pairs, TransferRoute? route = null, IReadOnlyList<string>? blocked = null)
     {
-        var changed = pairs.Where(p => PokemonDiff.HasImportantChanges(p.Before, p.After)).ToArray();
+        var changed = pairs.Where(p => TransferPreview.NeedsReview(p.Before, p.After)).ToArray();
         if (changed.Length == 0) return Task.FromResult(true);
-        var message = Loc.T("Confira as mudanças antes de transferir. O save só será gravado ao salvar.");
-        if (changed.Length > 1) message += "\n" + PokemonDiff.BatchSummary(changed);
-        return ConfirmAsync("Prévia da transferência", message,
-            "Transferir", details: changed.Length == 1 ? PokemonDiff.Details(changed[0].Before, changed[0].After) : PokemonDiff.Batch(changed), icon: "↔", detailsExpanded: changed.Length == 1);
+        var message = "";
+        if (route is not null)
+            message = string.Format(Loc.T(route.Copy ? "Copiar. Origem: {0}" : "Mover. Origem: {0}"), route.From) + "\n" + string.Format(Loc.T("Destino: {0}"), route.To) + "\n\n";
+        message += Loc.T("Confira as mudanças antes de transferir. O save só será gravado ao salvar.");
+        if (pairs.Count > 1) message += "\n" + PokemonDiff.BatchSummary(changed);
+        if (pairs.Count > changed.Length) message += "\n" + string.Format(Loc.T("{0} Pokémon vão sem mudança importante."), pairs.Count - changed.Length);
+        IReadOnlyList<string> highlights = [.. TransferPreview.Highlights(changed), .. (blocked ?? []).Select(b => string.Format(Loc.T("Não vai: {0}"), b))];
+        return ConfirmAsync("Prévia da transferência", message, route is null ? "Transferir" : route.Copy ? "Copiar" : "Mover",
+            details: TransferPreview.Details(changed), icon: "↔", detailsExpanded: changed.Length == 1, highlights: highlights);
     }
 
     /// <summary>Soltar um arquivo .pk* sobre um slot (pergunta antes de substituir um Pokemon).</summary>
@@ -1754,7 +1845,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 return;
             BankStorage.WriteSlot(bankBox, dst.Slot, raw);
             Bank.LoadBox();
-            Status = $"{CoreAdapter.SpeciesNames[raw.Species]} importado para o bank ({dst.Location}).";
+            Status = $"{CoreAdapter.GetSpeciesName(raw.Species)} importado para o bank ({dst.Location}).";
             return;
         }
         var pk = CoreAdapter.LoadEntityFile(_sav, path);
@@ -1764,7 +1855,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         }
         if (!dst.IsEmpty && !await ConfirmAsync("Substituir Pokémon?",
-                $"{dst.Title} ({dst.Location}) será substituído por {CoreAdapter.SpeciesNames[pk.Species]} do arquivo. Dá para desfazer com Ctrl+Z.",
+                $"{dst.Title} ({dst.Location}) será substituído por {CoreAdapter.GetSpeciesName(pk.Species)} do arquivo. Dá para desfazer com Ctrl+Z.",
                 "Substituir"))
             return;
         (pk, var note) = await OfferLegalizeAsync(pk, "arquivo " + System.IO.Path.GetFileName(path));
@@ -1777,7 +1868,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_sav is null)
             return;
-        _history!.Record($"importar {CoreAdapter.SpeciesNames[pk.Species]}", SlotHistory.KeyOf(dst.Box, dst.Slot));
+        _history!.Record($"importar {CoreAdapter.GetSpeciesName(pk.Species)}", SlotHistory.KeyOf(dst.Box, dst.Slot));
         var error = CoreAdapter.ImportToSlot(_sav, CoreAdapter.GetSlotInfo(_sav, dst.Box, dst.Slot), pk);
         if (error is not null)
         {
@@ -1788,7 +1879,7 @@ public sealed partial class MainViewModel : ViewModelBase
         OnHistoryChanged();
         IsDirty = true;
         RefreshSlots();
-        Status = $"{CoreAdapter.SpeciesNames[pk.Species]} importado em {dst.Location}.";
+        Status = $"{CoreAdapter.GetSpeciesName(pk.Species)} importado em {dst.Location}.";
     }
 
     /// <summary>Grava o Pokemon do slot selecionado num arquivo .pk*.</summary>
@@ -1803,7 +1894,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro ao exportar: {ex.Message}";
+            Status = $"Erro ao exportar: {FriendlyError.Text(ex)}";
         }
     }
 
@@ -1903,7 +1994,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 .ToList());
 
             string Where(StoredEntity e) => e.Box < 0 ? $"Equipe · {e.Slot + 1}" : $"{CoreAdapter.GetBoxName(sav, e.Box)} · {e.Slot + 1}";
-            string Name(PKM pk) => pk.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[pk.Species];
+            string Name(PKM pk) => pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(pk.Species);
 
             if (bad.Count == 0)
             {
@@ -1930,7 +2021,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro ao verificar a legalidade: {ex.Message}";
+            Status = $"Erro ao verificar a legalidade: {FriendlyError.Text(ex)}";
         }
         finally
         {
@@ -1984,6 +2075,13 @@ public sealed partial class MainViewModel : ViewModelBase
         OnMarksChanged();
     }
 
+    /// <summary>Marca ou desmarca um slot (passar o dedo por cima deles): repetir não inverte.</summary>
+    public void SetMark(SlotViewModel slot, bool marked)
+    {
+        if (!slot.IsEmpty && !slot.IsParty && _marks.Contains(KeyOf(slot)) != marked)
+            ToggleMark(slot, false);
+    }
+
     /// <summary>Ctrl+A: marca todos os Pokemon da caixa onde esta a selecao (ou da caixa aberta do save).</summary>
     public void MarkAll()
     {
@@ -2016,6 +2114,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Raise(nameof(MarkedText));
         Raise(nameof(MarkedCount));
         Raise(nameof(CanCompareMarks));
+        Raise(nameof(SelectionHint));
+        RaisePhoneBars();
         RaiseSelectionChanged();
     }
 
@@ -2037,11 +2137,13 @@ public sealed partial class MainViewModel : ViewModelBase
             var pk = k.Bank is { } bank ? BankStorage.ReadSlot(bank, k.Slot)
                 : SaveOf(k) is { } sav ? CoreAdapter.GetBoxSlot(sav, k.Box, k.Slot) : null;
             if (pk is not null && !CoreAdapter.IsEmpty(pk))
-                list.Add((k, pk, pk.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[pk.Species]));
+                list.Add((k, pk, pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(pk.Species)));
         }
         return list;
     }
 
+    private string MarkPlace(MarkKey k) => k.Bank is { } b ? $"Bank › {b.Name}"
+        : SaveOf(k) is { } s ? $"{Loc.T(k.Other ? "Outro save" : "Save aberto")} ({CoreAdapter.GetGameName(s)}) › {(k.Box < 0 ? Loc.T("Equipe") : CoreAdapter.GetBoxName(s, k.Box))}" : "";
     private string MarkLocation(MarkKey k) => k.Bank is { } b ? $"bank › {b.Name} · {k.Slot + 1}"
         : k.Other && OtherSave.Sav is { } o ? $"{OtherSave.FileName} › {CoreAdapter.GetBoxName(o, k.Box)} · {k.Slot + 1}"
         : $"{CoreAdapter.GetBoxName(_sav!, k.Box)} · {k.Slot + 1}";
@@ -2057,6 +2159,7 @@ public sealed partial class MainViewModel : ViewModelBase
             ClearMarks();
             return;
         }
+        if (!await ConfirmDiscardEditAsync()) return;
         int inBank = items.Count(i => i.Key.Bank is not null);
         var message = inBank == 0
             ? $"{items.Count} Pokémon serão apagados do save. Dá para desfazer com Ctrl+Z."
@@ -2187,8 +2290,6 @@ public sealed partial class MainViewModel : ViewModelBase
         else if (illegal.Count > 0)
             legalNote = $" Atenção: {illegal.Count} entraram ilegais.";
 
-        if (!await ConfirmTransferAsync(moving.Select(m => (originals[m.Key], m.Data)).ToArray())) return;
-
         // 2) Onde cabe: slots livres da caixa de destino (os que estao saindo dela contam como livres).
         HashSet<int> freed = copy ? [] : moving.Where(m => InTarget(m.Key)).Select(m => m.Key.Slot).ToHashSet();
         int size = dstSav is null ? BankStorage.SlotsPerBox : dstSav.BoxSlotCount;
@@ -2201,6 +2302,11 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = $"Não cabe: a caixa de destino tem {slots.Count} espaço(s) livre(s) para {moving.Count} Pokémon. Escolha outra caixa ou libere espaço.";
             return;
         }
+
+        var unchanged = WatchSlots([.. moving.Select(m => m.Key), .. slots.Select(i => target with { Slot = i })]);
+        var places = moving.Select(m => MarkPlace(m.Key)).Distinct().ToArray();
+        if (!await ConfirmTransferAsync([.. moving.Select(m => (originals[m.Key], m.Data))], new(string.Join(", ", places), PlaceOf(dst), copy), skipped)) return;
+        if (!unchanged()) { ReportTransferChanged(); return; }
 
         // 3) Desfazer: um passo em cada save envolvido (o aberto e o outro tem historicos proprios).
         List<SlotHistory.Key> KeysFor(SaveFile? sav)
@@ -2222,6 +2328,8 @@ public sealed partial class MainViewModel : ViewModelBase
         if (otherKeys.Count > 0)
             OtherSave.History?.Record(description, [.. otherKeys]);
 
+        var failed = "";
+        int written = 0;
         try
         {
             void Clear(MarkKey k)
@@ -2243,6 +2351,7 @@ public sealed partial class MainViewModel : ViewModelBase
                     BankStorage.WriteSlot(dst.BankBox!, slots[i], moving[i].Data);
                 else
                     CoreAdapter.ImportToSlot(dstSav, CoreAdapter.GetSlotInfo(dstSav, dst.Box, slots[i]), moving[i].Data);
+                written++;
             }
             if (!copy)
                 foreach (var m in moving.Where(m => !InTarget(m.Key)).OrderByDescending(m => m.Key.Bank?.ExternalIndex ?? 0).ThenByDescending(m => m.Key.Slot))
@@ -2258,7 +2367,14 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = $"Erro ao mover: {ex.Message}";
+            failed = FriendlyError.Text(ex);
+        }
+        if (failed != "" && !copy && dstSav is null)
+        {
+            // Dentro da mesma caixa do bank, a origem ja saiu: devolve ao lugar quem nao chegou a ser gravado.
+            foreach (var m in moving.Skip(written).Where(m => m.Key.Bank is not null && InTarget(m.Key)))
+                try { if (BankStorage.IsSlotFree(m.Key.Bank!, m.Key.Slot)) BankStorage.WriteSlot(m.Key.Bank!, m.Key.Slot, originals[m.Key]); }
+                catch (Exception ex) { CrashLog.Write(ex); }
         }
         if (mainKeys.Count > 0)
         {
@@ -2273,6 +2389,11 @@ public sealed partial class MainViewModel : ViewModelBase
         Bank.LoadBox();
         OtherSave.LoadBox();
         RefreshSlots();
+        if (failed != "")
+        {
+            ShowError(string.Format(Loc.T("A transferência parou no meio: {0}. {1} de {2} Pokémon chegaram ao destino. Confira a origem e o destino antes de salvar."), failed, written, moving.Count));
+            return;
+        }
         var where = dstSav is null ? $"bank › {dst.BankBox!.Name}"
             : dst.IsOther ? $"{OtherSave.FileName} › {CoreAdapter.GetBoxName(dstSav, dst.Box)}"
             : CoreAdapter.GetBoxName(dstSav, dst.Box);
@@ -2290,9 +2411,9 @@ public sealed partial class MainViewModel : ViewModelBase
         => ConfirmAsync(title, "Estes Pokémon não puderam ir para o destino:", "OK", cancelText: "", details: skipped, icon: "⚠");
 
     /// <summary>Ordenar caixas do save (a caixa aberta ou todas). Um passo no desfazer.</summary>
-    private void SortBoxes(CoreAdapter.BoxSortOption option, bool all)
+    private async void SortBoxes(CoreAdapter.BoxSortOption option, bool all)
     {
-        if (_sav is null)
+        if (_sav is null || !await ConfirmDiscardEditAsync())
             return;
         int first = all ? 0 : Boxes.CurrentBox, last = all ? _sav.BoxCount - 1 : Boxes.CurrentBox;
         // "Todas as caixas" pula as travadas: cada trecho seguido de caixas livres e ordenado por si.
@@ -2323,7 +2444,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            error = FriendlyError.Text(ex);
         }
         IsDirty = true;
         OnHistoryChanged();
@@ -2354,10 +2475,12 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         Raise(nameof(CanExportEntity));
         DeleteCommand.NotifyCanExecuteChanged();
+        RefreshBankSummary();
     }
 
-    private void Undo()
+    private async void Undo()
     {
+        if (!await ConfirmDiscardEditAsync()) return; // desfazer relê os slots
         if (UsesGameHistory)
         {
             if (Game.UndoGame() is { } description) { RefreshSlots(); if (CurrentPage == Pokedex) Pokedex.AfterUndo(); Status = $"Desfeito: {description}."; }
@@ -2371,8 +2494,9 @@ public sealed partial class MainViewModel : ViewModelBase
         Status = $"Desfeito: {what}.";
     }
 
-    private void Redo()
+    private async void Redo()
     {
+        if (!await ConfirmDiscardEditAsync()) return;
         if (UsesGameHistory)
         {
             if (Game.RedoGame() is { } description) { RefreshSlots(); if (CurrentPage == Pokedex) Pokedex.AfterUndo(); Status = $"Refeito: {description}."; }
@@ -2462,7 +2586,8 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = $"Nada gravado: os {illegal.Count} Pokémon ficariam ilegais e o modo legal está ligado. Desligue o modo legal na barra lateral para gravar mesmo assim.";
             return;
         }
-        string Line(BatchChange c) => $"{CoreAdapter.SpeciesNames[c.Result.Species]} ({c.Target.Where})" + (c.BecomesIllegal ? " ⚠" : "");
+        if (!await ConfirmDiscardEditAsync()) return;
+        string Line(BatchChange c) => $"{CoreAdapter.GetSpeciesName(c.Result.Species)} ({c.Target.Where})" + (c.BecomesIllegal ? " ⚠" : "");
         var message = $"{write.Count} Pokémon serão alterados neste save. Dá para desfazer com Ctrl+Z.";
         if (illegal.Count > 0)
             message += LegalMode
@@ -2579,7 +2704,7 @@ public sealed partial class MainViewModel : ViewModelBase
             return;
         CurrentPage = Boxes;
         SelectSlot(slot, pk);
-        Status = $"{CoreAdapter.SpeciesNames[pk.Species]} gerado do banco em {slot.Location}. Confira no editor e clique em Aplicar para gravar.";
+        Status = $"{CoreAdapter.GetSpeciesName(pk.Species)} gerado do banco em {slot.Location}. Confira no editor e clique em Aplicar para gravar.";
     }
 
     /// <summary>
@@ -2640,7 +2765,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var saveName = SaveLabel;
         SelectSlot(target, pk, _ => BankLinks.Relink(original, savePath, saveName));
         var converted = variant.Pk.GetType() == _sav.PKMType ? "" : $" (convertida de {variant.Pk.Extension.ToUpperInvariant()})";
-        Status = $"Variante {variant.Pk.Extension.ToUpperInvariant()} de {CoreAdapter.SpeciesNames[pk.Species]}{converted} aberta {where}, em {target.Location}. Confira e clique em Aplicar: o anexado passa a apontar para este save.";
+        Status = $"Variante {variant.Pk.Extension.ToUpperInvariant()} de {CoreAdapter.GetSpeciesName(pk.Species)}{converted} aberta {where}, em {target.Location}. Confira e clique em Aplicar: o anexado passa a apontar para este save.";
     }
 
     private void SelectSlot(SlotViewModel slot) => SelectSlot(slot, null);
@@ -2670,7 +2795,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 Status = "Escolha uma espécie antes de aplicar.";
                 return;
             }
-            _history!.Record($"editar {CoreAdapter.SpeciesNames[pk.Species]}", SlotHistory.KeyOf(slot.Box, slot.Slot));
+            _history!.Record($"editar {CoreAdapter.GetSpeciesName(pk.Species)}", SlotHistory.KeyOf(slot.Box, slot.Slot));
             OnHistoryChanged();
             IsDirty = true;
             slot.Write(_sav, pk);
@@ -2678,8 +2803,9 @@ public sealed partial class MainViewModel : ViewModelBase
                 Party.Load(_sav);
             applied?.Invoke(pk);
             RaiseSelectionChanged();
-            Status = $"{CoreAdapter.SpeciesNames[pk.Species]} gravado em {slot.Location}. Lembre-se de salvar.";
-        }, s => Status = s, isNew: generated is null && slot.IsEmpty, pendingApply: generated is not null, sav: _sav, legalMode: Settings.LegalMode) { ReadOnly = Hardcore, SelectedTab = tab, ShowQr = ShowPokemonQr, Confirm = (t, m, ok) => ConfirmAsync(t, m, ok),
+            RefreshSummary();
+            Status = $"{CoreAdapter.GetSpeciesName(pk.Species)} aplicado em {slot.Location}. Falta salvar no arquivo.";
+        }, s => Status = s, isNew: generated is null && slot.IsEmpty, pendingApply: generated is not null, sav: _sav, legalMode: Settings.LegalMode) { ReadOnly = Hardcore, IsAdvanced = AdvancedEditor, AdvancedChanged = v => AdvancedEditor = v, SelectedTab = tab, ShowQr = ShowPokemonQr, Confirm = (t, m, ok) => ConfirmAsync(t, m, ok),
             ConfirmPreview = ConfirmEditorPreviewAsync, IsCurrentEditor = () => Editor == nextEditor };
         WireCompare(nextEditor);
         Editor = nextEditor;
@@ -2690,7 +2816,7 @@ public sealed partial class MainViewModel : ViewModelBase
 public sealed class SearchHitViewModel(StoredEntity entity, string reason, string boxName)
 {
     public StoredEntity Entity { get; } = entity;
-    public string Title => Entity.Pkm.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[Entity.Pkm.Species]
+    public string Title => Entity.Pkm.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(Entity.Pkm.Species)
         + (Entity.Pkm.IsNicknamed ? $" ({Entity.Pkm.Nickname})" : "");
     public string Location => Entity.Box < 0 ? $"Equipe · {Entity.Slot + 1}" : $"{boxName} · {Entity.Slot + 1}";
     public string Reason { get; } = reason;

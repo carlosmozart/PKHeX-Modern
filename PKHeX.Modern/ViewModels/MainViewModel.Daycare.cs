@@ -19,7 +19,7 @@ public sealed partial class MainViewModel
             Daycares.Write(sav, slot.Storage, slot.Slot, pk);
             IsDirty = true; OnHistoryChanged(); Party.RefreshDaycare();
             Status = "Pokémon da creche atualizado. Salve para gravar.";
-        }, s => Status = s, sav: sav, legalMode: LegalMode) { ReadOnly = Hardcore, SelectedTab = tab, ShowQr = ShowPokemonQr, Confirm = (t, m, ok) => ConfirmAsync(t, m, ok) };
+        }, s => Status = s, sav: sav, legalMode: LegalMode) { ReadOnly = Hardcore, IsAdvanced = AdvancedEditor, AdvancedChanged = v => AdvancedEditor = v, SelectedTab = tab, ShowQr = ShowPokemonQr, Confirm = (t, m, ok) => ConfirmAsync(t, m, ok) };
         WireCompare(Editor!);
     }
 

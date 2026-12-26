@@ -96,6 +96,46 @@ public static class SaveLibrary
         return [.. result.OrderBy(e => e.Group, StringComparer.OrdinalIgnoreCase).ThenBy(e => e.Generation).ThenBy(e => e.Game)];
     }
 
+    // Resumos ja lidos, por arquivo: valem enquanto o tamanho e a data forem os mesmos (o Inicio nao rele a pasta).
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Length, DateTime Write, SaveEntry? Entry)> Known = new(StringComparer.OrdinalIgnoreCase);
+
+    private static (long Length, DateTime Write)? Stamp(string path)
+    {
+        try { return new FileInfo(ZipSaves.FileOf(path)) is { Exists: true } info ? (info.Length, info.LastWriteTimeUtc) : null; }
+        catch { return null; }
+    }
+
+    /// <summary>Resumo ja lido deste arquivo, se ele nao mudou desde entao. Nao le o save.</summary>
+    public static SaveEntry? Cached(string path)
+        => Stamp(path) is { } now && Known.TryGetValue(path, out var known) && (known.Length, known.Write) == now ? known.Entry : null;
+
+    /// <summary>Resumo do arquivo, lendo o save so quando ele mudou (chame fora da thread da interface).</summary>
+    public static SaveEntry? ReadCached(string path)
+    {
+        if (Cached(path) is { } cached)
+            return cached;
+        var stamp = Stamp(path);
+        var entry = ReadOne(path);
+        if (stamp is { } s)
+            Known[path] = (s.Length, s.Write, entry);
+        return entry;
+    }
+
+    /// <summary>Guarda os resumos que o Save Manager acabou de ler.</summary>
+    public static void Remember(IEnumerable<SaveEntry> entries)
+    {
+        foreach (var e in entries)
+            if (Stamp(e.Path) is { } s)
+                Known[e.Path] = (s.Length, s.Write, e);
+    }
+
+    /// <summary>Guarda o resumo de um save que o app acabou de abrir (sem alteracoes ainda).</summary>
+    public static void Remember(string path, SaveFile sav)
+    {
+        if (Stamp(path) is { } s && Summarize(Path.GetDirectoryName(ZipSaves.FileOf(path)) ?? "", path, sav, s.Write.ToLocalTime()) is { } entry)
+            Known[path] = (s.Length, s.Write, entry);
+    }
+
     /// <summary>Resumo de um arquivo avulso (ex.: um backup). Null se nao for um save.</summary>
     public static SaveEntry? ReadOne(string path) => TryRead(System.IO.Path.GetDirectoryName(ZipSaves.FileOf(path)) ?? "", path);
 

@@ -2,13 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:PKHeX.Modern.ViewModels"
              xmlns:c="using:PKHeX.Modern.Controls"
+             xmlns:views="using:PKHeX.Modern.Views"
              x:Class="PKHeX.Modern.Views.SaveManagerView"
              x:DataType="vm:SaveManagerViewModel">
   <Panel>
-  <DockPanel IsVisible="{Binding ShowSaves}">
+  <DockPanel x:Name="SavesPane" IsVisible="{Binding ShowSaves}">
 
     <!-- Cabecalho: titulo, pasta e acoes -->
-    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,14">
+    <StackPanel x:Name="Header" DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,14">
+      <views:WelcomeView DataContext="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext)}" IsVisible="{Binding ShowHomeSaves, FallbackValue=False}" Margin="0,0,0,8" />
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
           <TextBlock Text="Saves" Classes="title" />
@@ -21,6 +23,7 @@
           <Button Classes="small" Content="{Binding EmulatorButtonText}" Command="{Binding SearchEmulatorsCommand}" IsVisible="{Binding CanSearchEmulators}"
                   ToolTip.Tip="Acha sozinho os saves do RetroArch, DraStic, melonDS, Dolphin, Azahar/Citra, Eden e de outros emuladores na memória do aparelho" />
           <Button Classes="small" Content="Escolher pasta..." Click="OnChooseFolder" />
+          <c:HelpButton Topic="saves" />
         </StackPanel>
       </Grid>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
@@ -53,16 +56,24 @@
     </StackPanel>
 
     <Panel>
-      <!-- Pasta vazia: instrucoes -->
-      <Border Classes="card" IsVisible="{Binding IsEmpty}">
-        <c:EmptyState Art="save" ArtSize="168" Title="Arraste um arquivo de save aqui"
-                      Hint="ou use “Abrir save...”. Para ter seus saves sempre à mão, coloque-os na pasta acima (clique em “Abrir pasta”). Subpastas como gba, ds, 3ds e switch viram grupos." />
-      </Border>
       <TextBlock Text="Lendo saves..." Classes="muted" IsVisible="{Binding ShowLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
 
       <!-- Puxar para baixo (toque) relê a lista -->
       <RefreshContainer RefreshRequested="OnPullRefresh">
       <ScrollViewer>
+        <StackPanel>
+        <!-- No celular, o cabeçalho rola junto com os cartões (SaveManagerView.axaml.cs) -->
+        <StackPanel x:Name="HeaderHost" Margin="0,0,10,0" />
+        <!-- Pasta vazia: o motivo e o próximo passo -->
+      <Border Classes="card" IsVisible="{Binding IsEmpty}">
+        <StackPanel Spacing="12" VerticalAlignment="Center">
+          <c:EmptyState Art="save" ArtSize="130" Title="{Binding EmptyTitle}" Hint="{Binding EmptyHint}" />
+          <WrapPanel HorizontalAlignment="Center" ItemSpacing="8" LineSpacing="6">
+            <Button Classes="accent" Content="📂  Abrir save..." Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).PickSaveCommand}" />
+            <Button Content="Escolher pasta..." Click="OnChooseFolder" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
         <ItemsControl ItemsSource="{Binding Groups}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:SaveGroupViewModel">
@@ -75,7 +86,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SaveEntryViewModel">
                       <Border Classes="card saveCard" Classes.current="{Binding IsCurrent}" Width="330" Focusable="True" PointerPressed="OnCardPointerPressed"
-                              DoubleTapped="OnCardDoubleTapped" ToolTip.Tip="{Binding Path}">
+                              DoubleTapped="OnCardDoubleTapped" ToolTip.Tip="{Binding PathTip}">
                         <StackPanel Spacing="6">
                           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                             <Border Classes="gameBadge" Width="48" Height="48" Background="{Binding Art.Background}">
@@ -94,12 +105,12 @@
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
                               <Border Classes="chip" Background="{DynamicResource Good}" IsVisible="{Binding IsCurrent}"><TextBlock Text="Aberto" /></Border>
                               <Border Classes="chip" Background="#6B5BD2" IsVisible="{Binding IsZipped}" ToolTip.Tip="Save dentro de um .zip (ex.: backup do JKSV). Salvar oferece gravar de volta no zip."><TextBlock Text="ZIP" /></Border>
-                              <Border Classes="chip" Background="{DynamicResource CardBorder}"><TextBlock Text="{Binding GenerationBadge}" /></Border>
+                              <Border Classes="chip neutral"><TextBlock Text="{Binding GenerationBadge}" /></Border>
                             </StackPanel>
                           </Grid>
                           <TextBlock Text="{Binding Details}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
                           <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Classes="chip" Background="{DynamicResource CardBorder}" IsVisible="{Binding HasLanguage}" ToolTip.Tip="Idioma identificado pelo PKHeX"><TextBlock Text="{Binding LanguageBadge}" /></Border>
+                            <Border Classes="chip neutral" IsVisible="{Binding HasLanguage}" ToolTip.Tip="Idioma identificado pelo PKHeX"><TextBlock Text="{Binding LanguageBadge}" /></Border>
                             <TextBlock Text="{Binding AdventureStart}" Classes="muted" FontSize="11" VerticalAlignment="Center" IsVisible="{Binding HasAdventureStart}" />
                           </StackPanel>
                           <ItemsControl ItemsSource="{Binding PartySprites}" Height="40">
@@ -112,16 +123,19 @@
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
-                          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
                             <StackPanel VerticalAlignment="Center">
                               <TextBlock Text="{Binding FileName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
                               <TextBlock Text="{Binding LastWrite}" Classes="muted" FontSize="11" />
                             </StackPanel>
-                            <Button Grid.Column="1" Classes="small" Classes.accent="{Binding IsComparePin}" Content="⚖"
+                            <Button Grid.Column="1" Classes="ghost small shelfStar" Classes.on="{Binding IsFavorite}" Content="{Binding Star}"
+                                    Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).ToggleFavoriteCommand}"
+                                    CommandParameter="{Binding}" ToolTip.Tip="{Binding StarTip}" AutomationProperties.Name="{Binding StarTip}" />
+                            <Button Grid.Column="2" Classes="small" Classes.accent="{Binding IsComparePin}" Content="⚖"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).CompareSaveCommand}"
                                     CommandParameter="{Binding}"
                                     ToolTip.Tip="Comparar: guarda este save; depois clique em ⚖ em outro save" />
-                            <Button Grid.Column="2" Classes="accent small" Content="Abrir"
+                            <Button Grid.Column="3" Classes="accent small" Content="Abrir"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).OpenCommand}"
                                     CommandParameter="{Binding}" />
                           </Grid>
@@ -134,6 +148,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </StackPanel>
       </ScrollViewer>
       </RefreshContainer>
     </Panel>
@@ -174,7 +189,7 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:BackupEntryViewModel">
-                      <Border Classes="card saveCard" Width="330" ToolTip.Tip="{Binding Info.Path}">
+                      <Border Classes="card saveCard" Width="330">
                         <StackPanel Spacing="6">
                           <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{Binding When}" FontWeight="SemiBold" FontSize="16" />
@@ -200,15 +215,16 @@
                             <TextBlock Text="{Binding ChangeTitle}" Classes="muted" FontSize="12" />
                             <TextBlock Text="{Binding ChangeText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
                                        IsVisible="{Binding ChangeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Button Classes="ghost small moreChanges" Content="{Binding MoreText}" Command="{Binding ToggleChangesCommand}" IsVisible="{Binding HasMoreChanges}" HorizontalAlignment="Left" Margin="-8,0,0,0" />
                           </StackPanel>
                           <TextBlock Text="{Binding SourceText}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
                           <TextBlock Text="{Binding Reason}" FontSize="12" />
                           <TextBlock Text="{Binding Integrity}" Classes="muted" FontSize="12" />
                           <WrapPanel ItemSpacing="6" LineSpacing="6" HorizontalAlignment="Right">
-                            <Button Classes="small" Content="🔍  Comparar" IsVisible="{Binding CanRestore}"
+                            <Button Classes="small" Content="🔍  Visualizar" IsVisible="{Binding CanRestore}"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).CompareCommand}"
                                     CommandParameter="{Binding}"
-                                    ToolTip.Tip="Mostra o que muda entre este backup e o save atual: Pokémon, shinies, insígnias, Pokédex, horas de jogo e dinheiro" />
+                                    ToolTip.Tip="Só mostra o que muda entre este backup e o save atual. Nada é gravado" />
                             <Button Classes="small" Content="Restaurar como..." Click="OnRestoreAs"
                                     ToolTip.Tip="Escolhe onde gravar o backup (outro arquivo ou o save original)" />
                             <Button Classes="accent small" Content="↺  Restaurar" IsVisible="{Binding CanRestore}"

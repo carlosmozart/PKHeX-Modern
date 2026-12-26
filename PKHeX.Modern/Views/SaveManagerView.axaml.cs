@@ -13,6 +13,33 @@ public sealed partial class SaveManagerView : UserControl
 {
     public SaveManagerView() => InitializeComponent();
 
+    // No celular nao ha altura para o cabecalho fixo: ele passa para dentro da rolagem.
+    private MainViewModel? _app;
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _app = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault()?.DataContext as MainViewModel;
+        if (_app is not null) _app.PropertyChanged += OnAppChanged;
+        PlaceHeader();
+    }
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_app is not null) _app.PropertyChanged -= OnAppChanged;
+        _app = null;
+    }
+    private void OnAppChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.IsPhone)) PlaceHeader();
+    }
+    private void PlaceHeader()
+    {
+        Panel target = _app?.IsPhone == true ? HeaderHost : SavesPane;
+        if (Header.Parent == target) return;
+        (Header.Parent as Panel)?.Children.Remove(Header);
+        target.Children.Insert(0, Header);
+    }
+
     private SaveManagerViewModel? VM => DataContext as SaveManagerViewModel;
     private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -96,9 +123,12 @@ public sealed partial class SaveManagerView : UserControl
             await vm.RestoreToAsync(backup, path);
     }
 
-    private async void OnChooseFolder(object? sender, RoutedEventArgs e)
+    private void OnChooseFolder(object? sender, RoutedEventArgs e) => _ = ChooseFolderAsync(VM, TopLevel.GetTopLevel(this)?.StorageProvider);
+
+    /// <summary>Escolher a pasta de saves (cabeçalho, tela vazia e guia). Cancelar não muda nada.</summary>
+    public static async System.Threading.Tasks.Task ChooseFolderAsync(SaveManagerViewModel? target, IStorageProvider? provider)
     {
-        if (VM is not { } vm || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+        if (target is not { } vm || provider is not { } storage)
             return;
         // Android: a pasta do seletor nao tem caminho; o app le os saves dela (Services/MobileSaveFolder).
         if (MainView.SaveFolder is { } mobile)
@@ -113,7 +143,7 @@ public sealed partial class SaveManagerView : UserControl
             catch (System.Exception ex)
             {
                 Services.CrashLog.Write(ex);
-                vm.ReportStatus("Não foi possível usar a pasta: " + ex.Message);
+                vm.ReportStatus("Não foi possível usar a pasta: " + Services.FriendlyError.Text(ex));
             }
             return;
         }

@@ -30,7 +30,7 @@ Console.WriteLine($"Gengar em caixa {g.Box + 1} slot {g.Slot + 1}");
 SlotViewModel slot;
 if (g.Box < 0) { vm.CurrentPage = vm.Party; Pump(); slot = vm.Party.Slots[g.Slot]; }
 else { vm.Boxes.CurrentBox = g.Box; Pump(); slot = vm.Boxes.Slots[g.Slot]; }
-vm.SelectSlotAsync(slot); Wait(() => vm.Editor?.SpeciesName == "Gengar", 3000);
+_ = vm.SelectSlotAsync(slot); Wait(() => vm.Editor?.SpeciesName == "Gengar", 3000);
 var ed = vm.Editor!;
 Console.WriteLine($"Editor: {ed.SpeciesName} legal={ed.IsLegal} showLegalize={ed.ShowLegalize}");
 var sw = Stopwatch.StartNew();
@@ -39,7 +39,7 @@ var finished = Wait(() => !ed.IsLegalizing, 60000);
 Console.WriteLine($"Legalizar terminou={finished} em {sw.ElapsedMilliseconds} ms; legal={ed.IsLegal}; status: {vm.Status}");
 // tentar outro pokemon
 var other = (g.Box < 0 ? vm.Party.Slots : vm.Boxes.Slots).First(s => !s.IsEmpty && s != slot);
-vm.SelectSlotAsync(other);
+_ = vm.SelectSlotAsync(other);
 var switched = Wait(() => vm.Editor != ed, 5000, answer: true);
 Console.WriteLine($"Trocou para outro: {switched} editor={vm.Editor?.SpeciesName} status: {vm.Status}");
 Check("Gengar legalizado (Gen 1, sem travar)", finished && ed.IsLegal, vm.Status);

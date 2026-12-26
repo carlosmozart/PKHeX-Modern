@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.BoxMenuView"
+             x:DataType="vm:BoxesPageViewModel">
+  <!-- Ações da caixa aberta: o mesmo menu no desktop e no celular -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="420">
+              <StackPanel Spacing="8" MinWidth="250">
+                <Button Classes="small" HorizontalAlignment="Stretch" Content="{Binding LockText}" Command="{Binding ToggleLockCommand}" IsVisible="{Binding CanLock}"
+                        ToolTip.Tip="Caixa travada não muda: arrastar, excluir, aplicar, ordenar, colar e edição em lote são recusados até destravar. Fica salvo para este save." />
+                <Button Classes="small" HorizontalAlignment="Stretch" Content="✎  Renomear caixa" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}" />
+                <StackPanel Spacing="4" IsVisible="{Binding HasWallpapers}">
+                  <TextBlock Text="Papel de parede" Classes="muted" FontSize="12" />
+                  <ComboBox ItemsSource="{Binding Wallpapers}" SelectedIndex="{Binding WallpaperIndex}" HorizontalAlignment="Stretch" ToolTip.Tip="Papel de parede da caixa (salvo no jogo)" />
+                </StackPanel>
+                <Separator />
+                <StackPanel Spacing="4" IsVisible="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).IsTouchBoxes, FallbackValue=False}">
+                  <TextBlock Text="Ordenar" Classes="muted" FontSize="12" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <ComboBox x:Name="SortBox" ItemsSource="{Binding SortOptions}" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Ordenar por">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:SortOptionViewModel"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1" Classes="small" Content="Esta caixa" Click="OnSortCurrent" />
+                  </Grid>
+                  <Button Classes="small" HorizontalAlignment="Stretch" Content="Ordenar todas as caixas" Click="OnSortAll" />
+                </StackPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).IsTouchBoxes, FallbackValue=False}">
+                  <TextBlock Text="Ao soltar um Pokémon" Classes="muted" FontSize="12" />
+                  <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).TouchDropOptions}"
+                            SelectedIndex="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).TouchDropIndex, FallbackValue=0}"
+                            ToolTip.Tip="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).TouchDropTip}" AutomationProperties.Name="Ao soltar um Pokémon" />
+                </StackPanel>
+                <Button Classes="small" HorizontalAlignment="Stretch" Content="⇩  Colar equipe Showdown nos slots vazios" Command="{Binding PasteShowdownCommand}" />
+                <Button Classes="small" HorizontalAlignment="Stretch" Content="⇧  Copiar a caixa (Showdown)" Command="{Binding CopyShowdownCommand}" />
+                <Button Classes="small" HorizontalAlignment="Stretch" Content="⭳  Exportar relatório (CSV)" Command="{Binding ExportReportCommand}" />
+              </StackPanel>
+  </ScrollViewer>
+</UserControl>

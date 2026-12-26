@@ -46,7 +46,7 @@ public sealed class App : Application
             Theme.AppTheme.Apply(Theme.AppTheme.Find(settings.ThemeKey));
             Theme.AccentTheme.Apply(Theme.AccentTheme.Find(settings.AccentColor));
             var vm = new MainViewModel(settings);
-            Services.CrashLog.Install(msg => vm.Status = msg);
+            Services.CrashLog.Install(_ => vm.ReportUnexpected());
             // O app fechou no meio da ultima abertura? (antes de qualquer abertura automatica)
             var leftover = Services.OpenGuard.TakeLeftover();
             var path = desktop.Args is [{ } arg, ..] && System.IO.File.Exists(arg) ? arg : null;
@@ -98,7 +98,7 @@ public sealed class App : Application
         var bankFolders = new Services.MobileBankFolders(root, msg => { if (created is not null) created.Status = msg; });
         settings.ExternalBankFolders.RemoveAll(p => !bankFolders.IsMirror(p));
         var vm = created = new MainViewModel(settings);
-        Services.CrashLog.Install(msg => vm.Status = msg);
+        Services.CrashLog.Install(_ => vm.ReportUnexpected());
         var leftover = Services.OpenGuard.TakeLeftover();
         MainView.BankFolders = bankFolders;
         MainView.Documents = new Services.MobileDocuments(root);
@@ -106,8 +106,8 @@ public sealed class App : Application
         ShowShortcuts = false;
         var shell = new MobileShell(vm);
         // O celular nao abre save sozinho: so o aviso, se o app fechou ao abrir um save na ultima vez.
-        if (leftover is not null)
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.StartupAsync(null, leftover, openLast: false), Avalonia.Threading.DispatcherPriority.Background);
+        // Tambem sem aviso nenhum: na primeira abertura limpa, e por aqui que o guia aparece.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = vm.StartupAsync(null, leftover, openLast: false), Avalonia.Threading.DispatcherPriority.Background);
         return shell;
     }
 

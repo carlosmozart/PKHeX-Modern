@@ -61,8 +61,16 @@ public sealed partial class MainViewModel
         items.Add(Item("📦", "Exportar tudo (Bank, caçadas e preferências)", action, () => _ = ExportAppDataAsync(), "backup exportar export celular dados zip"));
         items.Add(Item("📥", "Importar dados do app", action, () => _ = ImportAppDataAsync(), "backup importar import restaurar celular dados zip"));
         items.Add(Item("?", "Ajuda", action, OpenHelp, "help manual", "F1"));
+        items.Add(Item("👋", "Primeiros passos", action, OpenGuide, "guia tutorial começar iniciante guide start tutorial"));
+        items.Add(Item("🐞", "Relatar erro ou sugerir melhoria", action, OpenFeedback, "erro bug problema sugestão ideia feedback dúvida report issue idea suggestion error sugerencia 错误 建议 反馈"));
         if (HasSave)
         {
+            items.Add(Item("❔", "Ajuda desta tela", action, () => PageHelpCommand.Execute(null), "help topico"));
+            if (ToolIds.Of(CurrentPage).Length > 0)
+            {
+                var current = CurrentPage;
+                items.Add(Item(current.IsPinned ? "★" : "☆", current.IsPinned ? "Tirar esta página do acesso rápido" : "Pôr esta página no acesso rápido", action, () => TogglePin(current), "fixar favorito pin atalho"));
+            }
             const string page = "Página";
             items.Add(Item(Home.Icon, "Ir para Início", page, () => GoHomeCommand.Execute(null), "home inicio", "Ctrl+0"));
             foreach (var p in Pages)
@@ -103,7 +111,7 @@ public sealed partial class MainViewModel
             foreach (var e in _searchIndex)
             {
                 var pk = e.Pkm;
-                var species = pk.IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[pk.Species];
+                var species = pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(pk.Species);
                 var nick = pk.IsNicknamed && !pk.IsEgg ? pk.Nickname : "";
                 if (!CommandPaletteViewModel.Normalize(species).Contains(norm, StringComparison.Ordinal)
                     && !(nick.Length > 0 && CommandPaletteViewModel.Normalize(nick).Contains(norm, StringComparison.Ordinal)))

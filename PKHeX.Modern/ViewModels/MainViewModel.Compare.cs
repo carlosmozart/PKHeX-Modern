@@ -25,7 +25,7 @@ public sealed partial class MainViewModel
     /// <summary>"Pikachu · Caixa 1, posição 3" do Pokemon guardado para comparar.</summary>
     public string? ComparePinLabel => _comparePin is { } pin ? NameOf(pin.Pkm) + " · " + pin.Where : null;
 
-    private static string NameOf(PKM pk) => pk.IsEgg ? Loc.T("Ovo") : CoreAdapter.SpeciesNames[pk.Species];
+    private static string NameOf(PKM pk) => pk.IsEgg ? Loc.T("Ovo") : CoreAdapter.GetSpeciesName(pk.Species);
 
     /// <summary>Com exatamente dois marcados, a barra de selecao oferece "⚖ Comparar".</summary>
     public bool CanCompareMarks => _marks.Count == 2;

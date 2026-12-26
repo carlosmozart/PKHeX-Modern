@@ -1,3 +1,4 @@
+using System.Linq;
 using Avalonia.Media.Imaging;
 using PKHeX.Core;
 using PKHeX.Modern.Services;
@@ -64,7 +65,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
     public bool IsUnknown => Pkm is not null && CoreAdapter.IsUnknown(Pkm);
     public bool IsFree => IsEmpty && !IsUnknown;
     public bool HasLabel => !IsFree;
-    public string Title => IsUnknown ? Loc.T("Desconhecido") : IsEmpty ? "" : IsEgg ? "Ovo" : CoreAdapter.SpeciesNames[Pkm!.Species];
+    public string Title => IsUnknown ? Loc.T("Desconhecido") : IsEmpty ? "" : IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(Pkm!.Species);
     public string Subtitle => IsEmpty || IsEgg ? "" : $"Nv. {Pkm!.CurrentLevel}";
     public string Gender => IsEmpty || IsEgg ? "" : CoreAdapter.GetGenderSymbol(Pkm!);
     public bool IsMale => Gender == "♂";
@@ -72,12 +73,15 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
 
     private bool? _isLegal;
     /// <summary>Resultado da analise de legalidade (null = vazio ou falhou).</summary>
-    public bool? IsLegal { get => _isLegal; private set { Set(ref _isLegal, value); Raise(nameof(IsLegalOk)); Raise(nameof(IsLegalBad)); } }
+    public bool? IsLegal { get => _isLegal; private set { Set(ref _isLegal, value); Raise(nameof(IsLegalOk)); Raise(nameof(IsLegalBad)); Raise(nameof(Accessible)); } }
     public bool IsLegalOk => IsLegal == true;
     public bool IsLegalBad => IsLegal == false;
     private string _summary = "";
     /// <summary>Resumo do hover, igual ao do PKHeX (set + encontro).</summary>
     public string Tooltip => IsUnknown ? Loc.T(CoreAdapter.UnknownBlocked) : IsEmpty ? "Vazio" : _summary;
+    /// <summary>Nome para o leitor de tela: posição, Pokémon, nível e os avisos que aparecem como símbolo.</summary>
+    public string Accessible => IsFree ? $"{Position} · {Loc.T("Slot vazio")}"
+        : string.Join(" · ", ((string[])[Position, Title, Subtitle, IsShiny ? "Shiny" : "", IsLegalBad ? Loc.T("Ilegal") : ""]).Where(t => t.Length > 0));
     public string Position => $"{Slot + 1:00}";
     public bool IsShiny => !IsEmpty && Pkm!.IsShiny;
     /// <summary>Icone da bola em que foi capturado (canto inferior esquerdo do cartao).</summary>
@@ -136,7 +140,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
         TrackPulse(pk);
         (IsLegal, _summary) = CoreAdapter.IsEmpty(pk) ? (null, "") : CoreAdapter.AnalyzeSlot(pk);
         Sprite = IsParty ? SpriteService.GetSprite(pk) : SpriteService.GetSprite(pk, sav, Box, Slot);
-        foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
+        foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Accessible), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
             Raise(p);
     }
 
@@ -147,7 +151,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
         TrackPulse(pk);
         (IsLegal, _summary) = pk is null || CoreAdapter.IsEmpty(pk) ? (null, "") : CoreAdapter.AnalyzeSlot(pk);
         Sprite = pk is null ? null : SpriteService.GetSprite(pk);
-        foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
+        foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Accessible), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
             Raise(p);
     }
 

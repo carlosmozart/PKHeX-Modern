@@ -45,7 +45,7 @@ var target = SideSaves()[1];
 var p = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), win)!.Value;
 var expected = ((SaveEntryViewModel)target.DataContext!).FileName;
 win.MouseDown(p, MouseButton.Left); win.MouseUp(p, MouseButton.Left);
-Check("clique abre o save", Wait(() => vm.HasSave), vm.ActiveTab?.FileName);
+Check("clique abre o save", Wait(() => vm.HasSave), vm.ActiveTab?.FileName ?? "");
 Check("abriu o save clicado", vm.ActiveTab?.FileName == expected, $"{vm.ActiveTab?.FileName} / {expected}");
 Pump(10);
 Check("com save aberto: lista some e “Salvar como...” volta", SideSaves().Length == 0 && SaveAsVisible() && !vm.ShowSidebarSaves);

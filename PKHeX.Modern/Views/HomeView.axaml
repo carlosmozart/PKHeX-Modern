@@ -1,0 +1,213 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.HomeView"
+             x:DataType="vm:HomePageViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="18" MaxWidth="1100">
+        <views:GuideInvite DataContext="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext)}" />
+        <!-- Cena de inverno do tema Natal (Controls/Holiday.cs) -->
+        <Border Name="HolidayCard" Height="164" CornerRadius="{DynamicResource CardRadius}" ClipToBounds="True" IsVisible="{DynamicResource HolidayVisible}">
+          <Panel>
+            <c:HolidayScene Active="{DynamicResource HolidayVisible}" />
+            <c:HolidaySnow Active="{DynamicResource HolidayVisible}" />
+            <TextBlock Classes="display" Text="Boas festas!" Foreground="White" FontSize="22" Margin="20,14" HorizontalAlignment="Left" VerticalAlignment="Top" />
+          </Panel>
+        </Border>
+        <Border Classes="card">
+          <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="18">
+            <Border Classes="gameBadge" Width="72" Height="72" CornerRadius="{DynamicResource Radius16}" Background="{Binding Art.Background}">
+              <Viewbox Margin="4">
+                <Panel Width="100" Height="100">
+                  <Image Source="{Binding Art.Sprite}" IsVisible="{Binding !Art.IsDual}" />
+                  <Image Source="{Binding Art.Sprite}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                  <Image Source="{Binding Art.Sprite2}" IsVisible="{Binding Art.IsDual}" Width="70" Height="70" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Panel>
+              </Viewbox>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Classes="display" Text="{Binding GameName}" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GameName}" />
+              <TextBlock Text="{Binding Trainer}" Classes="muted" FontSize="13" />
+              <TextBlock Text="{Binding Facts}" Classes="muted" FontSize="13" />
+            </StackPanel>
+            <Button Grid.Column="2" x:Name="ContinueButton" Classes="accent" VerticalAlignment="Center" Command="{Binding ContinueCommand}" ToolTip.Tip="Volta para a última página que você usou neste save">
+              <TextBlock Text="{Binding ContinueText}" />
+            </Button>
+            <!-- Status do save: alteracoes, ultimo backup, vagas e arquivo (clicaveis quando tem acao) -->
+            <ItemsControl Grid.Row="1" Grid.ColumnSpan="3" ItemsSource="{Binding Status}" Margin="0,14,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HomeStatusViewModel">
+                  <Panel>
+                    <Button Classes="homeStatus" Classes.warning="{Binding IsWarning}" Command="{Binding Command}"
+                            IsVisible="{Binding HasCommand}" ToolTip.Tip="{Binding Tip}">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
+                    <Border Classes="homeStatus" Classes.warning="{Binding IsWarning}" IsVisible="{Binding !HasCommand}" ToolTip.Tip="{Binding Tip}">
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Value}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Border>
+                  </Panel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </Border>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasParty}">
+          <TextBlock Text="EQUIPE" Classes="section" Margin="0" />
+          <ItemsControl ItemsSource="{Binding Party}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HomePartyViewModel">
+                <Button Classes="homeParty" Command="{Binding OpenCommand}" ToolTip.Tip="Abrir na página Equipe">
+                  <StackPanel Spacing="2" HorizontalAlignment="Center">
+                    <Panel>
+                      <Image Source="{Binding Sprite}" Width="72" Height="72" />
+                      <TextBlock Text="★" Classes="shiny" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsShiny}" />
+                    </Panel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Level}" Classes="muted" FontSize="11" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Favoritos e recentes: a mesma estante da tela sem save -->
+        <StackPanel Spacing="8" DataContext="{Binding Shelf}" IsVisible="{Binding HasItems, FallbackValue=False}">
+          <TextBlock Text="FAVORITOS E RECENTES" Classes="section" Margin="0" />
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="10" LineSpacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Coleção deste save e a caçada em andamento -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="8">
+            <TextBlock Text="COLEÇÃO DESTE SAVE" Classes="section" Margin="0" />
+            <Border Classes="card" Padding="16,12">
+              <ItemsControl ItemsSource="{Binding Collection}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="18" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:HomeProgressViewModel">
+                    <StackPanel Spacing="6" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                      <TextBlock Text="{Binding Label}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Value}" FontWeight="SemiBold" />
+                      <ProgressBar Value="{Binding Done, Mode=OneWay}" Maximum="{Binding Total, Mode=OneWay}" Height="6" MinHeight="6" MinWidth="40" AutomationProperties.Name="{Binding Label}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="8" Width="300" IsVisible="{Binding HasHunt}">
+            <TextBlock Text="CAÇADA ATIVA" Classes="section" Margin="0" />
+            <Button Classes="homeRecent" DataContext="{Binding HuntCard}" Command="{Binding OpenCommand, FallbackValue={x:Null}}" ToolTip.Tip="Abrir a Caçada shiny">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Image Source="{Binding Sprite}" Width="56" Height="56" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Count, StringFormat='✨ {0}'}" FontSize="13" />
+                  <TextBlock Text="{Binding Chance}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <!-- Acesso rápido: as ferramentas fixadas. "Personalizar" mostra todas -->
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="ACESSO RÁPIDO" Classes="section" Margin="0" VerticalAlignment="Center" />
+            <Button Grid.Column="1" x:Name="EditToolsButton" Classes="ghost small" Content="{Binding EditToolsText}" Command="{Binding EditToolsCommand}" ToolTip.Tip="Escolher as ferramentas que ficam no Início" />
+          </Grid>
+          <TextBlock Text="Toque numa ferramenta para pôr ou tirar do Início. Todas continuam no menu." Classes="muted" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding IsEditingTools}" />
+          <TextBlock Text="Nenhuma ferramenta fixada. Use “Personalizar” para escolher as que você mais usa." Classes="muted" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasNoTools}" />
+          <ItemsControl ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HomeTileViewModel">
+                <Button Classes="homeTile" Command="{Binding Command}" ToolTip.Tip="{Binding Detail}" ToolTip.ShowOnDisabled="True">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <c:LineIcon Kind="{Binding Icon}" Width="30" Height="30" Margin="3,0" StrokeWidth="1.7" VerticalAlignment="Center"
+                                Foreground="{DynamicResource Accent}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding Shortcut}" Classes="muted" FontSize="10" VerticalAlignment="Top" IsVisible="{Binding !IsEditing}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Star}" FontSize="18" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" IsVisible="{Binding IsEditing}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Linha do tempo do save (Services/SaveTimeline.cs): o que mudou entre uma abertura e outra -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="LINHA DO TEMPO" Classes="section" Margin="0" />
+          <Border Classes="card" Padding="16,12">
+            <Panel>
+              <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasNoTimeline}"
+                         Text="Nada mudou desde a última vez. A cada abertura, o Início compara com a anterior e mostra o que mudou: horas de jogo, Pokémon e espécies novas, shinies, insígnias e Pokédex." />
+              <ItemsControl ItemsSource="{Binding TimelineEntries}" IsVisible="{Binding HasTimeline}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:HomeTimelineViewModel">
+                    <Grid ColumnDefinitions="118,22,*" Margin="0,0,0,2">
+                      <StackPanel Spacing="3" Margin="0,2,0,12">
+                        <TextBlock Text="{Binding When}" FontWeight="SemiBold" FontSize="13" />
+                        <Border Classes="chip timelineSource" Classes.app="{Binding IsFromApp}" HorizontalAlignment="Left">
+                          <TextBlock Text="{Binding Source}" />
+                        </Border>
+                      </StackPanel>
+                      <!-- Trilho: bolinha e linha vertical -->
+                      <Panel Grid.Column="1">
+                        <Border Width="2" Background="{DynamicResource CardBorder}" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                        <Ellipse Width="10" Height="10" Fill="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,5,0,0" />
+                      </Panel>
+                      <StackPanel Grid.Column="2" Spacing="3" Margin="6,1,0,12">
+                        <ItemsControl ItemsSource="{Binding Changes}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Shinies}" IsVisible="{Binding HasShinies}">
+                          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="Bitmap">
+                              <Image Source="{Binding}" Width="40" Height="36" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Panel>
+          </Border>
+        </StackPanel>
+
+        <Button Classes="ghost" HorizontalAlignment="Left" Content="🐞  Relatar erro ou sugerir melhoria"
+                Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).OpenFeedbackCommand}" />
+      </StackPanel>
+    </ScrollViewer>
+</UserControl>

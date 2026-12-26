@@ -27,7 +27,7 @@ public sealed partial class SearchPageViewModel : PageViewModel
     public RelayCommand CancelReadCommand => new(() => { _retryRead = false; _reading?.Cancel(); });
     public void InvalidateSources()
     {
-        _reader.Invalidate(); _reading?.Cancel(); _all = []; _auditResult = null; _retryRead = true;
+        _reader.Invalidate(); _reading?.Cancel(); _all = []; PokemonSummary = null; _auditResult = null; _retryRead = true;
         Summary = "Dados alterados. Atualize a consulta."; Raise(nameof(Summary)); ApplyFilter();
         if (!IsBusy && IsPageActive?.Invoke() == true) { _retryRead = false; _ = RefreshAsync(); }
     }
@@ -48,6 +48,20 @@ public sealed partial class SearchPageViewModel : PageViewModel
         Generations = [.. Enumerable.Range(1, 9).Select(g => new GenerationFilterViewModel(g))];
         NatureOptions = ["Todas as naturezas", .. CoreAdapter.NatureNames.Take(25)];
         BallOptions = ["Todas as bolas", .. GameInfo.Strings.balllist.Skip(1).Where(b => b.Length > 0).Distinct()];
+    }
+
+    private PokemonSummaryViewModel? _summary;
+    /// <summary>Resumo do resultado escolhido, ao lado da lista (a busca, os filtros e a rolagem ficam como estavam).</summary>
+    public PokemonSummaryViewModel? PokemonSummary { get => _summary; private set { if (Set(ref _summary, value)) Raise(nameof(HasSummary)); } }
+    public bool HasSummary => PokemonSummary is not null;
+    public Action<DbEntry>? Compare { get; set; }
+    public RelayCommand InspectCommand => _inspect ??= new RelayCommand(p => { if (p is DbResultViewModel r) Inspect(r.Entry); });
+    private RelayCommand? _inspect;
+    private void Inspect(DbEntry e)
+    {
+        var actions = new List<SummaryAction> { new(Loc.T("Ir até ele"), new RelayCommand(() => _ = _open(e)), "", IsPrimary: true) };
+        if (Compare is { } compare) actions.Add(new(Loc.T("⚖  Comparar"), new RelayCommand(() => compare(e))));
+        PokemonSummary = new PokemonSummaryViewModel(e.Pkm, $"{e.Source.Name} › {e.Where}", actions, new RelayCommand(() => PokemonSummary = null));
     }
 
     public override string Title => "Pesquisa";
@@ -170,7 +184,7 @@ public sealed partial class SearchPageViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            Summary = $"Erro ao ler os saves: {ex.Message}";
+            Summary = $"Erro ao ler os saves: {FriendlyError.Text(ex)}";
             Raise(nameof(Summary));
         }
         finally

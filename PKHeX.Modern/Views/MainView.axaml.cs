@@ -37,6 +37,7 @@ public sealed partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        InitializeLayout();
         Controls.TouchHelp.Initialize();
         AddHandler(PointerPressedEvent, (_, e) =>
         {
@@ -44,8 +45,7 @@ public sealed partial class MainView : UserControl
             VM.IsTouchUI = true;
             Controls.TouchHelp.ObserveTouch(this);
         }, RoutingStrategies.Tunnel);
-        _drag = new SlotDragController(this, () => VM);
-        _ = new BoxSwipe(this);
+        _drag = new SlotDragController(this, () => VM, () => Peek);
         // Clicar fora da paleta fecha
         PaletteBackdrop.PointerPressed += (_, e) => { if (e.Source == PaletteBackdrop) VM.ClosePalette(); };
         if (!App.ShowShortcuts)
@@ -102,6 +102,8 @@ public sealed partial class MainView : UserControl
             vm.SaveShowcaseImage = SaveShowcaseImageAsync;
             vm.FocusSearch = () => SearchBox.Focus();
             vm.PaletteViewActions = PaletteActions;
+            vm.PickSave = () => OnOpen(this, new RoutedEventArgs());
+            vm.PickSavesFolder = () => _ = SaveManagerView.ChooseFolderAsync(vm.SaveManager, TopLevel.GetTopLevel(this)?.StorageProvider);
             vm.ReadClipboard = async () => TopLevel.GetTopLevel(this)?.Clipboard is { } clip ? await clip.TryGetTextAsync() : null;
             vm.WriteClipboard = async text => { if (TopLevel.GetTopLevel(this)?.Clipboard is { } clip) await clip.SetTextAsync(text); };
             // Seletores de arquivo/pasta usados pela pagina Bank (pasta externa e outro save).
@@ -191,6 +193,11 @@ public sealed partial class MainView : UserControl
             if (e.Key == Key.Escape) vm.CloseQr();
             e.Handled = true; return;
         }
+        if (vm.HasFeedback && vm.Dialog is null)
+        {
+            if (e.Key == Key.Escape) { vm.CloseFeedback(); e.Handled = true; }
+            return;
+        }
         // Paleta aberta: as teclas ficam com ela (CommandPaletteView); Esc fora do campo também fecha
         if (vm.HasPalette && vm.Dialog is null)
         {
@@ -211,6 +218,14 @@ public sealed partial class MainView : UserControl
         {
             if (e.Key == Key.Escape) vm.CloseSaveCompare();
             e.Handled = true; return;
+        }
+        // Guia: setas trocam de cartão, Esc sai; Tab e Enter seguem nos botões dele
+        if (vm is { HasGuide: true, Dialog: null, Guide: { } guide })
+        {
+            if (e.Key == Key.Escape) { vm.SkipGuide(); e.Handled = true; }
+            else if (e.Key == Key.Right && !guide.IsLast) { guide.Step++; e.Handled = true; }
+            else if (e.Key == Key.Left) { guide.Step--; e.Handled = true; }
+            return;
         }
         if (vm.Dialog is { } dialog)
         {
@@ -287,18 +302,30 @@ public sealed partial class MainView : UserControl
     }
 
     /// <summary>Salvar: grava por cima do arquivo do save sem abrir janela; sem arquivo de origem, cai no Salvar como.</summary>
-    private async void OnQuickSave(object? sender, RoutedEventArgs e)
+    private async void OnQuickSave(object? sender, RoutedEventArgs e) => await OnceAsync(() => QuickSaveAsync(sender, e));
+
+    /// <summary>Uma gravacao por vez: o segundo clique nao abre outra janela nem grava de novo.</summary>
+    private async Task OnceAsync(Func<Task> action)
+    {
+        if (_saving) return;
+        _saving = true;
+        try { await action(); }
+        finally { _saving = false; }
+    }
+    private bool _saving;
+    private void ReportSaveError(object? sender, RoutedEventArgs e) => VM.ReportSaveError(() => OnExport(sender, e), () => OnQuickSave(sender, e));
+
+    private async Task QuickSaveAsync(object? sender, RoutedEventArgs e)
     {
         if (!VM.CanQuickSave)
         {
-            OnExport(sender, e);
+            await ExportAsync(sender, e);
             return;
         }
         var path = VM.QuickSavePath!;
         if (!VM.QuickSave())
         {
-            if (VM.SaveError is { } error)
-                await VM.ConfirmAsync("Não foi possível salvar", error, "OK", cancelText: "", icon: "⚠");
+            ReportSaveError(sender, e);
             return;
         }
         // Android: a copia privada foi gravada; agora vai para o arquivo original escolhido no seletor.
@@ -310,13 +337,19 @@ public sealed partial class MainView : UserControl
             }
             catch (Exception ex)
             {
-                await ShowErrorAsync("Não foi possível gravar no arquivo original", ex);
+                CrashLog.Write(ex);
+                VM.MarkNotSaved();
+                VM.ShowError(string.Format(Loc.T("Não foi possível gravar no arquivo original: {0}. Suas mudanças continuam abertas no app."), FriendlyError.Text(ex)),
+                    "Salvar como...", () => OnExport(sender, e), "Tentar de novo", () => OnQuickSave(sender, e));
             }
         }
     }
 
-    private async void OnExport(object? sender, RoutedEventArgs e)
+    private async void OnExport(object? sender, RoutedEventArgs e) => await OnceAsync(() => ExportAsync(sender, e));
+
+    private async Task ExportAsync(object? sender, RoutedEventArgs e)
     {
+        bool dirty = VM.NeedsSaving;
         // Save que veio de um .zip: gravar de volta na mesma entrada (com backup do zip) ou exportar como arquivo.
         if (VM.ZipSavePath is { } zipPath)
         {
@@ -324,8 +357,7 @@ public sealed partial class MainView : UserControl
                     $"Este save está dentro de {ZipSaves.DisplayName(zipPath)}. Gravar de volta no zip (o zip inteiro ganha um backup antes) ou salvar como um arquivo separado?",
                     "Gravar dentro do .zip", "Salvar como arquivo...", icon: "🗜"))
             {
-                if (!VM.Export(zipPath) && VM.SaveError is { } zipError)
-                    await VM.ConfirmAsync("Não foi possível salvar", zipError, "OK", cancelText: "", icon: "⚠");
+                if (!VM.Export(zipPath)) ReportSaveError(sender, e);
                 return;
             }
         }
@@ -336,23 +368,24 @@ public sealed partial class MainView : UserControl
                 Title = "Exportar save",
                 SuggestedFileName = VM.SuggestedFileName,
             });
-            await WriteAsync(file, path => VM.Export(path), "Não foi possível salvar");
+            await WriteAsync(file, path => VM.Export(path), "Não foi possível salvar", () => ReportSaveError(sender, e));
         }
         catch (Exception ex)
         {
+            if (dirty) VM.MarkNotSaved(); // no Android, a copia temporaria foi gravada, mas o documento escolhido nao
             await ShowErrorAsync("Não foi possível salvar", ex);
         }
     }
 
     /// <summary>Grava pelo caminho local; sem caminho (Android), grava num temporario e copia para o documento escolhido.</summary>
-    private async Task WriteAsync(IStorageFile? file, Func<string, bool> write, string errorTitle)
+    private async Task WriteAsync(IStorageFile? file, Func<string, bool> write, string errorTitle, Action? onError = null)
     {
+        void Failed() { if (onError is not null) onError(); else VM.ShowError(Loc.T(errorTitle) + "."); }
         if (file is null)
             return;
         if (file.TryGetLocalPath() is { } path)
         {
-            if (!write(path) && VM.SaveError is { } error)
-                await VM.ConfirmAsync(errorTitle, error, "OK", cancelText: "", icon: "⚠");
+            if (!write(path)) Failed();
             return;
         }
         var temp = Path.Combine(Path.GetTempPath(), "pkhex-" + Guid.NewGuid().ToString("N") + Path.GetExtension(file.Name));
@@ -360,8 +393,7 @@ public sealed partial class MainView : UserControl
         {
             if (!write(temp))
             {
-                if (VM.SaveError is { } error)
-                    await VM.ConfirmAsync(errorTitle, error, "OK", cancelText: "", icon: "⚠");
+                Failed();
                 return;
             }
             await MobileDocuments.WriteVerifiedAsync(file, await File.ReadAllBytesAsync(temp));
@@ -374,10 +406,12 @@ public sealed partial class MainView : UserControl
         }
     }
 
+    /// <summary>Erro de arquivo: fica na tela ate ser lido, sem travar o app nem mostrar a mensagem tecnica.</summary>
     private Task ShowErrorAsync(string title, Exception ex)
     {
         CrashLog.Write(ex);
-        return VM.ConfirmAsync(title, ex.Message, "OK", cancelText: "", icon: "⚠");
+        VM.ShowError($"{Loc.T(title)}: {FriendlyError.Text(ex)}.");
+        return Task.CompletedTask;
     }
 
     private async void OnImportEntity(object? sender, RoutedEventArgs e)

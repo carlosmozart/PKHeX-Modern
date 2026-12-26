@@ -343,7 +343,7 @@ public sealed partial class GamePageViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            _status($"{s.Name}: erro ({ex.Message})");
+            _status($"{s.Name}: erro ({FriendlyError.Text(ex)})");
             return;
         }
         Changed?.Invoke();

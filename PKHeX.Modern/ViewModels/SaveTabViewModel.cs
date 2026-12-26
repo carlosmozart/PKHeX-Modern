@@ -41,10 +41,14 @@ public sealed class SaveTabViewModel : ViewModelBase
     public bool IsActive { get => _isActive; set => Set(ref _isActive, value); }
 
     public string Game => CoreAdapter.GetGameName(Sav);
-    public string FileName => ZipSaves.DisplayName(Path);
+    private string? _fileName;
+    /// <summary>Nome do arquivo; com outra aba igual, ganha a pasta (Services.SaveIdentity).</summary>
+    public string FileName { get => _fileName ?? ZipSaves.DisplayName(Path); set { if (Set(ref _fileName, value)) Raise(nameof(Tooltip)); } }
+    /// <summary>Ultima pagina de trabalho (o "Continuar" do Inicio).</summary>
+    public PageViewModel? WorkPage { get; set; }
     public string Trainer => $"{Sav.OT} · TID {Sav.DisplayTID}";
     public GameArt? Art => GameArt.Get(Sav.Version);
-    public string Tooltip => $"{Game} · {Trainer}\n{Path}";
+    public string Tooltip => $"{Game} · {Trainer}\n{SaveIdentity.ShortPath(Path)}";
 
     public RelayCommand? SelectCommand { get; init; }
     public RelayCommand? CloseCommand { get; init; }

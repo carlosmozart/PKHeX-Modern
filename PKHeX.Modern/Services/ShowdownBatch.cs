@@ -50,7 +50,7 @@ public static class ShowdownBatch
             // Confere a especie antes de aplicar: um formato antigo corta numeros maiores (Sprigatito virava Genesect na Gen 5).
             if (!ShowdownParsing.TryParseAnyLanguage(block, out var set) || set.Species == 0)
                 return new(first, null, false, "texto Showdown inválido");
-            var name = set.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[set.Species] : first;
+            var name = set.Species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.GetSpeciesName(set.Species) : first;
             if (set.Species > sav.MaxSpeciesID || !sav.Personal.IsPresentInGame(set.Species, set.Form))
                 return new(name, null, false, "não existe neste jogo");
             var pk = CoreAdapter.CreateBlank(sav);

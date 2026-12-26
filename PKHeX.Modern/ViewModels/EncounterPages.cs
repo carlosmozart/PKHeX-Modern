@@ -337,7 +337,7 @@ public sealed class EncounterDbViewModel : EncounterListPageViewModel
         }
         catch (Exception ex)
         {
-            Summary = $"Erro na busca: {ex.Message}";
+            Summary = $"Erro na busca: {FriendlyError.Text(ex)}";
         }
         finally
         {
@@ -380,14 +380,14 @@ public sealed class EncounterDbViewModel : EncounterListPageViewModel
         _cts?.Cancel();
         var cts = _cts = new CancellationTokenSource();
         IsBusy = true;
-        Summary = $"Buscando encontros de {CoreAdapter.SpeciesNames[species]}...";
+        Summary = $"Buscando encontros de {CoreAdapter.GetSpeciesName(species)}...";
         try
         {
             bool only = OnlyThisGame;
             var found = await Task.Run(() => EncounterDatabase.SearchEncounters(sav, species, only, cts.Token), cts.Token);
             if (cts.IsCancellationRequested)
                 return;
-            _speciesName = CoreAdapter.SpeciesNames[species];
+            _speciesName = CoreAdapter.GetSpeciesName(species);
             _onlyGame = only;
             IsShowingAll = false;
             Selected = null;
@@ -399,7 +399,7 @@ public sealed class EncounterDbViewModel : EncounterListPageViewModel
         }
         catch (Exception ex)
         {
-            Summary = $"Erro na busca: {ex.Message}";
+            Summary = $"Erro na busca: {FriendlyError.Text(ex)}";
         }
         finally
         {
@@ -451,7 +451,7 @@ public sealed class GiftDbViewModel(Action<IEncounterInfo> use) : EncounterListP
         }
         catch (Exception ex)
         {
-            Summary = $"Erro ao carregar eventos: {ex.Message}";
+            Summary = $"Erro ao carregar eventos: {FriendlyError.Text(ex)}";
         }
         finally
         {

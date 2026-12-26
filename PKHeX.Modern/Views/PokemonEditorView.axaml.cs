@@ -26,7 +26,7 @@ public sealed partial class PokemonEditorView : UserControl
     private void OnBallClick(object? sender, RoutedEventArgs e)
     {
         if (VM is not { } vm) return;
-        vm.SelectedTab = EncounterTab;
+        vm.GoToTab(EncounterTab);
         Avalonia.Threading.Dispatcher.UIThread.Post(() => BallCombo.Focus(), Avalonia.Threading.DispatcherPriority.Loaded);
     }
 

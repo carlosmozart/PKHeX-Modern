@@ -49,7 +49,7 @@ public sealed class ShowcaseMemberViewModel
     {
         var shiny = pk.IsShiny;
         Sprite = SpriteService.GetSpeciesSprite(pk.Species, shiny, pk.Form, pk.Gender, pk.Context);
-        var species = CoreAdapter.SpeciesNames[pk.Species];
+        var species = CoreAdapter.GetSpeciesName(pk.Species);
         Name = pk.IsNicknamed ? pk.Nickname : species;
         Species = pk.IsNicknamed ? species : "";
         Level = $"Nv. {pk.CurrentLevel}";

@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             x:Class="PKHeX.Modern.Views.GuideInvite"
+             x:DataType="vm:MainViewModel" IsVisible="{Binding ShowGuideInvite}">
+  <Border Classes="card notice" Padding="14,8">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+      <TextBlock Text="👋" FontSize="18" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Text="{Binding GuideInviteText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      <Button Grid.Column="2" Classes="soft" Content="Ver os primeiros passos" Command="{Binding OpenGuideCommand}" />
+      <Button Grid.Column="3" Classes="ghost" Content="Agora não" Command="{Binding DismissGuideCommand}" />
+    </Grid>
+  </Border>
+</UserControl>

@@ -93,7 +93,21 @@ public sealed class SaveManagerViewModel : PageViewModel
     public Func<Task>? BeforeRefresh { get; set; }
     /// <summary>Nome mostrado da pasta (Android: o nome da pasta escolhida, nao o caminho da copia privada).</summary>
     public Func<string>? DescribeFolder { get; set; }
-    public string FolderLabel => DescribeFolder?.Invoke() ?? Folder;
+    public string FolderLabel => DescribeFolder?.Invoke() ?? SaveIdentity.FriendlyFolder(Folder);
+
+    // Favoritos (MainViewModel.Home): so a estrela do cartao; a lista fica nas preferencias
+    public Func<string, bool>? IsFavorite { get; set; }
+    public RelayCommand? ToggleFavoriteCommand { get; set; }
+    public void RefreshFavorites() { foreach (var e in _all) e.IsFavorite = IsFavorite?.Invoke(e.Path) == true; }
+
+    /// <summary>Por que a lista esta vazia: a pasta sumiu (ou o acesso foi retirado), so tem outros arquivos, ou esta vazia mesmo.</summary>
+    public string EmptyTitle => !FolderExists && _settings.SavesFolder is not null ? "A pasta de saves não foi encontrada"
+        : _skipped > 0 ? "Nenhum save reconhecido nesta pasta" : "Abra seu primeiro save";
+    public string EmptyHint => !FolderExists && _settings.SavesFolder is not null
+        ? "Ela pode ter sido movida ou o acesso foi retirado. Escolha a pasta de novo: nada foi apagado."
+        : _skipped > 0 ? "Há arquivos na pasta, mas o PKHeX não reconheceu nenhum como save. Uma ROM é o jogo em si; o save é o arquivo com o seu progresso (.sav, .dsv, main...)."
+        : "Escolha um arquivo de save, ou a pasta onde eles ficam para ter todos à mão. No computador, também dá para arrastar o arquivo para cá.";
+    private int _skipped;
     /// <summary>"Abrir pasta" no explorador de arquivos (nao existe no Android).</summary>
     public bool CanOpenFolder => App.ShowShortcuts;
     public void RaiseFolder() { Raise(nameof(Folder)); Raise(nameof(FolderLabel)); }
@@ -149,10 +163,9 @@ public sealed class SaveManagerViewModel : PageViewModel
         BackupCompare.Result? result = null;
         try
         {
-            result = await Task.Run(() => CoreAdapter.LoadSave(backup.Info.Path) is { } old && CoreAdapter.LoadSave(target) is { } now
-                ? BackupCompare.Compare(old, now) : null);
+            result = await Task.Run(() => BackupCompare.CompareFiles(backup.Info.Path, target));
         }
-        catch (Exception) { result = null; }
+        catch (Exception ex) { CrashLog.Stage("comparar backup", ex); }
         if (result is null)
         {
             _status("Não foi possível ler o backup ou o save atual para comparar.");
@@ -162,6 +175,10 @@ public sealed class SaveManagerViewModel : PageViewModel
         var message = result.Same
             ? Loc.T($"O backup de {backup.When} e “{name}” têm o mesmo progresso: horas de jogo, Pokémon, Pokédex, insígnias e dinheiro iguais.")
             : Loc.T($"Backup de {backup.When} comparado com “{name}” como está gravado.");
+        if (!result.BackupRead)
+            message += "\n" + Loc.T("⚠ Este backup não foi lido por inteiro. A lista traz só o que deu para confirmar, e nada aqui quer dizer que Pokémon sumiram.");
+        if (!result.CurrentRead)
+            message += "\n" + Loc.T("⚠ O save atual não foi lido por inteiro. A lista traz só o que deu para confirmar, e nada aqui quer dizer que Pokémon sumiram.");
         if (IsOpen(target))
             message += " " + Loc.T("Alterações ainda não salvas no app ficam de fora.");
         var lines = new List<string>();
@@ -175,7 +192,7 @@ public sealed class SaveManagerViewModel : PageViewModel
             lines.Add(Loc.T("Só no backup (volta ao restaurar):"));
             lines.AddRange(result.OnlyBackup.Select(l => "• " + l));
         }
-        if (ShowComparison is { } show && await show("Comparar com o save atual", message, lines, !result.Same))
+        if (ShowComparison is { } show && await show("Comparar com o save atual", message, lines, result is { IsConclusive: true, Same: false }))
             await RestoreToAsync(backup, target);
     }
 
@@ -191,7 +208,7 @@ public sealed class SaveManagerViewModel : PageViewModel
         : _comparing ? Loc.T("Comparando os saves...")
         : string.Format(Loc.T("⚖ Guardado para comparar: {0}. Clique em ⚖ em outro save."), $"{pin.Game} · {pin.Entry.Trainer} ({pin.FileName})");
 
-    public void ClearComparePin() => SetComparePin(null);
+    public void ClearComparePin() { CancelCompare(); SetComparePin(null); }
 
     private void SetComparePin(SaveEntryViewModel? entry)
     {
@@ -217,17 +234,45 @@ public sealed class SaveManagerViewModel : PageViewModel
             return;
         }
         _comparing = true; Raise(nameof(ComparePinText));
+        int run = ++_compareRun;
         SaveCompareResult? result = null;
+        SaveEntryViewModel? failed = null;
         try
         {
-            result = await Task.Run(() => CoreAdapter.LoadSave(pin.Path) is { } a && CoreAdapter.LoadSave(entry.Path) is { } b ? SaveCompare.Compare(a, b) : null);
+            (result, failed) = await Task.Run<(SaveCompareResult?, SaveEntryViewModel?)>(() =>
+            {
+                if (TryLoad(pin.Path) is not { } a) return (null, pin);
+                if (TryLoad(entry.Path) is not { } b) return (null, entry);
+                return (SaveCompare.Compare(a, b), null);
+            });
         }
-        catch (Exception ex) { CrashLog.Write(ex); }
+        catch (Exception ex) { CrashLog.Stage("comparar saves", ex); }
+        if (run != _compareRun)
+            return; // cancelada enquanto lia: nao abre por cima do que o usuario foi fazer
         _comparing = false; Raise(nameof(ComparePinText));
-        if (result is null)
-            _status(Loc.T("Não foi possível ler os dois saves para comparar."));
-        else
+        if (result is not null)
             ShowSaveComparison?.Invoke(pin, entry, result);
+        else
+            _status(failed is null ? Loc.T("Não foi possível ler os dois saves para comparar.")
+                : string.Format(Loc.T("Não foi possível ler “{0}” para comparar. Confira se o arquivo ainda existe e tente de novo: o save guardado continua valendo."), failed.FileName));
+
+        static SaveFile? TryLoad(string path)
+        {
+            try { return CoreAdapter.LoadSave(path); }
+            catch (Exception ex) { CrashLog.Stage("abrir save para comparar", ex); return null; }
+        }
+    }
+
+    private int _compareRun;
+    /// <summary>Lendo os dois saves (Voltar e "Cancelar" param por aqui).</summary>
+    public bool IsComparing => _comparing;
+
+    /// <summary>Desiste da comparacao em andamento; o save guardado continua valendo.</summary>
+    public void CancelCompare()
+    {
+        if (!_comparing) return;
+        _compareRun++; _comparing = false;
+        Raise(nameof(ComparePinText));
     }
 
     // Backups
@@ -236,7 +281,7 @@ public sealed class SaveManagerViewModel : PageViewModel
     public bool ShowBackups { get => _showBackups; set { if (Set(ref _showBackups, value)) Raise(nameof(ShowSaves)); } }
     public bool ShowSaves => !ShowBackups;
     public ObservableCollection<BackupGroupViewModel> BackupGroups { get; } = [];
-    public string BackupFolder => SaveBackup.Folder;
+    public string BackupFolder => SaveIdentity.FriendlyFolder(SaveBackup.Folder);
     private string _backupSummary = "";
     public string BackupSummary { get => _backupSummary; private set => Set(ref _backupSummary, value); }
     public bool HasNoBackups => !IsLoading && BackupGroups.Count == 0;
@@ -274,12 +319,24 @@ public sealed class SaveManagerViewModel : PageViewModel
         catch (Exception ex) { CrashLog.Write(ex); }
     }
 
+    /// <summary>Erro que espera ser lido (MainViewModel.ShowError).</summary>
+    public Action<string>? ShowError { get; set; }
+
     /// <summary>Restaura o backup em <paramref name="target"/> (pergunta antes). O arquivo atual ganha um backup antes.</summary>
     public async Task RestoreToAsync(BackupEntryViewModel backup, string target)
     {
+        if (_restoring) return; // um clique duplo nao restaura duas vezes
+        _restoring = true;
+        try { await RestoreCoreAsync(backup, target); }
+        finally { _restoring = false; }
+    }
+    private bool _restoring;
+
+    private async Task RestoreCoreAsync(BackupEntryViewModel backup, string target)
+    {
         bool isOpen = IsOpen(target);
         bool corrupt = SaveBackup.Verify(backup.Info.Path, SaveBackup.ReadMetadata(backup.Info.Path)) == false;
-        var message = $"“{System.IO.Path.GetFileName(target)}” volta a ser como estava em {backup.When}."
+        var message = $"“{SaveIdentity.ShortPath(target)}” volta a ser como estava em {backup.When}."
                       + (File.Exists(target) ? " O arquivo atual ganha um backup antes, então dá para voltar atrás." : "")
                       + (isOpen ? " Esse save está aberto: ele será reaberto em seguida." : "");
         if (corrupt) message = Loc.T("⚠ O hash do backup não confere. O arquivo pode ter sido alterado ou corrompido. Restaurar mesmo assim?") + "\n\n" + message;
@@ -288,12 +345,13 @@ public sealed class SaveManagerViewModel : PageViewModel
         try
         {
             var safety = SaveBackup.Restore(backup.Info, target, allowCorrupted: corrupt);
-            _status($"Backup de {backup.When} restaurado em {target}."
+            _status($"Backup de {backup.When} restaurado em {SaveIdentity.ShortPath(target)}."
                     + (safety is not null ? $" O arquivo anterior está nos backups ({System.IO.Path.GetFileName(safety)})." : ""));
         }
         catch (Exception ex)
         {
-            _status($"Não deu para restaurar: {ex.Message}");
+            if (ShowError is { } show) show(string.Format(Loc.T("Não deu para restaurar: {0}. Confira o arquivo de destino antes de usá-lo; o backup continua guardado."), FriendlyError.Text(ex)));
+            else _status($"Não deu para restaurar: {FriendlyError.Text(ex)}");
             return;
         }
         await RefreshBackupsAsync();
@@ -312,7 +370,7 @@ public sealed class SaveManagerViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            _status($"Não deu para excluir: {ex.Message}");
+            _status($"Não deu para excluir: {FriendlyError.Text(ex)}");
         }
         await RefreshBackupsAsync();
     }
@@ -386,7 +444,7 @@ public sealed class SaveManagerViewModel : PageViewModel
         if (BeforeRefresh is { } before)
         {
             try { await before(); }
-            catch (Exception ex) { _status($"Não foi possível ler a pasta de saves: {ex.Message}"); }
+            catch (Exception ex) { _status($"Não foi possível ler a pasta de saves: {FriendlyError.Text(ex)}"); }
         }
         var folder = Folder;
         var (entries, skipped) = await Task.Run(() => (SaveLibrary.Scan(folder, out var s), s));
@@ -404,7 +462,7 @@ public sealed class SaveManagerViewModel : PageViewModel
             catch (Exception ex)
             {
                 CrashLog.Write(ex);
-                _status($"Não foi possível procurar os saves dos emuladores: {ex.Message}");
+                _status($"Não foi possível procurar os saves dos emuladores: {FriendlyError.Text(ex)}");
             }
         }
 
@@ -412,7 +470,12 @@ public sealed class SaveManagerViewModel : PageViewModel
         {
             IsCurrent = IsOpen(e.Path),
             HideSID = HideSID,
+            IsFavorite = IsFavorite?.Invoke(e.Path) == true,
         })];
+        _skipped = skipped;
+        SaveLibrary.Remember(entries);
+        var names = SaveIdentity.Distinguish(entries.Select(e => (e.Path, e.Game, e.Trainer)));
+        foreach (var e in _all) e.FileName = names[e.Path];
         // O guardado do ⚖ segue o cartao novo; se o arquivo saiu da pasta, solta.
         if (_comparePin is { } pinned)
             SetComparePin(_all.FirstOrDefault(e => IsSamePath(e.Path, pinned.Path)));
@@ -421,7 +484,7 @@ public sealed class SaveManagerViewModel : PageViewModel
         Generations = [.. _all.Select(e => (int)e.Entry.Generation).Distinct().Order().Select(g => new GenerationFilterViewModel(g) { IsActive = g == _generation })];
         Summary = $"{entries.Count} save(s)" + (emulators > 0 ? " · " + string.Format(Loc.T("{0} dos emuladores"), emulators) : "") + (skipped > 0 ? $" · {skipped} arquivo(s) ignorado(s) por não serem saves reconhecidos" : "");
         IsLoading = false;
-        foreach (var p in (string[])[nameof(IsEmpty), nameof(ShowLoading), nameof(FolderExists), nameof(Generations), nameof(GenerationFilter), nameof(Entries), nameof(HasEntries)])
+        foreach (var p in (string[])[nameof(IsEmpty), nameof(ShowLoading), nameof(FolderExists), nameof(Generations), nameof(GenerationFilter), nameof(Entries), nameof(HasEntries), nameof(EmptyTitle), nameof(EmptyHint)])
             Raise(p);
         ApplyFilter();
     }
@@ -482,7 +545,13 @@ public sealed class SaveEntryViewModel(SaveEntry entry) : ViewModelBase
 {
     public SaveEntry Entry { get; } = entry;
     public string Path => Entry.Path;
-    public string FileName => ZipSaves.DisplayName(Entry.Path);
+    /// <summary>Nome do arquivo; quando dois cartoes ficariam iguais, com a pasta (Services.SaveIdentity).</summary>
+    public string FileName { get; set; } = ZipSaves.DisplayName(entry.Path);
+    public string PathTip => SaveIdentity.ShortPath(Path);
+    private bool _isFavorite;
+    public bool IsFavorite { get => _isFavorite; set { if (Set(ref _isFavorite, value)) { Raise(nameof(Star)); Raise(nameof(StarTip)); } } }
+    public string Star => IsFavorite ? "★" : "☆";
+    public string StarTip => IsFavorite ? "Tirar dos favoritos" : "Marcar como favorito: aparece primeiro no Início";
     /// <summary>Save dentro de um .zip (backup do JKSV): selo "ZIP" no cartao.</summary>
     public bool IsZipped => ZipSaves.IsZipPath(Entry.Path, out _, out _);
     public string Game => Entry.Game;
@@ -533,21 +602,35 @@ public sealed class BackupEntryViewModel(BackupInfo info, SaveEntry? entry) : Vi
     public string Integrity => Info.IntegrityMatches == false ? Loc.T("⚠ Hash do backup não confere") : Info.IntegrityMatches == true ? "SHA-256 ✓" : "";
     private BackupChange? _change;
     /// <summary>Diferenca para o backup anterior (chega depois do cartao; null = ainda lendo ou nao e um save).</summary>
-    public BackupChange? Change { get => _change; set { if (Set(ref _change, value)) { Raise(nameof(HasChange)); Raise(nameof(ChangeTitle)); Raise(nameof(ChangeText)); Raise(nameof(ChangeTip)); } } }
+    public BackupChange? Change { get => _change; set { if (Set(ref _change, value)) { _changeLines = null; Raise(nameof(HasChange)); Raise(nameof(IsChangeIncomplete)); Raise(nameof(ChangeTitle)); Raise(nameof(ChangeText)); Raise(nameof(ChangeTip)); Raise(nameof(HasMoreChanges)); } } }
     public bool HasChange => _change is not null;
+    /// <summary>O backup nao foi lido por inteiro: o resumo avisa em vez de parecer completo.</summary>
+    public bool IsChangeIncomplete => _change?.State == BackupChangeState.Incomplete;
     /// <summary>Quantas mudancas cabem no cartao antes do "+N".</summary>
     private const int MaxChanges = 4;
     public string ChangeTitle => _change switch
     {
         null => "",
-        { IsFirst: true } => Loc.T("Primeiro backup deste jogo"),
-        { Changes.Count: 0 } => Loc.T("Mesmo progresso do backup anterior"),
-        _ => Loc.T("Novo desde o backup anterior:"),
+        { State: BackupChangeState.Incomplete } => Loc.T("⚠ Este backup não foi lido por inteiro"),
+        { State: BackupChangeState.First } => Loc.T("Primeiro backup deste jogo"),
+        { State: BackupChangeState.Same } => Loc.T("Nada mudou nos indicadores acompanhados"),
+        { SkippedUnreadable: true } => Loc.T("Mudou desde o último backup que deu para ler:"),
+        _ => Loc.T("Mudou desde o backup anterior:"),
     };
-    public string ChangeText => _change is not { Changes.Count: > 0 } c ? ""
-        : string.Join(" · ", c.Changes.Take(MaxChanges)) + (c.Changes.Count > MaxChanges ? $" · +{c.Changes.Count - MaxChanges}" : "");
-    public string? ChangeTip => _change is { Changes.Count: > 0 } c ? string.Join("\n", c.Changes) : null;
-    public string SourceText => Source is null ? "Origem desconhecida (backup antigo): use “Restaurar como...”" : $"Volta para: {Source}";
+    private IReadOnlyList<string>? _changeLines;
+    private IReadOnlyList<string> ChangeLines => _changeLines ??= [.. (_change?.Changes ?? []).Select(SaveDelta.Text)];
+    public string ChangeText => ChangeLines.Count == 0 ? ""
+        : ShowAllChanges ? string.Join("\n", ChangeLines)
+        : string.Join(" · ", ChangeLines.Take(MaxChanges)) + (ChangeLines.Count > MaxChanges ? $" · +{ChangeLines.Count - MaxChanges}" : "");
+    private bool _showAll;
+    public bool ShowAllChanges { get => _showAll; set { if (Set(ref _showAll, value)) { Raise(nameof(ChangeText)); Raise(nameof(MoreText)); } } }
+    /// <summary>O cartao resume; "Ver tudo" abre o resto no proprio cartao (tambem por toque e teclado).</summary>
+    public bool HasMoreChanges => ChangeLines.Count > MaxChanges;
+    public string MoreText => ShowAllChanges ? "Mostrar menos" : "Ver tudo";
+    public RelayCommand ToggleChangesCommand => _toggleChanges ??= new RelayCommand(() => ShowAllChanges = !ShowAllChanges);
+    private RelayCommand? _toggleChanges;
+    public string? ChangeTip => ChangeLines.Count == 0 ? null : string.Join("\n", ChangeLines);
+    public string SourceText => Source is null ? "Origem desconhecida (backup antigo): use “Restaurar como...”" : $"Volta para: {SaveIdentity.ShortPath(Source)}";
 
     private IReadOnlyList<Bitmap>? _party;
     public IReadOnlyList<Bitmap> PartySprites => _party ??= Entry is null ? [] : [.. Entry.Party.Select(SpriteService.GetSprite).OfType<Bitmap>()];

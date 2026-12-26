@@ -73,7 +73,7 @@ public sealed class DaycareSlotViewModel : ViewModelBase
     private readonly Action _changed;
     public PKM Pokemon => Daycares.Read(Save, Storage, Slot);
     public bool Occupied => Storage.IsDaycareOccupied(Slot);
-    public string Name => Occupied ? CoreAdapter.SpeciesNames[Pokemon.Species] : "Vazio";
+    public string Name => Occupied ? CoreAdapter.GetSpeciesName(Pokemon.Species) : "Vazio";
     public string Level => Occupied ? $"Nv. {Pokemon.CurrentLevel}" : "";
     public Bitmap? Sprite => Occupied ? SpriteService.GetSprite(Pokemon) : null;
     public bool HasExperience => Storage is IDaycareExperience;

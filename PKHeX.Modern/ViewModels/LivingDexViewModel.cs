@@ -134,7 +134,7 @@ public sealed partial class LivingDexViewModel : ViewModelBase
             if (_reader.Errors.Count > 0) Progress += Loc.T(" · Fontes incompletas: ") + _reader.Errors.Count;
         }
         catch (OperationCanceledException) { Plan = null; _rows = []; Filter(); Progress = "Leitura cancelada. Atualize para obter um resultado completo."; }
-        catch (Exception ex) { Progress = "Não foi possível planejar: " + ex.Message; }
+        catch (Exception ex) { Progress = "Não foi possível planejar: " + FriendlyError.Text(ex); }
         finally { IsBusy = false; }
     }
 }

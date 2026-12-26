@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.PhoneBoxesView"
+             x:DataType="vm:BoxesPageViewModel">
+  <!-- Caixas no celular: a caixa inteira de uma vez, a equipe numa coluna e uma linha só de comandos -->
+  <DockPanel Classes="boxSwipe">
+    <Border DockPanel.Dock="Left" Width="60" Margin="0,0,6,0" IsVisible="{Binding ShowParty}">
+      <ScrollViewer x:Name="PartyScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+        <ItemsControl DataContext="{Binding Party}" ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTile}" AutomationProperties.Name="Equipe">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FitGrid Columns="1" MaxCell="64" ViewportHeight="{Binding #PartyScroll.Bounds.Height}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="2" Height="48">
+      <Button Classes="ghost bar boxArrow" Content="‹" FontSize="22" Command="{Binding PreviousBoxCommand}" ToolTip.Tip="Caixa anterior" AutomationProperties.Name="Caixa anterior" />
+      <Button x:Name="OverviewButton" Grid.Column="1" Classes="ghost" Padding="2,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding RefreshOverviewCommand}"
+              ToolTip.Tip="Ver todas as caixas" AutomationProperties.Name="{Binding BoxLabel}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+          <!-- Nome em cima e contagem embaixo: o nome continua legível em 800x360 -->
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding BoxName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+            <TextBlock Classes="muted" FontSize="11" TextAlignment="Center" Text="{Binding CountText}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="🔒" FontSize="12" IsVisible="{Binding IsLocked}" VerticalAlignment="Center" />
+            <TextBlock Text="▾" Classes="muted" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+        <Button.Flyout><Flyout Placement="Bottom"><views:BoxOverviewView Width="456" /></Flyout></Button.Flyout>
+      </Button>
+      <Button Grid.Column="2" Classes="ghost bar boxArrow" Content="›" FontSize="22" Command="{Binding NextBoxCommand}" ToolTip.Tip="Próxima caixa" AutomationProperties.Name="Próxima caixa" />
+      <Button Grid.Column="3" Classes="ghost bar" Classes.soft="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BoxFilter.IsActive}"
+              Content="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BoxFilter.ButtonText}" FontSize="13" ToolTip.Tip="Destacar shiny, legalidade, tipo ou origem">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight">
+            <views:BoxFilterView DataContext="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).BoxFilter, FallbackValue={x:Null}}" />
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Grid.Column="4" Classes="ghost bar" Classes.soft="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).TouchSelectionMode}" Content="Selecionar" FontSize="13" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).ToggleTouchSelectionCommand}"
+              ToolTip.Tip="Marca vários: toque em cada um ou passe o dedo por cima deles" />
+      <Button Grid.Column="5" Classes="ghost bar" Content="⋯" FontSize="18" ToolTip.Tip="Caixa: renomear, travar, papel de parede, ordenar e Showdown" AutomationProperties.Name="Ações da caixa">
+        <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><views:BoxMenuView /></Flyout></Button.Flyout>
+      </Button>
+    </Grid>
+    <Panel ClipToBounds="True" Classes="swipeHost">
+      <Image Source="{Binding Wallpaper}" Stretch="UniformToFill" Opacity="{Binding WallpaperOpacity}" IsHitTestVisible="False" />
+      <ScrollViewer x:Name="GridScroll" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="BoxSlots" Classes="swipeContent" VerticalAlignment="Top" ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTile}" Classes.fullWallpaper="{Binding IsFullWallpaper}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FitGrid Columns="{Binding GridColumns}" ViewportHeight="{Binding #GridScroll.Bounds.Height}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+      <Border Classes="card" IsVisible="{Binding IsBoxEmpty}" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12" MaxWidth="360">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Caixa vazia" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="Toque num slot para criar um Pokémon, ou arraste um da equipe para cá." Classes="muted" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Panel>
+  </DockPanel>
+</UserControl>

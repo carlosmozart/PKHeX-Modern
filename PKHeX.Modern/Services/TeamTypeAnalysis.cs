@@ -86,7 +86,7 @@ public static class TeamTypeAnalysis
                 if (AttackType(pk, move, context, generation) is { } type)
                     attacks.Add((move, type));
             }
-            var name = pk.IsNicknamed ? pk.Nickname : CoreAdapter.SpeciesNames[pk.Species];
+            var name = pk.IsNicknamed ? pk.Nickname : CoreAdapter.GetSpeciesName(pk.Species);
             members.Add(new Member(pk, name, t1, t2, attacks));
         }
 

@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.PhoneBankView"
+             x:DataType="vm:MainViewModel">
+  <!-- Bank no celular: uma grade por vez, com Bank, Outro save e Save sempre nomeados. O destino está escrito no botão
+       do resumo; arrastar até um dos nomes troca de painel, sem depender de gesto escondido. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Right" Width="264" Margin="8,0,0,0" Classes="summaryPane" IsVisible="{Binding HasBankSummary}">
+      <views:PokemonSummaryView DataContext="{Binding BankSummary}" />
+    </Border>
+    <DockPanel Classes="boxSwipe">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="4" Height="48">
+        <StackPanel Orientation="Horizontal" Spacing="2" x:Name="Panes">
+          <Button Classes="ghost bar boxTab pane" Classes.active="{Binding ShowBankPane}" Content="🏦  Bank" Command="{Binding ShowBankPaneCommand}" ToolTip.Tip="Bancos do app e pastas de arquivos .pk*" />
+          <Button Classes="ghost bar boxTab pane" Classes.active="{Binding ShowOtherPane}" Content="Outro save" Command="{Binding ShowOtherPaneCommand}" ToolTip.Tip="Abre um segundo save aqui para mover Pokémon entre dois jogos (com conversão de geração)" />
+          <Button Classes="ghost bar boxTab pane" Classes.active="{Binding ShowSavePane}" Content="💾  Save" Command="{Binding ShowSavePaneCommand}" ToolTip.Tip="{Binding GameName}" />
+        </StackPanel>
+        <!-- Bank: caixa atual; o menu escolhe banco, caixa e ações -->
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" DataContext="{Binding Bank}" x:DataType="vm:BankPageViewModel" IsVisible="{Binding $parent[views:PhoneBankView].((vm:MainViewModel)DataContext).ShowBankPane, FallbackValue=False}">
+          <Button Classes="ghost bar boxArrow" Content="‹" FontSize="22" Command="{Binding PreviousBoxCommand}" ToolTip.Tip="Caixa anterior" AutomationProperties.Name="Caixa anterior" />
+          <Button Grid.Column="1" Classes="ghost" Padding="2,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Escolher banco e caixa, criar, renomear e anexar">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding BankPlaceText}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+                <TextBlock Text="{Binding BoxPlaceText}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="▾" Classes="muted" VerticalAlignment="Center" />
+            </Grid>
+            <Button.Flyout>
+              <Flyout Placement="Bottom">
+                <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="8" Width="380">
+                  <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                    <TextBlock Text="Banco" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}" AutomationProperties.Name="Banco" />
+                    <TextBlock Grid.Row="1" Text="Caixa" VerticalAlignment="Center" />
+                    <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding BoxNames}" SelectedIndex="{Binding BoxIndex}" AutomationProperties.Name="Caixa" />
+                  </Grid>
+                  <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                  <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Button Content="Novo banco" Command="{Binding NewBankCommand}" />
+                    <Button Content="Usar uma pasta" Command="{Binding AddFolderCommand}" ToolTip.Tip="Usar uma pasta com arquivos .pk* como banco (ex.: a pasta de Pokémon do PKHeX). Os arquivos ficam onde estão." />
+                    <Button Content="Nova caixa" Command="{Binding NewBoxCommand}" IsVisible="{Binding IsLocal}" />
+                    <Button Content="Renomear caixa" Command="{Binding RenameBoxCommand}" IsVisible="{Binding IsLocal}" />
+                    <Button Content="Renomear banco" Command="{Binding RenameBankCommand}" IsVisible="{Binding IsLocal}" />
+                    <Button Content="Exportar relatório (CSV)" Command="{Binding ExportReportCommand}" />
+                    <Button Content="{Binding AttachedText}" Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).SyncAttachedCommand}" IsVisible="{Binding IsLocal}" />
+                    <Button Content="Tirar a pasta da lista" Command="{Binding RemoveFolderCommand}" IsVisible="{Binding IsExternal}" ToolTip.Tip="Tira a pasta da lista de bancos (os arquivos não são apagados)" />
+                  </WrapPanel>
+                  <CheckBox Content="Anexar ao trazer: o original fica no Bank" IsChecked="{Binding AttachMode}" IsVisible="{Binding IsLocal}"
+                            ToolTip.Tip="Ligado: levar um Pokémon do bank para um save copia em vez de mover. O original fica no bank, ligado ao save, e Atualizar anexados traz de volta a versão do jogo (nível, golpes, evolução)." />
+                  <Separator IsVisible="{Binding IsLocal}" />
+                  <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding IsLocal}">
+                    <Button Classes="danger" Content="Excluir caixa" Command="{Binding DeleteBoxCommand}" />
+                    <Button Classes="danger" Content="Excluir banco" Command="{Binding DeleteBankCommand}" />
+                  </WrapPanel>
+                </StackPanel>
+                </ScrollViewer>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Grid.Column="2" Classes="ghost bar boxArrow" Content="›" FontSize="22" Command="{Binding NextBoxCommand}" ToolTip.Tip="Próxima caixa" AutomationProperties.Name="Próxima caixa" />
+        </Grid>
+        <!-- Outro save -->
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto,Auto" DataContext="{Binding OtherSave}" x:DataType="vm:OtherSaveViewModel" IsVisible="{Binding $parent[views:PhoneBankView].((vm:MainViewModel)DataContext).ShowOtherPane, FallbackValue=False}">
+          <Button Classes="ghost bar boxArrow" Content="‹" FontSize="22" Command="{Binding PreviousBoxCommand}" IsVisible="{Binding HasSave}" ToolTip.Tip="Caixa anterior" AutomationProperties.Name="Caixa anterior" />
+          <Button Grid.Column="1" Classes="ghost" Padding="2,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Escolher, desfazer, salvar ou fechar o outro save">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding BoxName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSave}" />
+                <TextBlock Text="{Binding GameName}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasSave}" />
+                <TextBlock Text="Escolher um save" FontWeight="SemiBold" IsVisible="{Binding HasNoSave}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="▾" Classes="muted" VerticalAlignment="Center" />
+            </Grid>
+            <Button.Flyout>
+              <Flyout Placement="Bottom">
+                <StackPanel Spacing="8" Width="340">
+                  <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" PlaceholderText="Escolha um save da pasta do Save Manager" AutomationProperties.Name="Outro save" />
+                  <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Button Content="📂  Abrir arquivo..." Command="{Binding BrowseCommand}" />
+                    <Button Content="↶  Desfazer" Command="{Binding UndoCommand}" IsVisible="{Binding HasSave}" ToolTip.Tip="{Binding UndoTip}" />
+                    <Button Content="↷  Refazer" Command="{Binding RedoCommand}" IsVisible="{Binding HasSave}" ToolTip.Tip="{Binding RedoTip}" />
+                    <Button Content="Fechar este save" Command="{Binding CloseCommand}" IsVisible="{Binding HasSave}" />
+                  </WrapPanel>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Grid.Column="2" Classes="ghost bar boxArrow" Content="›" FontSize="22" Command="{Binding NextBoxCommand}" IsVisible="{Binding HasSave}" ToolTip.Tip="Próxima caixa" AutomationProperties.Name="Próxima caixa" />
+          <Button Grid.Column="3" Classes="soft" Content="Salvar este" Command="{Binding SaveCommand}" IsVisible="{Binding IsDirty}" ToolTip.Tip="Grava as mudanças no arquivo deste save (o arquivo anterior vai para os backups)" />
+        </Grid>
+        <!-- Save aberto -->
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" DataContext="{Binding Boxes}" x:DataType="vm:BoxesPageViewModel" IsVisible="{Binding $parent[views:PhoneBankView].((vm:MainViewModel)DataContext).ShowSavePane, FallbackValue=False}">
+          <Button Classes="ghost bar boxArrow" Content="‹" FontSize="22" Command="{Binding PreviousBoxCommand}" ToolTip.Tip="Caixa anterior" AutomationProperties.Name="Caixa anterior" />
+          <Button x:Name="OverviewButton" Grid.Column="1" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding RefreshOverviewCommand}" ToolTip.Tip="Ver todas as caixas" AutomationProperties.Name="{Binding BoxLabel}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+              <TextBlock Text="{Binding BoxName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="muted" FontSize="12" VerticalAlignment="Center"><Run Text="{Binding CountText}" /><Run Text="  ▾" /></TextBlock>
+            </Grid>
+            <Button.Flyout><Flyout Placement="Bottom"><views:BoxOverviewView Width="456" /></Flyout></Button.Flyout>
+          </Button>
+          <Button Grid.Column="2" Classes="ghost bar boxArrow" Content="›" FontSize="22" Command="{Binding NextBoxCommand}" ToolTip.Tip="Próxima caixa" AutomationProperties.Name="Próxima caixa" />
+        </Grid>
+      </Grid>
+      <Panel x:Name="Grids" ClipToBounds="True" Classes="swipeHost">
+        <StackPanel IsVisible="{Binding ShowBankHint}" VerticalAlignment="Bottom" ZIndex="1" Spacing="4" Margin="0,0,0,6">
+          <Border Classes="card" Padding="12,6" IsVisible="{Binding Bank.IsBoxEmpty}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Text="Caixa vazia. Para guardar um Pokémon, abra Save, toque nele e escolha Mover para Bank." FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Content="Como guardar" Command="{Binding HelpTopicCommand}" CommandParameter="bank" />
+            </Grid>
+          </Border>
+        </StackPanel>
+        <ScrollViewer x:Name="BankScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowBankPane}">
+          <ItemsControl Classes="swipeContent" VerticalAlignment="Top" DataContext="{Binding Bank}" ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTile}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FitGrid ViewportHeight="{Binding #BankScroll.Bounds.Height}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </ScrollViewer>
+        <Panel IsVisible="{Binding ShowOtherPane}">
+          <ScrollViewer x:Name="OtherScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding OtherSave.HasSave}">
+            <ItemsControl Classes="swipeContent" VerticalAlignment="Top" DataContext="{Binding OtherSave}" ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTile}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FitGrid ViewportHeight="{Binding #OtherScroll.Bounds.Height}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </ScrollViewer>
+          <c:EmptyState IsVisible="{Binding OtherSave.HasNoSave}" Art="transfer" ArtSize="72" Margin="12" Title="Nenhum outro save aberto"
+                        Hint="Toque em “Escolher um save” para mover Pokémon entre ele e o save aberto. Cada um é convertido para o jogo de destino." />
+        </Panel>
+        <DockPanel IsVisible="{Binding ShowSavePane}">
+          <Border DockPanel.Dock="Left" Width="60" Margin="0,0,6,0" IsVisible="{Binding Boxes.ShowParty}">
+            <ScrollViewer x:Name="PartyScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+              <ItemsControl DataContext="{Binding Party}" ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTile}" AutomationProperties.Name="Equipe">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FitGrid Columns="1" MaxCell="64" ViewportHeight="{Binding #PartyScroll.Bounds.Height}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+          <ScrollViewer x:Name="SaveScroll" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl Classes="swipeContent" VerticalAlignment="Top" DataContext="{Binding Boxes}" ItemsSource="{Binding Slots}" ItemTemplate="{StaticResource SlotTile}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FitGrid Columns="{Binding GridColumns}" ViewportHeight="{Binding #SaveScroll.Bounds.Height}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Panel>
+    </DockPanel>
+  </DockPanel>
+</UserControl>

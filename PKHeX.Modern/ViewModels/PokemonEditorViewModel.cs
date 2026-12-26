@@ -120,7 +120,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
     /// <summary>Aviso no editor: modo legal ligado e o Pokemon (ja salvo assim) esta ilegal.</summary>
     public bool ShowLegalModeBlock => !ReadOnly && LegalMode && ShowIllegal;
     public string ApplyTip => ReadOnly ? "Modo Hardcore: o editor só mostra os dados. Mover, trocar e soltar Pokémon continuam liberados."
-        : CanApply ? "Grava o Pokémon no slot"
+        : CanApply ? "Leva a edição para o save aberto. Para gravar no arquivo, use Salvar"
         : "Modo legal: este Pokémon está ilegal. Use ✨ Legalizar ou as correções sugeridas (ou desligue o modo legal na barra lateral).";
 
     private void RaiseLegalMode()
@@ -209,7 +209,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         set
         {
             var index = CoreAdapter.FindIndex(CoreAdapter.SpeciesNames, value as string);
-            if (index > 0 && (!LegalMode || SpeciesNames.Contains(CoreAdapter.SpeciesNames[index])))
+            if (index > 0 && (!LegalMode || SpeciesNames.Contains(CoreAdapter.GetSpeciesName(index))))
                 Species = index;
         }
     }
@@ -284,7 +284,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         catch (Exception ex)
         {
             RestoreAfterFailedLegalize(restore);
-            _status($"Legalizar: erro ({ex.Message})");
+            _status($"Legalizar: erro ({FriendlyError.Text(ex)})");
         }
         finally
         {
@@ -331,7 +331,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
             _status(apply ? $"Pokémon legalizado a partir de: {message}. Lembre-se de salvar o save." : $"Legalizado a partir de: {message}. Clique em Aplicar para gravar.");
             return true;
         }
-        catch (Exception ex) { _status("Legalizar: " + ex.Message); return false; }
+        catch (Exception ex) { _status("Legalizar: " + FriendlyError.Text(ex)); return false; }
         finally { _previewCandidate = null; IsLegalizing = false; }
     }
 
@@ -409,7 +409,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _status($"Converter em ovo: erro ({ex.Message})");
+            _status($"Converter em ovo: erro ({FriendlyError.Text(ex)})");
         }
         finally
         {
@@ -452,7 +452,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _status($"Evoluir por item: erro ({ex.Message})");
+            _status($"Evoluir por item: erro ({FriendlyError.Text(ex)})");
         }
     }
 
@@ -475,7 +475,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
             RaiseAll();
             _status(LegalityStatus(message));
         }
-        catch (Exception ex) { _status("Não evolui: " + ex.Message); }
+        catch (Exception ex) { _status("Não evolui: " + FriendlyError.Text(ex)); }
     }
 
     public IReadOnlyList<ItemEvolutionOption> BeautyEvolutions => [.. CoreAdapter.GetBeautyEvolutions(_pk, _sav)
@@ -497,7 +497,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
             RaiseAll();
             _status(LegalityStatus(message));
         }
-        catch (Exception ex) { _status("Não evolui: " + ex.Message); }
+        catch (Exception ex) { _status("Não evolui: " + FriendlyError.Text(ex)); }
     }
 
     // Evoluir por troca
@@ -542,7 +542,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            _status($"Evoluir por troca: erro ({ex.Message})");
+            _status($"Evoluir por troca: erro ({FriendlyError.Text(ex)})");
         }
     }
 
@@ -579,7 +579,8 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
                 "Encontro" => (LegalizeCommand, "Legalizar"),
                 _ => ((RelayCommand?)null, ""),
             };
-            return new LegalityGroupViewModel(t, previous.TryGetValue(t.Name, out var expanded) ? expanded : t.Name == first, action, text);
+            return new LegalityGroupViewModel(t, previous.TryGetValue(t.Name, out var expanded) ? expanded : t.Name == first, action, text,
+                TabOf(t.Name) is > 0 and var tab ? new RelayCommand(() => GoToTab(tab)) : null);
         }).ToArray();
         Raise(nameof(LegalityGroups));
     }
@@ -596,7 +597,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         var test = _pk.Clone();
         bool? changed;
         try { changed = apply(test); }
-        catch (Exception ex) { _status($"{what}: erro ({ex.Message})"); return; }
+        catch (Exception ex) { _status($"{what}: erro ({FriendlyError.Text(ex)})"); return; }
         if (changed is null)
         {
             _status($"{what}: {whenNull ?? "indisponível"}.");
@@ -622,7 +623,50 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
     private string LegalityStatus(string done) => $"{done}. Agora: {(IsLegal ? "legal ✓" : "ainda ilegal ⚠")}. Clique em Aplicar para gravar.";
 
     /// <summary>Aba selecionada (mantida pelo MainViewModel ao trocar de slot).</summary>
-    public int SelectedTab { get => _selectedTab; set => Set(ref _selectedTab, value); }
+    public int SelectedTab { get => _selectedTab; set => Set(ref _selectedTab, !IsAdvanced && !IsBasicTab(value) ? 0 : value); }
+
+    // Basico e Avancado: as mesmas propriedades e o mesmo clone; o basico so esconde abas.
+    private static bool IsBasicTab(int tab) => tab is 0 or 2;
+    private bool _isAdvanced = true;
+    public bool IsAdvanced
+    {
+        get => _isAdvanced;
+        set
+        {
+            if (!Set(ref _isAdvanced, value)) return;
+            if (!value && !IsBasicTab(SelectedTab)) SelectedTab = 0;
+            Raise(nameof(IsBasic));
+        }
+    }
+    public bool IsBasic => !IsAdvanced;
+    /// <summary>Escolha feita no botao (lembrada pelo MainViewModel). "Ir ao campo" abre o avancado sem mudar a preferencia.</summary>
+    public Action<bool>? AdvancedChanged { get; init; }
+    public RelayCommand BasicCommand => _basic ??= new RelayCommand(() => SetMode(false));
+    public RelayCommand AdvancedCommand => _advanced ??= new RelayCommand(() => SetMode(true));
+    private RelayCommand? _basic, _advanced;
+    private void SetMode(bool advanced) { IsAdvanced = advanced; AdvancedChanged?.Invoke(advanced); }
+
+    /// <summary>Abre a aba de um campo, no avancado se ele estiver escondido no basico.</summary>
+    public void GoToTab(int tab)
+    {
+        if (!IsBasicTab(tab)) IsAdvanced = true;
+        SelectedTab = tab;
+    }
+    /// <summary>Aba onde se corrige cada assunto da legalidade (0 = a propria Visao geral).</summary>
+    private static int TabOf(string topic) => topic switch
+    {
+        "Golpes" => 2,
+        "Bola" or "Encontro" => 3,
+        "Treinador" => 4,
+        "Shiny e PID" => 5,
+        "Fitas e marcas" or "Memórias" => 6,
+        _ => 0,
+    };
+
+    // Campos que o jogo tem
+    public bool HasNature => _pk.Format >= 3;
+    public bool HasAbility => _pk.Format >= 3;
+    public bool HasHeldItem => _pk.Format >= 2;
     private int _selectedTab;
     /// <summary>Nomes do hexágono, já no idioma da interface (o StatRadar desenha o texto, sem passar pelo Loc).</summary>
     public IReadOnlyList<string> StatLabels { get; } = [.. StatLabelsShort.Select(Loc.T)];
@@ -695,7 +739,32 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
     public string EVSummary => $"EVs {EVTotal}/510";
     public string IVSummary => $"IVs {IVTotal}/{_pk.MaxIV * 6}";
 
-    public string Nickname { get => _pk.Nickname; set { _pk.Nickname = value; Refresh(); } }
+    /// <summary>
+    /// Apelido. Marca o Pokemon como apelidado (sem isso o jogo e a legalidade tratam o texto como nome errado da especie,
+    /// e o Modo legal desfazia o que foi digitado). Campo vazio = sem apelido: o nome da especie volta.
+    /// </summary>
+    public string Nickname
+    {
+        get => _nicknameCleared && !_pk.IsNicknamed ? "" : _pk.Nickname;
+        set
+        {
+            value ??= "";
+            if (value == Nickname) return;
+            _nicknameCleared = value.Length == 0;
+            if (_pk.IsEgg) _pk.Nickname = value;
+            else
+            {
+                var species = DefaultNickname;
+                _pk.Nickname = value.Length == 0 ? species : value;
+                _pk.IsNicknamed = value.Length > 0 && value != species;
+            }
+            Refresh();
+        }
+    }
+    private bool _nicknameCleared;
+    /// <summary>Nome que o jogo usa sem apelido, no idioma do Pokemon.</summary>
+    public string DefaultNickname => PKHeX.Core.SpeciesName.GetSpeciesNameGeneration(_pk.Species, _pk.Language, _pk.Format);
+    public int NicknameLength => _pk.MaxStringLengthNickname;
     public int Species
     {
         get => _pk.Species;
@@ -1332,6 +1401,8 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
     public string LegalityText { get; private set; } = "";
     /// <summary>Bytes do Pokemon em edicao (identifica o mesmo Pokemon para nao perguntar de novo).</summary>
     public byte[] CurrentData => _pk.Data.ToArray();
+    /// <summary>Cópia do Pokémon como está no editor (com as edições ainda não aplicadas).</summary>
+    public PKM Snapshot() => _pk.Clone();
     public string LegalityReport { get; private set; } = "";
 
     public string ExportShowdown() => CoreAdapter.ToShowdown(_pk);
@@ -1386,7 +1457,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         catch (Exception ex)
         {
             RestoreAfterFailedLegalize(before);
-            _status($"Legalizar: erro ({ex.Message})");
+            _status($"Legalizar: erro ({FriendlyError.Text(ex)})");
         }
         finally
         {
@@ -1446,6 +1517,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         RefreshPokerus();
         RaiseHiddenPower();
         RaiseLegalMode();
+        Raise(nameof(IsModified));
         GuardLegality();
         RefreshBalls();
         RefreshCard();

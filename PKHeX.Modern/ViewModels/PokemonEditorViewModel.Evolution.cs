@@ -46,7 +46,7 @@ public sealed partial class PokemonEditorViewModel
             _status("Evolução pendente. Clique em Aplicar para gravar no slot.");
             return true;
         }
-        catch (Exception ex) { _status(Loc.T("Não evolui: ") + ex.Message); return false; }
+        catch (Exception ex) { _status(Loc.T("Não evolui: ") + FriendlyError.Text(ex)); return false; }
         finally { _previewCandidate = null; IsLegalizing = false; }
     }
 }

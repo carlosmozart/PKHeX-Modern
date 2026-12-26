@@ -5,9 +5,14 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using PKHeX.Core;
 
 namespace PKHeX.Modern.Services;
+
+/// <summary>Indicadores que nao deu para ler. Ficam fora das comparacoes: zero nao e o mesmo que "nao sei".</summary>
+[Flags]
+public enum SnapshotGaps { None = 0, PlayTime = 1, Money = 2, Dex = 4, Entities = 8, Badges = 16 }
 
 /// <summary>Resumo de um save num momento: o que a linha do tempo compara.</summary>
 public sealed record SaveSnapshot
@@ -19,6 +24,13 @@ public sealed record SaveSnapshot
     public long Money { get; init; }
     public int Caught { get; init; }
     public int Pokemon { get; init; }
+    /// <summary>Pokemon que o PKHeX nao reconhece (ROM modificada), contados a parte do <see cref="Pokemon"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Unknown { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public SnapshotGaps Gaps { get; init; }
+    [JsonIgnore]
+    public bool IsComplete => Gaps == SnapshotGaps.None;
     /// <summary>Espécies guardadas (equipe e caixas), sem repetir.</summary>
     public List<int> Species { get; init; } = [];
     /// <summary>Shinies guardados: "espécie:EC" (o EC identifica o Pokémon mesmo se mudar de caixa).</summary>
@@ -45,51 +57,51 @@ public static class SaveTimeline
 
     private sealed record Stored(string Path, List<SaveSnapshot> Snapshots);
 
-    public static SaveSnapshot Capture(SaveFile sav, string kind = "opened", DateTime? when = null)
+    /// <param name="read">Equipe e caixas ja lidas (para nao decifrar o save duas vezes).</param>
+    public static SaveSnapshot Capture(SaveFile sav, string kind = "opened", DateTime? when = null, CollectionRead? read = null)
     {
-        int minutes = 0; long money = 0; int caught = 0;
-        try { minutes = (sav.PlayedHours * 60) + sav.PlayedMinutes; } catch { /* sem tempo de jogo */ }
-        try { money = sav.Money; } catch { /* sem dinheiro */ }
-        try { if (sav.HasPokeDex) caught = sav.CaughtCount; } catch { /* Pokédex ilegível */ }
+        var gaps = SnapshotGaps.None;
+        T Try<T>(SnapshotGaps gap, string stage, Func<T> get, T none)
+        {
+            try { return get(); }
+            catch (Exception ex) { gaps |= gap; CrashLog.Stage(stage, ex); return none; }
+        }
+        int minutes = Try(SnapshotGaps.PlayTime, "ler tempo de jogo", () => (sav.PlayedHours * 60) + sav.PlayedMinutes, 0);
+        long money = Try(SnapshotGaps.Money, "ler dinheiro", () => (long)sav.Money, 0);
+        int caught = Try(SnapshotGaps.Dex, "ler Pokédex", () => sav.HasPokeDex ? sav.CaughtCount : 0, 0);
         var species = new SortedSet<int>();
         var shinies = new List<string>();
-        int count = 0;
-        try
+        int count = 0, unknown = 0;
+        read ??= CollectionReader.Read(sav);
+        if (!read.IsComplete)
+            gaps |= SnapshotGaps.Entities;
+        foreach (var e in read.Entities)
         {
-            foreach (var e in EntitySearch.ReadAll(sav))
-            {
-                if (e.Pkm.IsEgg) continue;
-                count++;
-                species.Add(e.Pkm.Species);
-                if (e.Pkm.IsShiny)
-                    shinies.Add($"{e.Pkm.Species}:{e.Pkm.EncryptionConstant:X8}{e.Pkm.PID:X8}");
-            }
+            if (CoreAdapter.IsUnknown(e.Pkm)) { unknown++; continue; }
+            if (e.Pkm.IsEgg) continue;
+            count++;
+            species.Add(e.Pkm.Species);
+            if (e.Pkm.IsShiny)
+                shinies.Add($"{e.Pkm.Species}:{e.Pkm.EncryptionConstant:X8}{e.Pkm.PID:X8}");
         }
-        catch
+        var badges = Try(SnapshotGaps.Badges, "ler insígnias", () =>
         {
-            // caixas ilegíveis
-        }
-        var badges = new List<string>();
-        try
-        {
+            var list = new List<string>();
             foreach (var g in TrainerExtras.GetBadges(sav))
                 for (int i = 0; i < g.Names.Count; i++)
-                    if (g.Get(i)) badges.Add($"{g.Region}: {g.Names[i]}");
-        }
-        catch
-        {
-            // insígnias ilegíveis
-        }
+                    if (g.Get(i)) list.Add($"{g.Region}: {g.Names[i]}");
+            return list;
+        }, []);
         return new SaveSnapshot
         {
             When = when ?? DateTime.Now, Kind = kind, PlayMinutes = minutes, Money = money, Caught = caught, Pokemon = count,
-            Species = [.. species], Shinies = shinies, Badges = badges,
+            Species = [.. species], Shinies = shinies, Badges = badges, Unknown = unknown, Gaps = gaps,
         };
     }
 
     /// <summary>
     /// Registra o save aberto ou gravado e devolve a linha do tempo (mais nova primeiro). Um resumo igual ao anterior
-    /// não entra de novo (abrir duas vezes sem jogar não cria linha).
+    /// não entra de novo (abrir duas vezes sem jogar não cria linha), e uma leitura incompleta não vira progresso.
     /// </summary>
     public static IReadOnlyList<TimelineEntry> Record(string path, SaveFile sav, string kind = "opened")
     {
@@ -97,7 +109,7 @@ public static class SaveTimeline
         if (list.Count == 0 && SeedFromBackup(path) is { } seed)
             list.Add(seed);
         var now = Capture(sav, kind);
-        if (list.Count == 0 || !Same(list[^1], now))
+        if (now.IsComplete && (list.Count == 0 || !Same(list[^1], now)))
         {
             list.Add(now);
             if (list.Count > Keep)
@@ -155,7 +167,7 @@ public static class SaveTimeline
         return (changes, newShinies);
     }
 
-    private static string Name(int species) => (uint)species < (uint)CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[species] : $"#{species}";
+    private static string Name(int species) => CoreAdapter.GetSpeciesName(species);
 
     private static bool Same(SaveSnapshot a, SaveSnapshot b) => a.PlayMinutes == b.PlayMinutes && a.Money == b.Money && a.Caught == b.Caught
         && a.Pokemon == b.Pokemon && a.Species.SequenceEqual(b.Species) && a.Shinies.Order().SequenceEqual(b.Shinies.Order()) && a.Badges.SequenceEqual(b.Badges);
@@ -167,9 +179,11 @@ public static class SaveTimeline
         {
             var file = Path.GetFullPath(ZipSaves.FileOf(path));
             var backup = SaveBackup.List().FirstOrDefault(b => b.Source is { } s && string.Equals(Path.GetFullPath(s), file, StringComparison.OrdinalIgnoreCase));
-            if (backup is null || SaveUtil.GetSaveFile(backup.Path) is not { } old)
+            if (backup is null)
                 return null;
-            return Capture(old, "backup", backup.Created);
+            // Backup de um .zip: o mesmo save de dentro dele, e nao o primeiro que aparecer.
+            var source = ZipSaves.IsZipPath(path, out _, out var entry) ? ZipSaves.Combine(backup.Path, entry) : backup.Path;
+            return CoreAdapter.LoadSave(source) is { } old && Capture(old, "backup", backup.Created) is { IsComplete: true } seed ? seed : null;
         }
         catch
         {

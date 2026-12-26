@@ -9,6 +9,10 @@ namespace PKHeX.Modern.Views;
 
 public sealed partial class MainView
 {
+    /// <summary>O mesmo menu, aberto pelo "⋯" do celular ou da barra estreita.</summary>
+    private void OnShowBoxFolder(object? sender, RoutedEventArgs e)
+        => Avalonia.Threading.Dispatcher.UIThread.Post(() => BoxFolderButton.Flyout?.ShowAt(VM.IsPhone ? PhoneMore : MoreActions));
+
     private async void OnExportBoxFolder(object? sender, RoutedEventArgs e)
     {
         BoxFolderButton.Flyout?.Hide();

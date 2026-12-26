@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PKHeX.Modern.ViewModels"
+             xmlns:views="using:PKHeX.Modern.Views"
+             xmlns:c="using:PKHeX.Modern.Controls"
+             x:Class="PKHeX.Modern.Views.PokemonSummaryView"
+             x:DataType="vm:PokemonSummaryViewModel">
+  <!-- Resumo compartilhado: identidade em cima, detalhes na rolagem e ações sempre à vista embaixo -->
+  <DockPanel Margin="10,4,10,6">
+    <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
+      <ItemsControl ItemsSource="{Binding Actions}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:SummaryAction">
+            <Button Classes.accent="{Binding IsPrimary}" Content="{Binding Text}" Command="{Binding Command}" ToolTip.Tip="{Binding Tip}" Padding="12,6" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+      <Border Classes="spriteWell" Width="64" Height="60" Padding="2" IsVisible="{Binding HasPokemon}"><Image Source="{Binding Sprite}" Stretch="Uniform" /></Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Nickname}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNickname}" />
+        <StackPanel Orientation="Horizontal" Spacing="5">
+          <TextBlock Text="{Binding Level}" FontSize="13" />
+          <TextBlock Text="♂" Classes="male" IsVisible="{Binding IsMale}" AutomationProperties.Name="Macho" />
+          <TextBlock Text="♀" Classes="female" IsVisible="{Binding IsFemale}" AutomationProperties.Name="Fêmea" />
+          <TextBlock Text="★ Shiny" Classes="shiny" FontSize="12" IsVisible="{Binding IsShiny}" VerticalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+      <Button Grid.Column="2" Classes="ghost bar" Content="✕" Command="{Binding CloseCommand}" VerticalAlignment="Top" Margin="0,-2,-8,0" ToolTip.Tip="Fechar o resumo" AutomationProperties.Name="Fechar o resumo" />
+    </Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+      <StackPanel Spacing="6">
+        <TextBlock Text="● Edição ainda não aplicada" Classes="unsaved" FontSize="12" IsVisible="{Binding IsPending}" TextWrapping="Wrap" />
+        <WrapPanel ItemSpacing="5" LineSpacing="4" IsVisible="{Binding HasPokemon}">
+          <Border Classes="chip" Background="{DynamicResource Good}" IsVisible="{Binding ShowLegal}"><TextBlock Text="✓ Legal" /></Border>
+          <Border Classes="chip" Background="{DynamicResource Bad}" IsVisible="{Binding ShowIllegal}"><TextBlock Text="✕ Ilegal" /></Border>
+          <ItemsControl ItemsSource="{Binding Types}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TypeChip"><Border Classes="chip" Background="{Binding Brush}"><TextBlock Text="{Binding Name}" /></Border></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="chip originChip" ToolTip.Tip="Jogo de origem"><TextBlock Text="{Binding Origin}" /></Border>
+        </WrapPanel>
+        <TextBlock Text="{Binding Form}" FontSize="12" IsVisible="{Binding HasForm}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Location}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        <Expander Header="Mais detalhes" IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch" IsVisible="{Binding HasPokemon}" Classes="summary">
+          <StackPanel Spacing="8">
+            <ItemsControl ItemsSource="{Binding Fields}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BankDetailField">
+                  <Grid ColumnDefinitions="88,*" ColumnSpacing="6" Margin="0,1">
+                    <TextBlock Text="{Binding Label}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="2" IsVisible="{Binding HasMoves}">
+              <TextBlock Text="Golpes" Classes="muted" FontSize="12" />
+              <ItemsControl ItemsSource="{Binding Moves}">
+                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel Spacing="3">
+              <TextBlock Text="{Binding StatsTitle}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Stats}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StatBarViewModel">
+                    <Grid ColumnDefinitions="30,*,Auto" ColumnSpacing="6" Margin="0,1">
+                      <TextBlock Text="{Binding Label}" FontSize="12" />
+                      <ProgressBar Grid.Column="1" Classes="dexProgress" Value="{Binding Value}" Maximum="{Binding Max}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Text}" FontSize="12" MinWidth="36" TextAlignment="Right" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Expander>
+        <!-- Excluir fica no fim da rolagem, longe do Editar -->
+        <ItemsControl ItemsSource="{Binding DangerActions}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SummaryAction"><Button Classes="danger" Content="{Binding Text}" Command="{Binding Command}" Margin="0,8,0,0" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

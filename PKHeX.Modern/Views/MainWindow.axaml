@@ -4,7 +4,7 @@
         x:Class="PKHeX.Modern.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="PKHeX Modern"
-        Width="1320" Height="820" MinWidth="980" MinHeight="600"
+        Width="1320" Height="820" MinWidth="640" MinHeight="400"
         Background="{DynamicResource AppBackground}"
         xmlns:views="using:PKHeX.Modern.Views">
 

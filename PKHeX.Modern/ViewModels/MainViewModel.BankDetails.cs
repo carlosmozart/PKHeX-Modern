@@ -14,7 +14,11 @@ public sealed partial class MainViewModel
             new RelayCommand(() => Bank.ShowVariants(slot)),
             new RelayCommand(() => { if (Bank.CopyDetails is { } copy && Bank.Details is { } details) _ = copy(details.Showdown); }),
             new RelayCommand(() => Bank.Details = null),
-            new RelayCommand(() => { if (slot.Pkm is { } pk) CompareOrPin(pk.Clone(), slot.Location); }), BankCompareTip);
+            new RelayCommand(() => { if (slot.Pkm is { } pk) CompareOrPin(pk.Clone(), slot.Location); }), BankCompareTip)
+        {
+            MoveCommand = _sav is null ? null : new RelayCommand(() => _ = TransferAsync(slot, false)),
+            CopyToSaveCommand = _sav is null || Hardcore ? null : new RelayCommand(() => _ = TransferAsync(slot, true)),
+        };
     }
 
     private async Task OpenBankEditorAsync(SlotViewModel slot)

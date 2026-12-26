@@ -483,7 +483,7 @@ public static partial class EncounterDatabase
 
     public static string GetSpeciesFormName(ushort species, byte form, EntityContext context)
     {
-        var name = species < CoreAdapter.SpeciesNames.Count ? CoreAdapter.SpeciesNames[species] : $"#{species}";
+        var name = CoreAdapter.GetSpeciesName(species);
         if (form == 0)
             return name;
         var formName = FormConverter.GetStringFromForm(species, form, GameInfo.Strings, context);

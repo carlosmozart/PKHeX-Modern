@@ -4,22 +4,38 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using PKHeX.Core;
 
 namespace PKHeX.Modern.Services;
 
-/// <summary>O que mudou num backup em relacao ao anterior do mesmo save. <see cref="Changes"/> vazio = mesmo progresso.</summary>
-public sealed record BackupChange(string Path, bool IsFirst, IReadOnlyList<string> Changes);
+public enum BackupChangeState
+{
+    /// <summary>Nao ha backup anterior deste save para comparar.</summary>
+    First,
+    /// <summary>Nenhum dos indicadores acompanhados mudou (nao e uma promessa de arquivos iguais byte a byte).</summary>
+    Same,
+    Changed,
+    /// <summary>Este backup nao foi lido por inteiro: <see cref="BackupChange.Changes"/> traz so o que e seguro.</summary>
+    Incomplete,
+}
+
+/// <summary>O que mudou num backup em relacao ao anterior do mesmo save.</summary>
+/// <param name="SkippedUnreadable">O backup logo antes nao pode ser lido: a comparacao foi com um mais antigo.</param>
+public sealed record BackupChange(string Path, BackupChangeState State, IReadOnlyList<SaveChange> Changes, bool SkippedUnreadable = false)
+{
+    public bool IsFirst => State == BackupChangeState.First;
+}
 
 /// <summary>
-/// Resumo de cada cartao da lista de backups: horas de jogo, shinies, especies, insignias, Pokedex e dinheiro desde o
-/// backup anterior (<see cref="SaveTimeline"/>). So compara backups da mesma origem e do mesmo treinador e jogo.
+/// Resumo de cada cartao da lista de backups: todas as diferencas dos indicadores desde o backup anterior, para mais e
+/// para menos (<see cref="SaveDelta"/>). So compara backups da mesma origem, do mesmo jogo e do mesmo treinador; num .zip
+/// com varios saves, cada um e comparado com ele mesmo.
 /// </summary>
 public static class BackupChanges
 {
-    private sealed record Snapshot(string Owner, SaveSnapshot Data);
-    // Ler um backup decifra as caixas inteiras: cada arquivo e lido uma vez por sessao (os backups nao mudam).
-    private static readonly ConcurrentDictionary<(string Path, long Size, DateTime Write), Snapshot?> Cache = new();
+    private sealed record Snapshot(string Entry, string Owner, SaveSnapshot Data);
+    // Ler um backup decifra as caixas inteiras: cada arquivo e lido uma vez por sessao (os backups nao mudam). Uma
+    // leitura que falhou nao fica guardada: o arquivo pode so estar em uso.
+    private static readonly ConcurrentDictionary<(string Path, long Size, DateTime Write), IReadOnlyList<Snapshot>> Cache = new();
 
     /// <summary>Calcula um a um, na ordem da lista (mais novos primeiro), e entrega cada resultado assim que fica pronto.</summary>
     public static void Build(IReadOnlyList<BackupInfo> backups, Action<BackupChange> ready, CancellationToken token = default)
@@ -31,36 +47,65 @@ public static class BackupChanges
             for (int i = 0; i < list.Count; i++)
             {
                 token.ThrowIfCancellationRequested();
-                if (Read(list[i]) is not { } now)
+                if (Read(list[i]) is not { Count: > 0 } now)
                     continue; // nao e um save: o cartao ja avisa
-                Snapshot? before = null;
-                for (int j = i + 1; j < list.Count && before is null; j++)
-                    before = Read(list[j]);
-                ready(before is null || before.Owner != now.Owner
-                    ? new BackupChange(list[i].Path, true, [])
-                    : new BackupChange(list[i].Path, false, Merge(SaveTimeline.Diff(before.Data, now.Data).Changes.Select(Loc.T))));
+                var changes = new List<SaveChange>();
+                bool found = false, skipped = false;
+                foreach (var part in now)
+                {
+                    if (Previous(list, i, part, token, ref skipped) is not { } before)
+                        continue;
+                    found = true;
+                    changes.AddRange(SaveDelta.Between(before.Data, part.Data).Select(c => now.Count > 1 ? c with { Scope = part.Entry } : c));
+                }
+                token.ThrowIfCancellationRequested();
+                var state = now.Any(p => !p.Data.IsComplete) ? BackupChangeState.Incomplete
+                    : !found ? BackupChangeState.First
+                    : changes.Count == 0 ? BackupChangeState.Same : BackupChangeState.Changed;
+                ready(new BackupChange(list[i].Path, state, changes, skipped && found));
             }
         }
     }
 
-    /// <summary>Junta as frases iguais: seis shinies da mesma especie viram "... ×6".</summary>
-    private static IReadOnlyList<string> Merge(IEnumerable<string> changes)
-        => [.. changes.GroupBy(c => c).Select(g => g.Count() > 1 ? $"{g.Key} ×{g.Count()}" : g.Key)];
+    /// <summary>O backup anterior mais proximo com o mesmo save, jogo e treinador, lido por inteiro.</summary>
+    private static Snapshot? Previous(List<BackupInfo> list, int index, Snapshot now, CancellationToken token, ref bool skipped)
+    {
+        for (int j = index + 1; j < list.Count; j++)
+        {
+            token.ThrowIfCancellationRequested();
+            var parts = Read(list[j]);
+            if (parts.FirstOrDefault(p => p.Entry == now.Entry && p.Owner == now.Owner) is { } same)
+            {
+                if (same.Data.IsComplete)
+                    return same;
+                skipped = true;
+            }
+            else if (parts.Count == 0)
+            {
+                skipped = true;
+            }
+        }
+        return null;
+    }
 
-    private static Snapshot? Read(BackupInfo backup)
+    private static IReadOnlyList<Snapshot> Read(BackupInfo backup)
     {
         try
         {
             var file = new FileInfo(backup.Path);
-            return Cache.GetOrAdd((file.FullName, file.Length, file.LastWriteTimeUtc), static key =>
-            {
-                try { return CoreAdapter.LoadSave(key.Path) is { } sav ? new Snapshot($"{sav.Version}:{sav.OT}:{sav.DisplayTID}", SaveTimeline.Capture(sav, "backup")) : null; }
-                catch { return null; }
-            });
+            var key = (file.FullName, file.Length, file.LastWriteTimeUtc);
+            if (Cache.TryGetValue(key, out var known))
+                return known;
+            IReadOnlyList<Snapshot> list = [.. ZipSaves.ReadFile(backup.Path).Select(e
+                => new Snapshot(e.Entry, $"{e.Sav.Version}:{e.Sav.OT}:{e.Sav.TID16}:{e.Sav.SID16}", SaveTimeline.Capture(e.Sav, "backup")))];
+            if (list.Count > 0 && list.All(s => s.Data.IsComplete))
+                Cache[key] = list;
+            return list;
         }
-        catch
+        catch (Exception ex)
         {
-            return null; // apagado no meio da leitura
+            CrashLog.Stage("ler backup", ex); // apagado no meio da leitura, ou em uso
+            return [];
         }
     }
 }

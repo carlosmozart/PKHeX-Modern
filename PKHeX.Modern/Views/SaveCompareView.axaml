@@ -26,6 +26,7 @@
         <StackPanel>
           <Panel>
             <Image Source="{Binding Sprite}" Width="56" Height="46" Stretch="Uniform" />
+            <TextBlock Text="?" Classes="muted" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding HasNoSprite}" />
             <TextBlock Text="★" Classes="shiny" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsShiny}" />
           </Panel>
           <TextBlock Text="{Binding Name}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -46,8 +47,13 @@
     </Grid>
 
     <!-- Os dois saves (mesmas colunas da tabela) -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="150,*,*" ColumnSpacing="10" Margin="0,0,0,8">
-      <Border Grid.Column="1" Classes="card" Padding="10" DataContext="{Binding Left.Save}" ToolTip.Tip="{Binding Path}">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8" IsVisible="{Binding IsNarrow}">
+      <Button x:Name="LeftSide" Classes="small" Classes.accent="{Binding ShowLeft}" Content="Primeiro save" Command="{Binding ShowSideCommand}" CommandParameter="0" />
+      <Button x:Name="RightSide" Classes="small" Classes.accent="{Binding ShowRight}" Content="Segundo save" Command="{Binding ShowSideCommand}" CommandParameter="1" />
+    </StackPanel>
+    <Grid DockPanel.Dock="Top" x:Name="Cards" ColumnDefinitions="150,*" Margin="0,0,0,8">
+      <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="10">
+      <Border IsVisible="{Binding $parent[UserControl].((vm:SaveCompareViewModel)DataContext).ShowLeft, FallbackValue=True}" Classes="card" Padding="10" DataContext="{Binding Left.Save}" ToolTip.Tip="{Binding PathTip}">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
           <Border Classes="gameBadge" Width="44" Height="44" Background="{Binding Art.Background}" VerticalAlignment="Center">
             <Viewbox>
@@ -66,7 +72,7 @@
           </StackPanel>
         </Grid>
       </Border>
-      <Border Grid.Column="2" Classes="card" Padding="10" DataContext="{Binding Right.Save}" ToolTip.Tip="{Binding Path}">
+      <Border IsVisible="{Binding $parent[UserControl].((vm:SaveCompareViewModel)DataContext).ShowRight, FallbackValue=True}" Classes="card" Padding="10" DataContext="{Binding Right.Save}" ToolTip.Tip="{Binding PathTip}">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
           <Border Classes="gameBadge" Width="44" Height="44" Background="{Binding Art.Background}" VerticalAlignment="Center">
             <Viewbox>
@@ -85,45 +91,63 @@
           </StackPanel>
         </Grid>
       </Border>
+      </UniformGrid>
     </Grid>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="16">
+        <Border Classes="card" Padding="12,8" IsVisible="{Binding IsIncomplete}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <TextBlock Text="⚠" FontSize="18" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding IncompleteText}" FontSize="12" TextWrapping="Wrap" />
+          </Grid>
+        </Border>
         <ItemsControl ItemsSource="{Binding Rows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:SaveCompareRowViewModel">
               <Border Classes="compareRow" Classes.differs="{Binding Differs}">
-                <Grid ColumnDefinitions="140,*,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="140,*">
                   <TextBlock Text="{Binding Field}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
-                  <TextBlock Grid.Column="1" Classes="value" Text="{Binding Left}" />
-                  <TextBlock Grid.Column="2" Classes="value" Text="{Binding Right}" />
+                  <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="10">
+                    <TextBlock Classes="value" Text="{Binding Left}" IsVisible="{Binding ShowLeft}" />
+                    <TextBlock Classes="value" Text="{Binding Right}" IsVisible="{Binding ShowRight}" />
+                  </UniformGrid>
                 </Grid>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="20" Margin="10,0">
-          <StackPanel Grid.Column="0" Spacing="8" DataContext="{Binding Left}">
+        <TextBlock Text="Na Gen 1 e 2, os jogos não guardam um número único por Pokémon: o reconhecimento usa treinador, DVs e espécie (ou evolução), e cópias muito parecidas podem se confundir." Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="10,0" IsVisible="{Binding IsApproximate}" />
+        <UniformGrid Rows="1" ColumnSpacing="20" Margin="10,0" IsVisible="{Binding IsConclusive}">
+          <StackPanel IsVisible="{Binding $parent[UserControl].((vm:SaveCompareViewModel)DataContext).ShowLeft, FallbackValue=True}" Spacing="8" DataContext="{Binding Left}">
             <TextBlock Text="{Binding OnlyTitle}" Classes="section" Margin="0" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPages}">
+              <Button Classes="small" Content="‹" Command="{Binding PreviousCommand}" ToolTip.Tip="Página anterior" AutomationProperties.Name="Página anterior" />
+              <TextBlock Text="{Binding PageText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+              <Button Classes="small" Content="›" Command="{Binding NextCommand}" ToolTip.Tip="Próxima página" AutomationProperties.Name="Próxima página" />
+            </StackPanel>
             <TextBlock Text="Nenhum: o outro save tem todos os Pokémon deste." Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNone}" />
             <ItemsControl ItemsSource="{Binding Only}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <Button Classes="small" Content="{Binding MoreText}" Command="{Binding ShowAllCommand}" IsVisible="{Binding HasMore}" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="8" DataContext="{Binding Right}">
+          <StackPanel IsVisible="{Binding $parent[UserControl].((vm:SaveCompareViewModel)DataContext).ShowRight, FallbackValue=True}" Spacing="8" DataContext="{Binding Right}">
             <TextBlock Text="{Binding OnlyTitle}" Classes="section" Margin="0" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPages}">
+              <Button Classes="small" Content="‹" Command="{Binding PreviousCommand}" ToolTip.Tip="Página anterior" AutomationProperties.Name="Página anterior" />
+              <TextBlock Text="{Binding PageText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+              <Button Classes="small" Content="›" Command="{Binding NextCommand}" ToolTip.Tip="Próxima página" AutomationProperties.Name="Próxima página" />
+            </StackPanel>
             <TextBlock Text="Nenhum: o outro save tem todos os Pokémon deste." Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNone}" />
             <ItemsControl ItemsSource="{Binding Only}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <Button Classes="small" Content="{Binding MoreText}" Command="{Binding ShowAllCommand}" IsVisible="{Binding HasMore}" />
           </StackPanel>
-        </Grid>
+        </UniformGrid>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

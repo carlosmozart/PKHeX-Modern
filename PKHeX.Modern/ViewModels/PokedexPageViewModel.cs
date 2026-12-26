@@ -309,6 +309,25 @@ public sealed class PokedexPageViewModel : PageViewModel
         }
     }
 
+    // Filtros avancados: recolhidos, com a conta dos ligados (Formas e as categorias entram na conta)
+    private bool _showAdvanced;
+    public bool ShowAdvancedFilters { get => _showAdvanced; set => Set(ref _showAdvanced, value); }
+    public int AdvancedFilterCount => (_type != 0 ? 1 : 0) + (_generation is not null ? 1 : 0) + (_originOnly ? 1 : 0) + (_showForms ? 1 : 0)
+        + (_showForms ? new[] { _regional, _gender, _alcremie, _otherForms }.Count(x => !x) : 0);
+    public string AdvancedFilterText => AdvancedFilterCount == 0 ? Loc.T("Mais filtros") : string.Format(Loc.T("Mais filtros ({0})"), AdvancedFilterCount);
+    public bool HasFilters => AdvancedFilterCount > 0 || _status != 0 || _source != 0 || _search.Length > 0;
+    public RelayCommand ClearFiltersCommand => _clearFilters ??= new(() =>
+    {
+        _search = ""; _status = 0; _type = 0; _source = 0; _generation = null; _originOnly = false;
+        _regional = _gender = _alcremie = _otherForms = true;
+        foreach (var g in Generations) g.IsActive = false;
+        ShowForms = false;
+        foreach (var p in (string[])[nameof(Search), nameof(StatusIndex), nameof(TypeIndex), nameof(SourceIndex), nameof(OnlyOpenSave), nameof(GenerationFilter), nameof(OriginOnly),
+            nameof(IncludeRegional), nameof(IncludeGender), nameof(IncludeAlcremie), nameof(IncludeOtherForms)]) Raise(p);
+        ApplyFilter();
+    });
+    private RelayCommand? _clearFilters;
+
     private DexCardViewModel? _selected;
     public DexCardViewModel? Selected
     {
@@ -405,7 +424,7 @@ public sealed class PokedexPageViewModel : PageViewModel
         }
         catch (Exception ex)
         {
-            Summary = $"Erro ao montar a Pokédex: {ex.Message}";
+            Summary = $"Erro ao montar a Pokédex: {FriendlyError.Text(ex)}";
             Raise(nameof(Summary));
         }
         finally
@@ -563,7 +582,7 @@ public sealed class PokedexPageViewModel : PageViewModel
                     }
                     catch (Exception ex)
                     {
-                        return (c, v, ex.Message);
+                        return (c, v, FriendlyError.Text(ex));
                     }
                 });
                 if (plan.Source.IsOpenSave)
@@ -677,8 +696,12 @@ public sealed class PokedexPageViewModel : PageViewModel
         Raise(nameof(Locations));
         Raise(nameof(HasNoLocations));
         Raise(nameof(VisibleCount));
+        Raise(nameof(HasNoCards));
+        Raise(nameof(AdvancedFilterText));
+        Raise(nameof(HasFilters));
     }
 
+    public bool HasNoCards => !IsBusy && VisibleCards.Count == 0 && Cards.Count > 0;
     public string VisibleCount => $"{VisibleCards.Count} {(ShowForms ? "forma(s)" : "espécie(s)")} na lista";
 }
 

@@ -12,7 +12,7 @@ public sealed class CompareSideViewModel(PKM pk, string where)
 {
     public PKM Pkm { get; } = pk;
     public string Where { get; } = where;
-    public string Title => Pkm.IsEgg ? Loc.T("Ovo") : CoreAdapter.SpeciesNames[Pkm.Species] + (Pkm.IsNicknamed ? $" ({Pkm.Nickname})" : "");
+    public string Title => Pkm.IsEgg ? Loc.T("Ovo") : CoreAdapter.GetSpeciesName(Pkm.Species) + (Pkm.IsNicknamed ? $" ({Pkm.Nickname})" : "");
     public string Subtitle => string.Format(Loc.T("Nível {0}"), Pkm.CurrentLevel) + " · " + CoreAdapter.GetVersionName(Pkm.Version);
     public bool IsShiny => Pkm.IsShiny;
     private Bitmap? _sprite;
