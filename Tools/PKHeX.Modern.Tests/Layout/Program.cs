@@ -1,9 +1,12 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PKHeX.Core;
 using PKHeX.Modern;
 using PKHeX.Modern.Services;
@@ -45,6 +48,23 @@ foreach (var file in new[] { "fr.sav", "hg.sav", "sh.sav" })
 var first = vm.OpenSaves[0];
 vm.SwitchToAsync(first).GetAwaiter().GetResult(); Pump();
 Check("troca de aba preserva nome", vm.Boxes.BoxName == "Colecao");
+// Redimensionar: a grade cresce com menos colunas e precisa voltar ao tamanho de antes (o papel de parede segurava a altura).
+vm.CurrentPage = vm.Boxes; Pump();
+(double Grid, double Slot, double Paper) Measure()
+{
+    var grid = win.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "BoxSlots");
+    var paper = win.GetVisualDescendants().OfType<Image>().Single(i => i.Name == "BoxWallpaperImage");
+    return (Math.Round(grid.Bounds.Height), Math.Round(grid.GetVisualDescendants().OfType<Button>().First().Bounds.Height), Math.Round(paper.Bounds.Height));
+}
+void Resize(double w, double h) { win.Width = w; win.Height = h; Pump(); Pump(); }
+Resize(1500, 950); var wide = Measure();
+Resize(700, 950); var narrow = Measure();
+Check($"janela estreita usa mais linhas ({wide} -> {narrow})", narrow.Grid > wide.Grid + 50);
+Resize(1500, 950); var back = Measure();
+Check($"voltar ao tamanho largo devolve a altura dos slots ({back})", back == wide);
+Resize(700, 950); Resize(1100, 600); Resize(1500, 950);
+Check($"redimensionar varias vezes nao acumula altura ({Measure()})", Measure() == wide);
+Check("o papel de parede cobre a grade inteira", wide.Paper == wide.Grid && narrow.Paper == narrow.Grid);
 foreach (var version in new[] { GameVersion.RD, GameVersion.C, GameVersion.PLA, GameVersion.ZA })
 {
     var sav = BlankSaveFile.Get(version);

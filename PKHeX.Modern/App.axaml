@@ -2475,7 +2475,8 @@
           <Grid>
           <Image x:Name="BoxWallpaperImage" Source="{Binding Wallpaper}" Stretch="UniformToFill" Opacity="{Binding WallpaperOpacity}" IsHitTestVisible="False"
                  Height="{Binding #BoxSlots.Bounds.Height}" VerticalAlignment="Top" ClipToBounds="True" />
-          <ItemsControl x:Name="BoxSlots" ItemsSource="{Binding Slots}" Classes.fullWallpaper="{Binding IsFullWallpaper}">
+          <!-- Top: esticada, a grade ficaria com a altura antiga do papel de parede (que copia a dela) e nunca encolheria -->
+          <ItemsControl x:Name="BoxSlots" VerticalAlignment="Top" ItemsSource="{Binding Slots}" Classes.fullWallpaper="{Binding IsFullWallpaper}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <UniformGrid Columns="{Binding #BoxScroll.Bounds.Width, Converter={x:Static c:WidthToColumnsConverter.Instance}, ConverterParameter='112,6'}" />

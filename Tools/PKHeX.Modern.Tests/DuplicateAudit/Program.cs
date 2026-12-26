@@ -56,7 +56,7 @@ var end=DateTime.UtcNow.AddSeconds(60);while(vm.Search.IsBusy&&DateTime.UtcNow<e
 Check("UI duplicate groups",vm.Search.DuplicateGroups.Count>0);
 var desk=new PKHeX.Modern.Views.MainWindow{DataContext=vm,Width=1440,Height=950};desk.Show();for(int i=0;i<10;i++)Pump();desk.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-desktop.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);desk.Hide();
 App.ShowShortcuts=false;var phone=new Avalonia.Controls.Window{Width=892,Height=412,Content=new PKHeX.Modern.Views.MobileShell(vm)};phone.Show();for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-var refresh=vm.Search.RefreshAsync();end=DateTime.UtcNow.AddSeconds(60);while(!refresh.IsCompleted&&DateTime.UtcNow<end){Pump();System.Threading.Thread.Sleep(10);}
+var refresh=vm.Search.RefreshAsync();end=DateTime.UtcNow.AddSeconds(60);while((!refresh.IsCompleted||vm.Search.IsBusy)&&DateTime.UtcNow<end){Pump();System.Threading.Thread.Sleep(10);} // IsBusy: se os dados mudam no meio, a pagina cancela e le de novo
 Check("groups after refresh",vm.Search.DuplicateGroups.Count>0);
 phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 vm.Search.DuplicateGroups.First().SelectCommand.Execute(null);for(int i=0;i<10;i++)Pump();phone.CaptureRenderedFrame()?.Save(Path.Combine(work,"duplicates-backup-mobile.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);

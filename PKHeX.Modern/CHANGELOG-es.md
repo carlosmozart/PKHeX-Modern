@@ -18,6 +18,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Hueco en medio del equipo:** arrastrar un Pokémon del equipo a un hueco anterior ahora lo ocupa; antes, iba al final de la fila y el hueco seguía ahí.
 - **Pokémon de ROMs modificadas:** una especie que PKHeX no reconoce aparecía como casilla vacía y se podía escribir encima. Ahora aparece como “Desconocido” y queda protegida.
 - **Color de acento en el tema claro:** los botones, las casillas de verificación y los controles deslizantes se ponían azules al pasar el ratón o pulsarlos. Ahora siguen el color elegido.
+- **Casillas demasiado altas en las cajas:** después de cambiar el tamaño de la ventana (o usar la pantalla dividida), las casillas podían quedarse estiradas. Ahora vuelven a su tamaño correcto.
 
 ### 🔄 PKHeX actualizado
 - **PKHeX del 23/12/2026:** la legalidad pasa a aceptar el Zekrom y el Kyurem de los encuentros de compensación de Pokémon GO, capturados con la Safari Ball (que se convierte en Extraña Ball al salir de GO). Antes, esa bola solo valía en las fechas de la GO Wild Area, y aparecían como ilegales.

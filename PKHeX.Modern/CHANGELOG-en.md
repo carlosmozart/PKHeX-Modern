@@ -18,6 +18,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Gap in the middle of the party:** dragging a party Pokémon to a gap before it now fills the gap; before, it went to the end of the line and the gap stayed.
 - **Pokémon from modified ROMs:** a species that PKHeX does not recognize appeared as an empty slot, and it could be overwritten. It now appears as “Unknown” and is protected.
 - **Accent color in the light theme:** buttons, check boxes and sliders turned blue when hovered or pressed. They now follow the chosen color.
+- **Box slots too tall:** after resizing the window (or using split screen), the slots could stay stretched. They now go back to the right size.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.
