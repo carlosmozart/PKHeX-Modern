@@ -15,7 +15,11 @@ public sealed class SaveTabViewModel : ViewModelBase
         Sav = sav;
         Path = path;
         History = new SlotHistory(sav);
+        RomHack = Services.RomHack.Detect(sav);
     }
+
+    /// <summary>Sinais de ROM modificada (null = parece o jogo original).</summary>
+    public RomHackInfo? RomHack { get; private set; }
 
     public SaveFile Sav { get; private set; }
     /// <summary>Caminho do arquivo (ou "zip|entrada" para saves dentro de .zip).</summary>
@@ -48,6 +52,7 @@ public sealed class SaveTabViewModel : ViewModelBase
     /// <summary>Recarregado do disco (ex.: backup restaurado): descarta o estado em memoria.</summary>
     public void Replace(SaveFile sav)
     {
+        RomHack = Services.RomHack.Detect(sav);
         Sav = sav;
         History = new SlotHistory(sav);
         HistoryAtSave = 0;

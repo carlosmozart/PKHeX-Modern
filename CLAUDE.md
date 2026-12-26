@@ -4,7 +4,7 @@ Este arquivo reúne o que o Claude sabia do projeto e do usuário (antes guardad
 
 ## Projeto
 
-- **O que é:** o PKHeX.Modern é uma interface Avalonia 11.3 (.NET 10) sobre o PKHeX.Core, para Windows, Linux, macOS e Android.
+- **O que é:** o PKHeX.Modern é uma interface Avalonia 12.2 (.NET 10) sobre o PKHeX.Core, para Windows, Linux, macOS e Android.
 - **Autor:** Carlos Mozart (GitHub `carlosmozart`).
 - **Repositório:** `carlosmozart/PKHeX-Modern`. Até 06/10/2026 se chamava `carlosmozart/PKHeX`, e o GitHub redireciona o nome antigo. O `upstream` é o `kwsch/PKHeX`.
 - **Branch:** `modern-ui`, que é o branch padrão.

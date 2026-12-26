@@ -13,8 +13,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Mesma versao que o Avalonia.Skia 11.3 usa (as bibliotecas nativas de cada sistema vem com o Avalonia). -->
-    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <!-- Mesma versao que o Avalonia.Skia 12.2 usa (as bibliotecas nativas de cada sistema vem com o Avalonia). -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>
 
   <ItemGroup>

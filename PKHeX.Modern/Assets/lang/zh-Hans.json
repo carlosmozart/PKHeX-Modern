@@ -2845,5 +2845,14 @@
   "Boas festas!": "节日快乐！",
   "Tema de Natal": "圣诞节主题",
   "Em ⚙ › Tema, escolha “Natal (neve)”: verde de pinheiro, vermelho e neve, em claro e escuro. A tampa da Pokédex ganha neve e um gorro, e o Início mostra uma cena de inverno com os iniciais de cada geração (de Kanto a Galar) se revezando de gorro e neve caindo. Com ⚙ › Animações desligado, a neve e a troca param. O tema fica disponível o ano todo; para sair, escolha outro no mesmo lugar.": "在 ⚙ › 主题中选择“圣诞节（雪）”：松绿色、红色与白雪，支持浅色和深色。图鉴盖会积雪并戴上圣诞帽，主页显示冬日场景，各世代的最初的伙伴（从 Kanto 到 Galar）会戴着圣诞帽轮流登场，并有雪花飘落。关闭 ⚙ › 动画后，雪花和轮换都会停止。该主题全年可用；要退出，请在同一位置选择其他主题。",
-  "Neste slot há um Pokémon que o PKHeX não reconhece (de uma ROM modificada). Ele foi mantido, e nada foi gravado por cima.": "此格子中有一只 PKHeX 无法识别的宝可梦（来自修改版 ROM）。它已被保留，没有写入任何内容。"
+  "Neste slot há um Pokémon que o PKHeX não reconhece (de uma ROM modificada). Ele foi mantido, e nada foi gravado por cima.": "此格子中有一只 PKHeX 无法识别的宝可梦（来自修改版 ROM）。它已被保留，没有写入任何内容。",
+  "Este save parece ser de uma ROM modificada": "此存档似乎来自修改版 ROM",
+  "O PKHeX só conhece os jogos originais. Aqui, espécies, golpes, itens e habilidades podem ter outros números, e a legalidade não vale. Trabalhe com uma cópia do save e evite “Legalizar”: ele recria o Pokémon pelas regras do jogo original. Neste save, tocar num Pokémon não oferece Legalizar.": "PKHeX 只认识原版游戏。这里的种类、招式、道具和特性可能使用其他编号，合法性检查也不适用。请使用存档的副本，并避免使用“合法化”：它会按原版游戏的规则重新生成宝可梦。在此存档中，点按宝可梦不会提示合法化。",
+  "Pokémon de espécies que o jogo original não tem: {0}": "原版游戏中没有的种类的宝可梦：{0}",
+  "Pokémon com golpes que o jogo original não tem: {0}": "拥有原版游戏中没有的招式的宝可梦：{0}",
+  "Entendi": "知道了",
+  "ROM modificada": "修改版 ROM",
+  "Este save tem dados que o jogo original não tem. Clique para ver o que muda.": "此存档包含原版游戏没有的数据。点击查看有何不同。",
+  "Save de ROM modificada": "修改版 ROM 的存档",
+  "Uma hackrom que guarda o save no formato do jogo original abre como se fosse ele. Se a equipe ou as caixas tiverem espécies ou golpes que o jogo original não tem (Gen 3 a 5), o app avisa ao abrir, uma vez por arquivo, e o Início mostra “ROM modificada” no cartão de status (clique para reler o aviso). Nesses saves, a legalidade não vale, tocar num Pokémon não oferece Legalizar, e um Pokémon desconhecido não pode ser coberto por outro. Trabalhe com uma cópia. Uma hackrom que só usa espécies e golpes originais não dá para reconhecer.": "以原版游戏格式保存存档的改版 ROM 会像原版游戏一样打开。如果队伍或盒子中有原版游戏没有的种类或招式（第三至第五世代），应用会在打开时提醒，每个文件一次，主页的状态卡片也会显示“修改版 ROM”（点击可再次阅读提醒）。在这些存档中，合法性检查不适用，点按宝可梦不会提示合法化，未知的宝可梦也不能被覆盖。请使用副本。只使用原版种类和招式的改版 ROM 无法识别。"
 }

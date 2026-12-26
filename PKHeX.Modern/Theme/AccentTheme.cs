@@ -85,13 +85,19 @@ public static class AccentTheme
         _opacity ??= ReadOpacities(app);
         // O fundo suave do destaque mistura a cor com o cartao do tema atual.
         Fill(GetThemeDictionary(app, ThemeVariant.Dark), preset.Dark, Color.Parse(AppTheme.Current.Dark.Card), 0.22);
-        Fill(GetThemeDictionary(app, ThemeVariant.Light), preset.Light, Color.Parse(AppTheme.Current.Light.Card), 0.12);
+        var light = GetThemeDictionary(app, ThemeVariant.Light);
+        Fill(light, preset.Light, Color.Parse(AppTheme.Current.Light.Card), 0.12);
+        foreach (var key in AccentHoverKeys)
+            light[key] = new SolidColorBrush(Mix(preset.Light, Colors.White, 0.15));
+        foreach (var key in AccentPressedKeys)
+            light[key] = new SolidColorBrush(Mix(preset.Light, Colors.Black, 0.12));
     }
 
     /// <summary>
     /// Pinceis do Fluent que, no tema claro, guardam a cor de destaque do sistema ao carregar e nao seguem
     /// SystemAccentColor (o seletor de nivel ficava azul). Sobrescrevemos todos com a cor escolhida.
-    /// Lista obtida varrendo os recursos do FluentTheme 11.3 (pinceis com a cor de destaque padrao).
+    /// Lista obtida varrendo os recursos do FluentTheme 11.3 (pinceis com a cor de destaque padrao). Na 12.2, os
+    /// que entraram sao so do TableView e do TabbedPage, que nao usamos.
     /// </summary>
     private static readonly string[] AccentBrushKeys =
     [
@@ -144,6 +150,28 @@ public static class AccentTheme
         "TreeViewItemBackgroundSelectedPointerOver",
         "SplitButtonBackgroundChecked",
         "CalendarDatePickerBackgroundFocused",
+    ];
+
+    /// <summary>
+    /// No tema claro, os pinceis de "ponteiro em cima" e "apertado" tambem guardam o azul do sistema: recebem os tons
+    /// que o Fluent usa (Light1 e Dark1). No escuro eles ja seguem a cor escolhida.
+    /// </summary>
+    private static readonly string[] AccentHoverKeys =
+    [
+        "AccentButtonBackgroundPointerOver", "ToggleButtonBackgroundCheckedPointerOver", "SplitButtonBackgroundCheckedPointerOver",
+        "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
+        "CheckBoxCheckBackgroundStrokeCheckedPointerOver", "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
+        "RadioButtonOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedStrokePointerOver",
+        "SliderThumbBackgroundPointerOver", "ToggleSwitchFillOnPointerOver",
+    ];
+
+    private static readonly string[] AccentPressedKeys =
+    [
+        "AccentButtonBackgroundPressed", "SplitButtonBackgroundCheckedPressed", "HyperlinkButtonForegroundPressed",
+        "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundFillIndeterminatePressed",
+        "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
+        "RadioButtonOuterEllipseCheckedFillPressed", "RadioButtonOuterEllipseCheckedStrokePressed",
+        "SliderThumbBackgroundPressed", "ToggleSwitchFillOnPressed",
     ];
 
     // Opacidade original de cada pincel (as variantes Low/Medium sao translucidas).

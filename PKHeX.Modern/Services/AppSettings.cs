@@ -10,6 +10,8 @@ public sealed class AppSettings
     public string? LastSavePath { get; set; }
     /// <summary>Saves abertos por ultimo (mais recente primeiro), para o Inicio.</summary>
     public System.Collections.Generic.List<string> RecentSaves { get; set; } = [];
+    /// <summary>Saves em que o aviso de ROM modificada ja foi lido (Services/RomHack.cs).</summary>
+    public System.Collections.Generic.List<string> RomHackSeen { get; set; } = [];
     public bool OpenLastSaveOnStartup { get; set; }
     /// <summary>Android: procurar os saves dos emuladores na memoria do aparelho (Services.EmulatorSaves).</summary>
     public bool EmulatorScan { get; set; }

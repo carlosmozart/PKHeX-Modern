@@ -27,6 +27,9 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
     /// <summary>Linha do tempo do save ativo (definida pelo MainViewModel, mais nova primeiro).</summary>
     public Func<IReadOnlyList<TimelineEntry>>? Timeline { get; set; }
     public RelayCommand? BackupsCommand { get; set; }
+    /// <summary>Sinais de ROM modificada no save ativo e o comando que mostra o aviso (definidos pelo MainViewModel).</summary>
+    public Func<RomHackInfo?>? RomHack { get; set; }
+    public RelayCommand? RomHackCommand { get; set; }
 
     public override void Load(SaveFile sav)
     {
@@ -64,7 +67,7 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
         {
             for (int b = 0; b < sav.BoxCount; b++)
                 for (int s = 0; s < sav.BoxSlotCount; s++)
-                    if (!CoreAdapter.IsEmpty(sav.GetBoxSlotAtIndex(b, s)))
+                    if (!CoreAdapter.IsFree(sav.GetBoxSlotAtIndex(b, s)))
                         stored++;
         }
         catch
@@ -101,6 +104,8 @@ public sealed class HomePageViewModel(Action<PageViewModel> navigate, Action<int
     private List<HomeStatusViewModel> BuildStatus(SaveFile sav, int stored)
     {
         var list = new List<HomeStatusViewModel>();
+        if (RomHack?.Invoke() is not null)
+            list.Add(new HomeStatusViewModel("Jogo", "ROM modificada", true, RomHackCommand, "Este save tem dados que o jogo original não tem. Clique para ver o que muda."));
         var (dirty, count) = Pending?.Invoke() ?? (false, 0);
         list.Add(dirty
             ? new HomeStatusViewModel("Alterações", count switch { 0 => "Não salvas", 1 => "1 não salva", _ => $"{count} não salvas" }, true,

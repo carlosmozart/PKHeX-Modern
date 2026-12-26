@@ -29,7 +29,7 @@ foreach(var theme in AppTheme.Presets)
     var data=bytes.ToArray(); hashes.Add(Convert.ToHexString(SHA256.HashData(data)));
     Check($"miniatura {theme.Key} {(dark?"dark":"light")} renderizada",data.Length>1000 && bitmap.PixelSize==new PixelSize(232,126));
     Check("miniatura em cache",ReferenceEquals(bitmap,ThemePreview.Get(theme,dark)));
-    bitmap.Save(Path.Combine(work,$"theme-{theme.Key}-{(dark?"dark":"light")}.png"));
+    bitmap.Save(Path.Combine(work,$"theme-{theme.Key}-{(dark?"dark":"light")}.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 }
 Check("uma miniatura distinta por tema e variante",hashes.Count==AppTheme.Presets.Count*2);
 Check("prévia não troca tema do app",ReferenceEquals(originalTheme,AppTheme.Current));

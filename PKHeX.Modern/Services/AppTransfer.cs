@@ -39,7 +39,7 @@ public static class AppTransfer
     /// <summary>Preferências que só valem no aparelho em que foram gravadas.</summary>
     private static readonly HashSet<string> DeviceOnly = new(StringComparer.Ordinal)
     {
-        nameof(AppSettings.LastSavePath), nameof(AppSettings.RecentSaves), nameof(AppSettings.SavesFolder),
+        nameof(AppSettings.LastSavePath), nameof(AppSettings.RecentSaves), nameof(AppSettings.RomHackSeen), nameof(AppSettings.SavesFolder),
         nameof(AppSettings.ExternalBankFolders), nameof(AppSettings.LockedBoxes), nameof(AppSettings.EmulatorScan),
         nameof(AppSettings.AndroidUpdatesReady),
     };

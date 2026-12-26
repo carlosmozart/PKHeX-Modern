@@ -9,6 +9,9 @@ Formato: "## versão — data", "### seção", "- item".
 
 ## Próxima versão
 
+### 🧩 Hackroms
+- **Aviso de ROM modificada:** ao abrir um save da Gen 3 a 5 com espécies ou golpes que o jogo original não tem, o app avisa que a legalidade não vale e que é melhor usar uma cópia. O Início mostra “ROM modificada”, e tocar num Pokémon não oferece Legalizar.
+
 ### 🎨 Interface
 - **Avalonia 12:** a biblioteca que desenha a interface passou da versão 11.3 para a 12.2.2, no computador e no Android. As telas e as funções continuam as mesmas. A diferença está no toque: em listas e abas, a escolha agora acontece ao soltar o dedo, e não ao encostar.
 
@@ -16,6 +19,7 @@ Formato: "## versão — data", "### seção", "- item".
 - **Arrastar com o dedo:** agora dá para segurar um Pokémon da equipe e levá-lo para a caixa; antes, o app tratava o movimento como rolagem. A lista também não rola mais no meio do arraste, e rolar devagar não liga mais a seleção sozinho.
 - **Vaga no meio da equipe:** arrastar um Pokémon da equipe para uma vaga antes dele agora ocupa a vaga; antes, ele ia para o fim da fila e a vaga continuava.
 - **Pokémon de ROMs modificadas:** uma espécie que o PKHeX não reconhece aparecia como slot vazio, e dava para gravar por cima dela. Agora ela aparece como “Desconhecido” e fica protegida.
+- **Cor de destaque no tema claro:** botões, caixas de marcar e controles deslizantes ficavam azuis ao passar o mouse ou apertar. Agora seguem a cor escolhida.
 
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.

@@ -7,6 +7,9 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Next version
 
+### 🧩 ROM hacks
+- **Modified ROM warning:** when opening a Gen 3 to 5 save with species or moves that the original game does not have, the app warns that legality does not apply and that a copy is safer. Home shows “Modified ROM”, and tapping a Pokémon does not offer Legalize.
+
 ### 🎨 Interface
 - **Avalonia 12:** the library that draws the interface moved from version 11.3 to 12.2.2, on desktop and Android. The screens and features stay the same. The difference is in touch: in lists and tabs, an option is now chosen when you lift your finger, not when you touch it.
 
@@ -14,6 +17,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Dragging with your finger:** you can now hold a party Pokémon and take it to the box; before, the app treated the movement as scrolling. The list also no longer scrolls in the middle of a drag, and slow scrolling no longer turns selection on by itself.
 - **Gap in the middle of the party:** dragging a party Pokémon to a gap before it now fills the gap; before, it went to the end of the line and the gap stayed.
 - **Pokémon from modified ROMs:** a species that PKHeX does not recognize appeared as an empty slot, and it could be overwritten. It now appears as “Unknown” and is protected.
+- **Accent color in the light theme:** buttons, check boxes and sliders turned blue when hovered or pressed. They now follow the chosen color.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

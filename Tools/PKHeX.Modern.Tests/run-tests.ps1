@@ -78,6 +78,7 @@ $suites = [ordered]@{
     'LanguageEs' = @{}
     'LanguageZh' = @{}
     'PartyGaps' = @{ 'fr.sav' = 'fire red.sav' }
+    'RomHack' = @{ 'fr.sav' = 'fire red.sav'; 'sa.sav' = 'Sapphire.sav'; 'ru.sav' = 'Ruby.sav'; 'em.sav' = 'Pokemon Emerald Version.sav'; 'hg.sav' = 'Pokemon Heart Gold Version.sav'; 'bl.sav' = 'Pokemon - Black Version.sav'; 'cr.sav' = 'Pokemon Crystal Version.sav'; 'red.sav' = 'POKEMON RED-0.sav'; 'or.sav' = 'Omega Ruby.sav' }
     'Friendship' = @{}
     'Feebas' = @{}
     'SaveAndGifts' = @{}

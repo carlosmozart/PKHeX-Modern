@@ -48,6 +48,6 @@ vm.Open(Path.Combine(dir, "Pokemon Sapphire", "jogo.sav")); Pump();
 Check("selo simples quando a versão é conhecida", vm.GameArt is { IsDual: false, Species: 382 }, vm.GameName);
 vm.Open(Path.Combine(dir, "neutro", "jogo.sav")); Pump(); vm.GoHomeCommand.Execute(null); Pump();
 Check("nome do par", vm.GameName == "Ruby / Sapphire", vm.GameName);
-var shot = win.CaptureRenderedFrame(); shot?.Save(Path.Combine(dir, "namehint.png"));
+var shot = win.CaptureRenderedFrame(); shot?.Save(Path.Combine(dir, "namehint.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;

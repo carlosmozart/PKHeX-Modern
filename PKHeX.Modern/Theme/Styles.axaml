@@ -752,6 +752,9 @@
     <Setter Property="Margin" Value="0,0,8,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
+  <Style Selector="TextBlock.warning">
+    <Setter Property="Foreground" Value="#F5A524" />
+  </Style>
   <Style Selector="Button.homeStatus.warning">
     <Setter Property="BorderBrush" Value="#F5A524" />
   </Style>

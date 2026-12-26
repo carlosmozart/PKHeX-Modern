@@ -18,9 +18,9 @@ As fases 1 e 2 e a CI foram integradas antes da implementação B. A biblioteca 
 | --- | --- |
 | PKHeX.Modern/PKHeX.Modern.csproj | OutputType=Library, TargetFramework=net10.0; AssemblyName=PKHeX.Modern.UI; manter RootNamespace=PKHeX.Modern, Version, bindings compilados, Fluent, Inter, ItemsRepeater, Core, Sprites e todos os recursos; retirar Avalonia.Desktop, ApplicationIcon e BuiltInComInteropSupport |
 | PKHeX.Modern/Program.cs | Mover para PKHeX.Modern.Desktop/Program.cs; manter namespace, entrada STAThread, UsePlatformDetect e Inter |
-| PKHeX.Modern.Desktop/PKHeX.Modern.Desktop.csproj | Novo WinExe net10.0; AssemblyName=PKHeX.Modern, RootNamespace=PKHeX.Modern.Desktop; Version compartilhada; Avalonia.Desktop 11.3.22 e referência à biblioteca; ApplicationIcon e BuiltInComInteropSupport vindos do projeto atual |
+| PKHeX.Modern.Desktop/PKHeX.Modern.Desktop.csproj | Novo WinExe net10.0; AssemblyName=PKHeX.Modern, RootNamespace=PKHeX.Modern.Desktop; Version compartilhada; Avalonia.Desktop 12.2.2 e referência à biblioteca; ApplicationIcon e BuiltInComInteropSupport vindos do projeto atual |
 | PKHeX.Modern/Properties/PublishProfiles/*.pubxml | Mover os perfis existentes após integração de CI para Desktop, mantendo RID, SelfContained, PublishSingleFile, inclusão das nativas e saída bin/publish/<rid> |
-| PKHeX.Modern.Android/PKHeX.Modern.Android.csproj | Novo Exe net10.0-android; Avalonia.Android 11.3.22; referência à UI; ApplicationId=io.github.carlosmozart.pkhexmodern, ApplicationTitle, ApplicationVersion inteiro crescente, ApplicationDisplayVersion compartilhada, SupportedOSPlatformVersion=23 e AndroidPackageFormats=apk |
+| PKHeX.Modern.Android/PKHeX.Modern.Android.csproj | Novo Exe net10.0-android; Avalonia.Android 12.2.2; referência à UI; ApplicationId=io.github.carlosmozart.pkhexmodern, ApplicationTitle, ApplicationVersion inteiro crescente, ApplicationDisplayVersion compartilhada, SupportedOSPlatformVersion=23 e AndroidPackageFormats=apk |
 | PKHeX.Modern.Android/MainActivity.cs | Entrada AvaloniaMainActivity<App>, tema AppCompat sem action bar e alterações de configuração |
 | PKHeX.Modern.Android/Properties/AndroidManifest.xml | Manifesto sem READ/WRITE_EXTERNAL_STORAGE nem MANAGE_EXTERNAL_STORAGE; política de backup explícita |
 | PKHeX.Modern.Android/Resources/values/styles.xml | Tema nativo do host Android |
@@ -163,7 +163,7 @@ RunAOTCompilation=false para validar funcionalidade. Trimming precisa de testes 
 reconhecimento de gerações, legalidade, recursos e reflexão (GameEditors); não
 prometer economia grande pois recursos embutidos continuam presentes. Mono AOT
 pode melhorar partida com custo de APK/build; testar depois com perfil. Native AOT
-não entra automaticamente no projeto Avalonia 11.3: exige auditoria separada de
+não entra automaticamente no projeto Avalonia: exige auditoria separada de
 compatibilidade, reflexão e backend. Registrar tempo de partida e memória em aparelho.
 
 ## Esforço proposto (uma pessoa, dias úteis)

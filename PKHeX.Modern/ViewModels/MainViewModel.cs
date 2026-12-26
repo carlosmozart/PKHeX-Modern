@@ -126,6 +126,8 @@ public sealed partial class MainViewModel : ViewModelBase
             Pending = () => (IsDirty, PendingActions.Count),
             Timeline = () => _activeTab?.Timeline ?? [],
             ShowPendingCommand = new RelayCommand(() => _ = ShowPendingAsync()),
+            RomHack = () => _activeTab?.RomHack,
+            RomHackCommand = new RelayCommand(() => _ = ShowRomHackAsync()),
             BackupsCommand = new RelayCommand(() => { CurrentPage = SaveManager; SaveManager.OpenBackupsCommand.Execute(null); }),
         };
         Batch = new BatchPageViewModel(GetBatchTargets, () => _sav, ApplyBatchAsync);
@@ -1291,6 +1293,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Raise(nameof(HasLastSave));
         Raise(nameof(ShowLastSaveLink));
         Raise(nameof(LastSaveName));
+        _ = WarnRomHackAsync(tab, Settings.LastSavePath);
     }
 
     /// <summary>Somente depois que o documento externo foi gravado e verificado.</summary>
@@ -2524,8 +2527,8 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Clique num Pokemon ilegal: pergunta se quer legalizar; sim legaliza e grava no slot (com Ctrl+Z).</summary>
     private async Task OfferLegalizeAsync(SlotViewModel slot)
     {
-        if (Hardcore || !Settings.AskLegalizeOnClick || Editor is not { ShowIllegal: true } editor || slot.IsEmpty)
-            return;
+        if (Hardcore || !Settings.AskLegalizeOnClick || Editor is not { ShowIllegal: true } editor || slot.IsEmpty || _activeTab?.RomHack is not null)
+            return; // numa ROM modificada, "ilegal" nao diz nada
         var key = $"{_activeTab?.Path}|{slot.Location}|{Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(editor.CurrentData))}";
         if (_legalizeDeclined.Contains(key))
             return;

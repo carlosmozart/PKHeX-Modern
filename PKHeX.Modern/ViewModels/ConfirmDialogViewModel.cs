@@ -25,6 +25,10 @@ public sealed class ConfirmDialogViewModel : ViewModelBase
         CancelCommand = new RelayCommand(() => Complete(false));
     }
 
+    /// <summary>Cor do ícone: vermelho nas ações que descartam dados, amarelo no ⚠ e verde nos outros.</summary>
+    public bool IsWarningIcon => !IsDanger && Icon == "⚠";
+    public bool IsCalmIcon => !IsDanger && !IsWarningIcon;
+
     public string Title { get; }
     public string Message { get; }
     public string ConfirmText { get; }
