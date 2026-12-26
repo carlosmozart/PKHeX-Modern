@@ -7,6 +7,11 @@ As traduções ficam em CHANGELOG-en.md, CHANGELOG-es.md e CHANGELOG-zh-Hans.md:
 Formato: "## versão — data", "### seção", "- item".
 -->
 
+## Próxima versão
+
+### 🎨 Interface
+- **Avalonia 12:** a biblioteca que desenha a interface passou da versão 11.3 para a 12.2.2, no computador e no Android. As telas e as funções continuam as mesmas. A diferença está no toque: em listas e abas, a escolha agora acontece ao soltar o dedo, e não ao encostar.
+
 ## 0.5.11 — 2026-12-22
 
 ### 🎄 Tema de Natal

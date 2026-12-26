@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## 下一版本
+
+### 🎨 界面
+- **Avalonia 12：** 绘制界面的库从 11.3 版升级到 12.2.2 版，适用于电脑和 Android。页面和功能保持不变。区别在于触摸操作：在列表和标签页中，现在松开手指时才会选中，而不是按下时。
+
 ## 0.5.11 — 2026-12-22
 
 ### 🎄 圣诞节主题

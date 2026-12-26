@@ -5,6 +5,11 @@ Traducao do CHANGELOG.md (mesmas versoes, secoes e itens, na mesma ordem; as sui
 Formato: "## versao — data", "### secao", "- item".
 -->
 
+## Next version
+
+### 🎨 Interface
+- **Avalonia 12:** the library that draws the interface moved from version 11.3 to 12.2.2, on desktop and Android. The screens and features stay the same. The difference is in touch: in lists and tabs, an option is now chosen when you lift your finger, not when you touch it.
+
 ## 0.5.11 — 2026-12-22
 
 ### 🎄 Christmas theme
