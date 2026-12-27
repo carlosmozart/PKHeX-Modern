@@ -69,6 +69,9 @@ public sealed class MobileSaveFolder
     private static bool HasLocalChanges(MobileDocuments.Document doc)
         => File.Exists(doc.Path) && MobileDocuments.HashOf(File.ReadAllBytes(doc.Path)) != doc.Hash;
 
+    /// <summary>A Activity mudou: a pasta volta pelo marcador guardado.</summary>
+    public void DropHandle() => _handle = null;
+
     private async Task<IStorageFolder?> OpenAsync(IStorageProvider provider)
     {
         if (_handle is not null || _state is null)

@@ -54,7 +54,8 @@ public sealed partial class MainWindow : Window
     /// <summary>Reinicia o app (pergunta se houver alteracoes nao salvas e reabre o save); se nao der, explica com <paramref name="failMessage"/>.</summary>
     private async Task RestartAsync(MainViewModel vm, string failTitle, string failMessage)
     {
-        if ((vm.IsDirty || vm.OtherSave.IsDirty) && !await vm.ConfirmCloseAsync())
+        // Sem devolver nada ao Bank ainda: se o app nao conseguir se reabrir, esta janela continua valendo (OnClosed devolve).
+        if (!await vm.ConfirmLeaveAsync())
             return;
         bool restarted;
         try
@@ -75,13 +76,13 @@ public sealed partial class MainWindow : Window
         Close();
     }
 
-    /// <summary>Fechar com alteracoes nao exportadas: pergunta dentro da janela antes de sair.</summary>
+    /// <summary>Fechar com uma edicao nao aplicada, alteracoes nao exportadas ou uma gravacao no meio: pergunta dentro da janela antes de sair.</summary>
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_closeConfirmed || DataContext is not MainViewModel vm || (!vm.IsDirty && !vm.OtherSave.IsDirty))
+        if (_closeConfirmed || DataContext is not MainViewModel vm || !vm.HasUnfinishedWork)
             return;
         e.Cancel = true;
-        if (await vm.ConfirmCloseAsync())
+        if (await vm.ConfirmLeaveAsync())
         {
             _closeConfirmed = true;
             Close();

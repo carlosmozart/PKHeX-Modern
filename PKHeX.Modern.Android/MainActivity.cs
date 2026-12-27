@@ -15,22 +15,31 @@ public sealed class MainActivity : AvaloniaMainActivity
 {
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
-        base.OnCreate(savedInstanceState);
+        // Antes da tela: ela pode consultar estes comandos assim que aparece.
         App.MobileExit = Finish;
         App.MobileRestart = Restart;
+        base.OnCreate(savedInstanceState);
         PKHeX.Modern.Services.AutoUpdater.InstallApk = InstallApk;
         PKHeX.Modern.Services.DiagnosticReport.PlatformDescription = () =>
             $"Android {AndroidBuild.VERSION.Release} · API {(int)AndroidBuild.VERSION.SdkInt} · {AndroidBuild.Manufacturer} {AndroidBuild.Model}";
-        PKHeX.Modern.Services.DiagnosticReport.ShareText = text =>
-        {
-            var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionSend);
-            intent.SetType("text/plain");
-            intent.PutExtra(global::Android.Content.Intent.ExtraText, text);
-            StartActivity(global::Android.Content.Intent.CreateChooser(intent, PKHeX.Modern.Services.Loc.T("Compartilhar diagnóstico")));
-            return true;
-        };
+        PKHeX.Modern.Services.DiagnosticReport.ShareText = ShareText;
         EnterFullscreen();
         SetUpEmulatorSaves();
+    }
+
+    protected override void OnDestroy()
+    {
+        App.ReleaseMobileHost(this);
+        base.OnDestroy();
+    }
+
+    private bool ShareText(string text)
+    {
+        var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionSend);
+        intent.SetType("text/plain");
+        intent.PutExtra(global::Android.Content.Intent.ExtraText, text);
+        StartActivity(global::Android.Content.Intent.CreateChooser(intent, PKHeX.Modern.Services.Loc.T("Compartilhar diagnóstico")));
+        return true;
     }
 
     // Troca de idioma: abre uma tarefa nova e encerra este processo (a tradução só é instalada na partida).

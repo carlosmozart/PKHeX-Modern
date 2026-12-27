@@ -264,6 +264,10 @@ public sealed class HelpPageViewModel : PageViewModel
             IsReadyToRestart = true;
             UpdateText = $"Versão {UpdateChecker.Format(release.Version)} instalada. Reinicie o app para usar (seu trabalho não é perdido sem perguntar).";
         }
+        catch (OperationCanceledException)
+        {
+            UpdateText = "Atualização adiada: nada foi instalado. Salve o que falta e toque em Atualizar de novo.";
+        }
         catch (Exception ex)
         {
             UpdateText = $"Não foi possível atualizar: {FriendlyError.Text(ex)}. Consulte a página de releases para baixar pelo site.";

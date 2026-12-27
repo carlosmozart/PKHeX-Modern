@@ -243,6 +243,13 @@ public sealed class MobileDocuments
     /// <summary>Mesmo original, sem mudanca: so guarda o arquivo aberto nesta sessao (Salvar nao precisa procurar de novo).</summary>
     public void Attach(Document doc, IStorageFile file) => _handles[doc.Id] = file;
 
+    /// <summary>A Activity mudou: solta os acessos abertos por ela que voltam sozinhos (pelo marcador ou pela pasta de saves).</summary>
+    public void DropHandles()
+    {
+        foreach (var id in _handles.Keys.Where(id => _documents.GetValueOrDefault(id) is { } doc && (doc.Bookmark is not null || doc.Relative is not null)).ToArray())
+            _handles.Remove(id);
+    }
+
     /// <summary>Tira da biblioteca um save que sumiu da pasta (a copia privada e apagada).</summary>
     public void Forget(Document doc)
     {

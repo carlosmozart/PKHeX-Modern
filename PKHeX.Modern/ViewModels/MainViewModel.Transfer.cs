@@ -75,8 +75,16 @@ public sealed partial class MainViewModel
             Status = Loc.T("Importando…");
             bool hardcore = Settings.Hardcore, legal = Settings.LegalMode;
             var backup = await Task.Run(() => AppTransfer.Import(path, Settings));
+            // Trocar o modo Hardcore reabre o editor: com uma edicao em andamento, so com o sim de quem esta editando.
+            bool keepEdit = Settings.Hardcore != hardcore && !await ConfirmDiscardEditAsync();
+            if (keepEdit)
+            {
+                Settings.Hardcore = hardcore;
+                Settings.Save();
+            }
             AfterImport(hardcore, legal);
-            Status = string.Format(Loc.T("Dados importados. O que existia antes ficou em {0}."), System.IO.Path.GetFileName(backup));
+            Status = string.Format(Loc.T("Dados importados. O que existia antes ficou em {0}."), System.IO.Path.GetFileName(backup))
+                + (keepEdit ? " " + Loc.T("O modo Hardcore ficou como estava, para manter a sua edição.") : "");
             await OfferRestartAfterImportAsync();
         }
         catch (Exception ex)

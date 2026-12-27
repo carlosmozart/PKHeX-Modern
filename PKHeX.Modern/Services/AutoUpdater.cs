@@ -55,6 +55,8 @@ public static class AutoUpdater
     /// arquivo; o Android instala por cima e reabre na versao nova.
     /// </summary>
     public static Func<string, bool>? InstallApk { get; set; }
+    /// <summary>Android: instalar por cima encerra o app. Pergunta antes o que ainda nao foi salvo (false = agora nao).</summary>
+    public static Func<Task<bool>>? BeforeHandoff { get; set; }
 
     /// <summary>A atualizacao termina no instalador do Android, sem "reiniciar" pelo app.</summary>
     public static bool InstallsByHandoff => OperatingSystem.IsAndroid();
@@ -141,6 +143,14 @@ public static class AutoUpdater
             File.Move(partial, apk, true);
         }
         finally { TryDelete(partial); }
+        await HandOffAsync(apk, install).ConfigureAwait(false);
+    }
+
+    /// <summary>Entrega o APK ao instalador, com o sim de quem tem algo por salvar. Lanca OperationCanceledException se a resposta for nao.</summary>
+    public static async Task HandOffAsync(string apk, Func<string, bool> install)
+    {
+        if (BeforeHandoff is { } ask && !await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(ask))
+            throw new OperationCanceledException();
         if (!install(apk))
             throw new InvalidOperationException("o Android não abriu o instalador");
     }

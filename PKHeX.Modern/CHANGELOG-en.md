@@ -53,6 +53,9 @@ Formato: "## versao — data", "### secao", "- item".
 - **Keyboard over the field on phones:** while typing, the keyboard covered half of the screen and hid the field behind it. The screen now moves up until the field is visible and goes back when the keyboard closes.
 - **Changing the language on Android:** the app now offers to restart by itself. In the first steps guide, it comes back in the language you chose; before, the note about reopening the app was hidden behind the guide.
 - **Saves on Android:** the list showed a code instead of the group name, and saving showed an internal path of the app. The folder and file names now appear, and the Pokémon summary no longer says that an edit already saved is not applied.
+- **Restarting without losing the edit:** changing the language, importing an app backup, updating or closing the window discarded an edit that was not applied yet without asking, and on the computer also the changes in other tabs. The app now asks first, and going back leaves the edit, the tab and the guide as they were.
+- **Bank in an external folder on Android:** before restarting, the app waits for the changes to reach the folder. If the folder is slow or refuses, the app tells you without freezing, and the changes are kept for the next time it opens. A write interrupted halfway no longer replaces the Pokémon in the app.
+- **Keyboard and Back on Android:** when the system recreates the app screen, the keyboard is tracked again, the screen does not stay shifted and the Back button acts only once.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

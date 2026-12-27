@@ -55,6 +55,9 @@ Formato: "## versão — data", "### seção", "- item".
 - **Teclado sobre o campo no celular:** ao digitar, o teclado cobria metade da tela, e o campo ficava escondido atrás dele. Agora a tela sobe até o campo aparecer e volta ao lugar quando o teclado fecha.
 - **Trocar o idioma no Android:** o app agora oferece reiniciar sozinho. No guia de primeiros passos, ele volta já no idioma escolhido; antes, o aviso para reabrir o app ficava escondido atrás do guia.
 - **Saves no Android:** a lista mostrava um código no lugar do nome do grupo, e salvar mostrava um caminho interno do app. Agora aparecem o nome da pasta e o do arquivo, e o resumo do Pokémon deixa de dizer que falta aplicar uma edição já salva.
+- **Reiniciar sem perder a edição:** trocar o idioma, importar um backup do app, atualizar ou fechar a janela descartava sem aviso uma edição ainda não aplicada, e no computador também as alterações de outras abas. Agora o app pergunta antes, e voltar deixa a edição, a aba e o guia como estavam.
+- **Bank em pasta externa no Android:** antes de reiniciar, o app espera as mudanças chegarem à pasta. Se ela estiver lenta ou recusar, ele avisa sem travar, e as mudanças ficam guardadas para a próxima abertura. Uma gravação interrompida no meio não substitui mais o Pokémon do app.
+- **Teclado e Voltar no Android:** quando o sistema recria a tela do app, o teclado volta a ser acompanhado, a tela não fica deslocada e o botão Voltar age uma vez só.
 
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.

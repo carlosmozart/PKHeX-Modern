@@ -16,8 +16,10 @@ namespace PKHeX.Modern.Services;
 /// copia privada em external-banks/&lt;id&gt;/&lt;nome&gt;, que o BankStorage usa como uma pasta externa comum, e sincroniza:
 /// ao abrir o app traz o que mudou na pasta; cada gravacao ou exclusao no Bank vai de volta para a pasta original.
 /// Um arquivo alterado nos dois lados fica com a versao da pasta; a do app vai para os backups.
+/// O provedor da pasta pode ser lento ou travar (nuvem): as chamadas a ele saem da thread da interface, e quem precisa do
+/// resultado espera por tempo limitado (<see cref="FlushAsync"/>).
 /// </summary>
-public sealed class MobileBankFolders
+public sealed partial class MobileBankFolders
 {
     public sealed class Folder
     {
@@ -26,6 +28,11 @@ public sealed class MobileBankFolders
         public string Bookmark { get; set; } = "";
         /// <summary>Arquivo → SHA-256 do conteudo na ultima sincronizacao (igual nos dois lados).</summary>
         public Dictionary<string, string> Files { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>
+        /// Arquivo → SHA-256 do que estava sendo gravado na pasta, anotado antes de gravar. Se o app ou o provedor cair no
+        /// meio, a proxima sincronizacao sabe que o arquivo pela metade e daqui, e nao uma mudanca feita fora do app.
+        /// </summary>
+        public Dictionary<string, string> Writing { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     private readonly string _root;
@@ -110,52 +117,68 @@ public sealed class MobileBankFolders
             await SyncAsync(folder, provider);
     }
 
-    /// <summary>Uma gravacao do Bank mudou a copia: leva a mudanca para a pasta original.</summary>
-    public async Task PushAsync(string path, IStorageProvider provider)
-    {
-        if (Find(path) is { } folder)
-            await SyncAsync(folder, provider);
-    }
+    /// <summary>Uma gravacao do Bank mudou a copia: leva a mudanca para a pasta original. False se nao chegou la.</summary>
+    public async Task<bool> PushAsync(string path, IStorageProvider provider)
+        => Find(path) is not { } folder || await SyncAsync(folder, provider);
+
+    /// <summary>A Activity mudou: solta os acessos abertos pela anterior (voltam pelo marcador guardado).</summary>
+    public void DropHandles() => _handles.Clear();
 
     private async Task<IStorageFolder?> OpenAsync(Folder folder, IStorageProvider provider)
     {
         if (_handles.TryGetValue(folder.Id, out var handle))
             return handle;
-        handle = await provider.OpenFolderBookmarkAsync(folder.Bookmark);
+        handle = await Task.Run(() => provider.OpenFolderBookmarkAsync(folder.Bookmark));
         if (handle is not null)
             _handles[folder.Id] = handle;
         return handle;
     }
 
+    private static async Task<Dictionary<string, (IStorageFile File, byte[] Data, DateTimeOffset When)>> ReadRemoteAsync(IStorageFolder folder)
+    {
+        var remote = new Dictionary<string, (IStorageFile File, byte[] Data, DateTimeOffset When)>(StringComparer.OrdinalIgnoreCase);
+        await foreach (var item in folder.GetItemsAsync())
+        {
+            if (item is not IStorageFile file || !Extensions.Contains(Path.GetExtension(file.Name)))
+                continue;
+            await using var input = await file.OpenReadAsync();
+            var data = await MobileDocuments.ReadBoundedAsync(input);
+            var props = await file.GetBasicPropertiesAsync();
+            remote[SafeName(file.Name)] = (file, data, props.DateCreated ?? props.DateModified ?? DateTimeOffset.MinValue);
+        }
+        return remote;
+    }
+
+    /// <summary>Vazio, o comeco do arquivo do app ou bytes que nao formam um Pokemon: sobrou de uma gravacao interrompida.</summary>
+    private static bool IsHalfWritten(byte[] remote, byte[] local)
+        => remote.Length < local.Length && local.AsSpan(0, remote.Length).SequenceEqual(remote)
+            || EntityFormat.GetFromBytes(remote.ToArray()) is not { ChecksumValid: true };
+
     /// <summary>
     /// Traz da pasta o que mudou la (arquivo sem mudanca no app) e leva para a pasta o que mudou no app.
-    /// Falhas viram mensagem de status; a copia privada nunca e apagada por um erro de acesso.
+    /// Falhas viram mensagem de status e false; a copia privada nunca e apagada por um erro de acesso.
     /// </summary>
-    private async Task SyncAsync(Folder folder, IStorageProvider provider)
+    private async Task<bool> SyncAsync(Folder folder, IStorageProvider provider)
     {
-        await _lock.WaitAsync();
+        // Uma chamada presa no provedor segura a vez (soltar deixaria duas gravacoes no mesmo arquivo); as outras desistem.
+        if (!await _lock.WaitAsync(BusyTimeout))
+        {
+            _status($"A pasta {folder.Name} não respondeu. As alterações continuam no app e vão na próxima sincronização.");
+            return false;
+        }
         try
         {
             var remoteFolder = await OpenAsync(folder, provider);
             if (remoteFolder is null)
             {
                 _status($"Sem acesso à pasta {folder.Name}. Remova e adicione a pasta de novo no Bank.");
-                return;
+                return false;
             }
             var local = LocalPath(folder);
             Directory.CreateDirectory(local);
 
             // Pasta original: arquivos .pk* com conteudo e data (a ordem das caixas segue a data, depois o nome).
-            var remote = new Dictionary<string, (IStorageFile File, byte[] Data, DateTimeOffset When)>(StringComparer.OrdinalIgnoreCase);
-            await foreach (var item in remoteFolder.GetItemsAsync())
-            {
-                if (item is not IStorageFile file || !Extensions.Contains(Path.GetExtension(file.Name)))
-                    continue;
-                await using var input = await file.OpenReadAsync();
-                var data = await MobileDocuments.ReadBoundedAsync(input);
-                var props = await file.GetBasicPropertiesAsync();
-                remote[SafeName(file.Name)] = (file, data, props.DateCreated ?? props.DateModified ?? DateTimeOffset.MinValue);
-            }
+            var remote = await Task.Run(() => ReadRemoteAsync(remoteFolder));
 
             string? LocalHash(string name) => File.Exists(Path.Combine(local, name)) ? Hash(File.ReadAllBytes(Path.Combine(local, name))) : null;
 
@@ -169,6 +192,17 @@ public sealed class MobileBankFolders
                     continue; // a pasta nao mudou; mudanca no app (se houver) vai no passo 2
                 var localHash = LocalHash(name);
                 if (localHash == remoteHash) { folder.Files[name] = remoteHash; continue; }
+                if (folder.Writing.TryGetValue(name, out var writing))
+                {
+                    // Gravado inteiro, mas o app caiu antes de registrar: e a ultima versao igual nos dois lados.
+                    if (remoteHash == writing) { folder.Files[name] = remoteHash; continue; }
+                    // Pela metade: a copia do app continua boa e vai por cima no passo 2 (ou o resto sai, se o app apagou o arquivo).
+                    if (IsHalfWritten(r.Data, localHash is null ? [] : File.ReadAllBytes(Path.Combine(local, name))))
+                    {
+                        if (localHash is null) folder.Files[name] = remoteHash;
+                        continue;
+                    }
+                }
                 if (localHash is not null && localHash != synced)
                 {
                     // Mudou nos dois lados: vale a pasta; a versao do app vai para os backups.
@@ -205,26 +239,33 @@ public sealed class MobileBankFolders
                 var hash = Hash(data);
                 if (folder.Files.TryGetValue(name, out var synced) && synced == hash)
                     continue;
-                var target = remote.TryGetValue(name, out var r) ? r.File : await remoteFolder.CreateFileAsync(name);
+                folder.Writing[name] = hash;
+                Persist(); // antes de tocar na pasta
+                var target = remote.TryGetValue(name, out var r) ? r.File : await Task.Run(() => remoteFolder.CreateFileAsync(name));
                 if (target is null)
                     throw new IOException($"não foi possível criar {name} na pasta {folder.Name}");
-                await MobileDocuments.WriteVerifiedAsync(target, data);
+                await Task.Run(() => MobileDocuments.WriteVerifiedAsync(target, data));
                 folder.Files[name] = hash;
+                folder.Writing.Remove(name);
             }
             foreach (var name in folder.Files.Keys.Where(n => !localFiles.ContainsKey(n)).ToArray())
             {
                 if (remote.TryGetValue(name, out var r))
-                    await r.File.DeleteAsync();
+                    await Task.Run(() => r.File.DeleteAsync());
                 folder.Files.Remove(name);
             }
+            folder.Writing.Clear(); // os dois lados estao iguais
             Persist();
             if (conflicts > 0)
                 _status($"{conflicts} arquivo(s) da pasta {folder.Name} mudaram no app e fora dele; ficou a versão da pasta e a do app foi para os backups.");
+            return true;
         }
         catch (Exception ex)
         {
             CrashLog.Write(ex);
+            try { Persist(); } catch (Exception inner) { CrashLog.Write(inner); } // o que ja foi levado nao se repete
             _status($"Não foi possível sincronizar a pasta {folder.Name}: {FriendlyError.Text(ex)}. As alterações continuam no app e vão na próxima sincronização.");
+            return false;
         }
         finally
         {

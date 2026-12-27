@@ -808,6 +808,16 @@
       </Border>
     </Border>
 
+    <!-- Esperando uma gravacao ou a pasta do Bank antes de sair (MainViewModel.Leave) -->
+    <Border Grid.ColumnSpan="3" Grid.RowSpan="3" Classes="dialogBackdrop" IsVisible="{Binding IsWaiting}" ZIndex="1">
+      <Border Classes="card dialog" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" MaxWidth="520">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding WaitText}" Classes="title" FontSize="16" TextWrapping="Wrap" />
+          <ProgressBar IsIndeterminate="True" />
+        </StackPanel>
+      </Border>
+    </Border>
+
     <!-- Comparar dois Pokemon (MainViewModel.Compare): cobre o app; Fechar ou Esc volta -->
     <Border Grid.ColumnSpan="3" Grid.RowSpan="3" Classes="dialogBackdrop" IsVisible="{Binding HasCompare}">
       <Border Classes="card dialog roomy" MaxWidth="1000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">

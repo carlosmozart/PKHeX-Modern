@@ -31,8 +31,6 @@ public sealed partial class MainView : UserControl
     public static MobileBankFolders? BankFolders { get; set; }
 
     // Varias gravacoes seguidas (mover varios Pokemon) viram uma sincronizacao so, meio segundo depois da ultima.
-    private readonly Avalonia.Threading.DispatcherTimer _bankPush = new() { Interval = TimeSpan.FromMilliseconds(500) };
-    private readonly System.Collections.Generic.HashSet<string> _bankChanged = [];
 
     public MainView()
     {
@@ -128,20 +126,9 @@ public sealed partial class MainView : UserControl
                 };
                 vm.Bank.FolderRemoved = folders.Remove;
                 vm.Bank.DescribeFolder = folders.Describe;
-                BankStorage.ExternalChanged += folder => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                {
-                    _bankChanged.Add(folder);
-                    _bankPush.Stop();
-                    _bankPush.Start();
-                });
-                _bankPush.Tick += async (_, _) =>
-                {
-                    _bankPush.Stop();
-                    var changed = _bankChanged.ToArray();
-                    _bankChanged.Clear();
-                    foreach (var folder in changed)
-                        await folders.PushAsync(folder, Storage);
-                };
+                folders.Provider = () => Storage;
+                BankStorage.ExternalChanged += folders.QueuePush;
+                vm.FlushBankFolders = folders.FlushAsync;
             }
             else vm.Bank.PickFolder = async () => (await Storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
@@ -187,6 +174,7 @@ public sealed partial class MainView : UserControl
     {
         if (e.Handled || DataContext is not MainViewModel vm)
             return;
+        if (vm.IsWaiting) { e.Handled = true; return; } // saindo do app: nada muda enquanto espera
 
         // Pergunta aberta: Enter confirma, Esc cancela, o resto fica bloqueado.
         if (vm.HasQr && vm.Dialog is null)

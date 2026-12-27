@@ -12,6 +12,22 @@ public sealed class App : Application
     public static System.Action? MobileExit { get; set; }
     /// <summary>Fecha e abre o app de novo (Android).</summary>
     public static System.Action? MobileRestart { get; set; }
+
+    /// <summary>
+    /// Uma Activity foi destruida: solta o que ainda aponta para ela (o app inteiro vive mais que a tela). O que a
+    /// Activity seguinte ja trocou fica, porque a antiga costuma ser destruida depois de a nova abrir.
+    /// </summary>
+    public static void ReleaseMobileHost(object activity)
+    {
+        bool Mine(System.Delegate? d) => ReferenceEquals(d?.Target, activity);
+        if (Mine(MobileExit)) MobileExit = null;
+        if (Mine(MobileRestart)) MobileRestart = null;
+        if (Mine(Services.AutoUpdater.InstallApk)) Services.AutoUpdater.InstallApk = null;
+        if (Mine(Services.DiagnosticReport.ShareText)) Services.DiagnosticReport.ShareText = null;
+        if (Mine(Services.EmulatorSaves.HasAccess)) Services.EmulatorSaves.HasAccess = null;
+        if (Mine(Services.EmulatorSaves.RequestAccess)) Services.EmulatorSaves.RequestAccess = null;
+    }
+
     /// <summary>Atalhos de teclado na interface (coluna Ctrl+N, botao ⌨); falso no Android, que e por toque.</summary>
     public static bool ShowShortcuts { get; set; } = true;
     public override void Initialize()

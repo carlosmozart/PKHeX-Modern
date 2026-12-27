@@ -31,30 +31,88 @@ public sealed class MobileShell : UserControl
         Content = _host = new LayoutTransformControl { LayoutTransform = _scale, Child = View, RenderTransform = _lift };
         SizeChanged += (_, e) => { Fit(e.NewSize); PostLift(); };
         AddHandler(GotFocusEvent, (_, _) => PostLift(), Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
-        Loaded += (_, _) =>
+        Loaded += (_, _) => { if (TopLevel.GetTopLevel(this) is { } top) Attach(top); };
+    }
+
+    private MainViewModel VM => (MainViewModel)View.DataContext!;
+    private TopLevel? _top;
+    private bool _started;
+    /// <summary>Teclado da janela (os testes trocam por um simulado: o Avalonia sem tela não tem).</summary>
+    public static Func<TopLevel, IInputPane?> PaneOf { get; set; } = top => top.InputPane;
+
+    /// <summary>
+    /// A tela entrou numa Activity. Teclado e Voltar são da janela dela; a mesma tela passa de uma Activity para outra
+    /// (<see cref="App"/>), então o que é da anterior sai antes (<see cref="Detach"/>).
+    /// </summary>
+    private void Attach(TopLevel top)
+    {
+        if (_top == top)
+            return;
+        Detach();
+        _top = top;
+        top.BackRequested += OnBack;
+        if ((_pane = PaneOf(top)) is { } pane)
         {
-            if (TopLevel.GetTopLevel(this) is not { } top)
-                return;
-            if (_pane is null && top.InputPane is { } pane)
-            {
-                _pane = pane;
-                pane.StateChanged += (_, e) => SetKeyboard(e.NewState == InputPaneState.Open ? Bounds.Height - e.EndRect.Y : 0);
-            }
-            if (App.MobileRestart is { } restart)
-                vm.RestartAppRequested = async () => { if (await vm.ConfirmCloseAsync()) restart(); };
-            top.BackRequested += (_, e) => { e.Handled = true; Back(vm); };
-            // Links (releases, wiki) pelo Android: Process.Start nao existe la.
-            Services.Links.Opener = url => top.Launcher.LaunchUriAsync(new Uri(url));
-            // Como o MainWindow.Opened do desktop: limpa o APK de uma atualizacao anterior e verifica a release nova.
-            Services.AutoUpdater.CleanupOld();
-            // Traz o que mudou nas pastas externas do Bank desde a ultima abertura.
-            // Traz os saves novos ou mudados da pasta de saves.
-            _ = vm.SaveManager.RefreshAsync();
-            if (MainView.BankFolders is { } folders)
-                _ = SyncBankAsync(folders, top.StorageProvider, vm);
-            if (vm.Settings is { Persist: true, CheckForUpdates: true })
-                _ = vm.Help.CheckUpdatesAsync(silent: true);
-        };
+            pane.StateChanged += OnPaneChanged;
+            SetKeyboard(pane.State == InputPaneState.Open ? Bounds.Height - pane.OccludedRect.Y : 0);
+        }
+        // Links (releases, wiki) pelo Android: Process.Start nao existe la.
+        Services.Links.Opener = url => _top is { } now ? now.Launcher.LaunchUriAsync(new Uri(url)) : System.Threading.Tasks.Task.FromResult(false);
+        if (App.MobileRestart is not null)
+            VM.RestartAppRequested = RestartAsync;
+        if (_started)
+            return;
+        // Uma vez por processo, e não por Activity.
+        _started = true;
+        // Como o MainWindow.Opened do desktop: limpa o APK de uma atualizacao anterior e verifica a release nova.
+        Services.AutoUpdater.CleanupOld();
+        Services.AutoUpdater.BeforeHandoff = VM.ConfirmLeaveAsync;
+        // Traz os saves novos ou mudados da pasta de saves.
+        _ = VM.SaveManager.RefreshAsync();
+        // Traz o que mudou nas pastas externas do Bank desde a ultima abertura.
+        if (MainView.BankFolders is { } folders)
+            _ = SyncBankAsync(folders, top.StorageProvider, VM);
+        if (VM.Settings is { Persist: true, CheckForUpdates: true })
+            _ = VM.Help.CheckUpdatesAsync(silent: true);
+    }
+
+    /// <summary>A Activity saiu: solta os eventos dela, os acessos a arquivos que ela abriu e a subida da tela.</summary>
+    private void Detach()
+    {
+        if (_top is not { } top)
+            return;
+        top.BackRequested -= OnBack;
+        if (_pane is { } pane)
+            pane.StateChanged -= OnPaneChanged;
+        (_top, _pane) = (null, null);
+        _keyboard = 0;
+        LimitList(null, 0);
+        _lift.Y = 0;
+        MainView.BankFolders?.DropHandles();
+        MainView.Documents?.DropHandles();
+        MainView.SaveFolder?.DropHandle();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Detach();
+    }
+
+    private void OnPaneChanged(object? sender, InputPaneStateEventArgs e)
+        => SetKeyboard(e.NewState == InputPaneState.Open ? Bounds.Height - e.EndRect.Y : 0);
+
+    private void OnBack(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        e.Handled = true;
+        Back(VM);
+    }
+
+    /// <summary>Reinicia pela Activity de agora, e não pela que estava aberta quando a tela foi criada.</summary>
+    private async System.Threading.Tasks.Task RestartAsync()
+    {
+        if (await VM.ConfirmCloseAsync())
+            App.MobileRestart?.Invoke();
     }
 
     private static async System.Threading.Tasks.Task SyncBankAsync(Services.MobileBankFolders folders, Avalonia.Platform.Storage.IStorageProvider storage, MainViewModel vm)
@@ -135,6 +193,8 @@ public sealed class MobileShell : UserControl
     /// <summary>Botao Voltar do Android: fecha a pergunta aberta ou volta como o Esc do desktop.</summary>
     private static void Back(MainViewModel vm)
     {
+        if (vm.IsWaiting)
+            return;
         if (vm.Dialog is { } dialog)
             dialog.Complete(false);
         else

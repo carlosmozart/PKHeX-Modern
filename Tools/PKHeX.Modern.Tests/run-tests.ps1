@@ -52,6 +52,7 @@ $suites = [ordered]@{
     'HiddenPower' = @{ 'fr.sav' = 'fire red.sav'; 'y.sav' = 'Pokemon Y'; 'cr.sav' = 'Pokemon Crystal Version.sav' }
     'Pokerus' = @{ 'fr.sav' = 'fire red.sav'; 'moon.sav' = 'moon.sav' }
     'Android' = @{}
+    'Restart' = @{}
     # Sprites do porte x PKHeX original (System.Drawing), pixel a pixel; le os saves de saves/ direto, so em memoria
     'SpriteParity' = @{}
     'SaveFocus' = @{}

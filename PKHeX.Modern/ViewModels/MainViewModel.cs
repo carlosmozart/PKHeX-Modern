@@ -515,11 +515,12 @@ public sealed partial class MainViewModel : ViewModelBase
         var message = target.RestartBody + "\n\n" + Loc.Find(Loc.Current).RestartNote;
         if (await ConfirmAsync(Loc.Keep(target.RestartTitle), Loc.Keep(message), Loc.Keep(target.RestartNow), cancelText: Loc.Keep(target.Later), icon: "🌐"))
         {
-            ReopenGuideAfterRestart();
-            await run();
+            _reopenGuide = true; // so vale se a saida for confirmada (ConfirmLeaveAsync)
+            try { await run(); }
+            finally { _reopenGuide = false; }
         }
-        else
-            Status = Loc.Keep(target.Saved);
+        // Continua aqui: preferiu depois, voltou para a edicao ou o app nao conseguiu se reabrir.
+        Status = Loc.Keep(target.Saved);
     }
     public RelayCommand SetAccentCommand { get; }
 
@@ -944,25 +945,6 @@ public sealed partial class MainViewModel : ViewModelBase
             if (changed && CurrentPage == Home)
                 Home.Refresh(); // cartao de status (Tudo salvo / N nao salvas)
         }
-    }
-
-    /// <summary>Fechar o app: pergunta se algum save aberto (ou o outro save) tem alteracoes nao gravadas.</summary>
-    public async Task<bool> ConfirmCloseAsync()
-    {
-        foreach (var tab in OpenSaves.ToArray()) await FinishSavingAsync(tab);
-        await OtherSave.FinishSavingAsync();
-        var dirty = OpenSaves.Where(t => t.IsDirty).ToList();
-        if (dirty.Count > 0 && !await ConfirmAsync("Alterações não salvas",
-                dirty.Count == 1
-                    ? $"{dirty[0].FileName} tem alterações que ainda não foram exportadas. Fechar o PKHeX Modern vai descartá-las."
-                    : $"{dirty.Count} saves abertos têm alterações que ainda não foram exportadas. Fechar o PKHeX Modern vai descartá-las.",
-                "Descartar alterações", "Voltar", isDanger: true, details: [.. dirty.Select(t => $"● {t.FileName} ({t.Game})"), .. ReturnNote([.. dirty.Select(t => t.History)])]))
-            return false;
-        if (OtherSave.IsDirty && !await ConfirmAsync("Outro save não salvo",
-            $"O outro save ({OtherSave.FileName}, na página Bank) tem alterações que ainda não foram gravadas.", "Fechar sem salvar", "Voltar", isDanger: true, details: ReturnNote(OtherSave.History)))
-            return false;
-        BankVault.CloseAll(); // o que saiu do Bank e nao chegou ao arquivo do save volta para la
-        return true;
     }
 
     /// <summary>Fechar sem salvar: avisa quantos Pokemon voltam para o Bank.</summary>
