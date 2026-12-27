@@ -90,6 +90,34 @@ Check("segurar e arrastar não deixa a seleção ligada", !vm.TouchSelectionMode
 phone.MouseUp(hp + new Vector(40, 0), MouseButton.Left); Pump();
 Check("listas com inércia e barra visível", phone.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsVisible).All(s => ScrollViewer.GetIsScrollInertiaEnabled(s) && !s.AllowAutoHide));
 
+// Espécie e item pela lista, tocando ou clicando no nome: no Avalonia 12, o foco voltava ao campo e a escolha se perdia.
+foreach (var finger in new[] { true, false })
+{
+    var pickSav = BlankSaveFile.Get(GameVersion.B); pickSav.OT = "DEMO";
+    pickSav.SetBoxSlotAtIndex(new PK5 { Species = 1, Version = GameVersion.B, CurrentLevel = 10, OriginalTrainerName = "DEMO", HeldItem = 1 }, 0, 0);
+    var pickPath = Path.Combine(work, "Pick.sav"); File.WriteAllBytes(pickPath, pickSav.Write().ToArray());
+    var pvm = new MainViewModel(new AppSettings { CheckForUpdates = false }) { IsTouchUI = finger };
+    var win = new Window { Width = 892, Height = 412, Content = new MobileShell(pvm) }; win.Show();
+    void Rest(int ms) { var sw = Stopwatch.StartNew(); while (sw.ElapsedMilliseconds < ms) { Pump(); System.Threading.Thread.Sleep(5); } }
+    void Press(Control c) { var p = c.TranslatePoint(new Point(60, c.Bounds.Height / 2), win)!.Value; if (finger) { var f = win.TouchBegin(p); Rest(60); win.TouchEnd(f, p); } else { win.MouseDown(p, MouseButton.Left); Rest(60); win.MouseUp(p, MouseButton.Left); } Rest(250); }
+    Pump(); pvm.Open(pickPath); pvm.LegalMode = false; pvm.CurrentPage = pvm.Boxes; Pump();
+    _ = pvm.SelectSlotAsync(pvm.Boxes.Slots[0]); Rest(250); pvm.Dialog?.Complete(false); Rest(250); pvm.ExpandEditorCommand.Execute(null); Rest(250);
+    var how = finger ? "toque" : "clique"; var editor = pvm.Editor!;
+    var fields = win.GetVisualDescendants().OfType<PKHeX.Modern.Controls.FullListAutoComplete>().Where(b => b.IsEffectivelyVisible).ToList();
+    foreach (var (typed, want) in new[] { ("pika", "Pikachu"), ("chu", "Raichu") })
+    {
+        Press(fields[0]); win.KeyTextInput(typed); Rest(350);
+        Press(win.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.IsEffectivelyVisible && i.DataContext as string == want));
+        Check($"escolher {want} na lista ({how})", editor.SpeciesName == want && !fields[0].IsDropDownOpen, editor.SpeciesName);
+    }
+    Press(fields[0]);
+    Check($"reabrir a lista mantém o nome escolhido ({how})", fields[0].Text == "Raichu" && fields[0].IsDropDownOpen, fields[0].Text ?? "");
+    fields[0].IsDropDownOpen = false; Rest(100);
+    var heldItem = editor.SelectedItem?.ToString(); fields[1].BringIntoView(); Rest(150); Press(fields[1]);
+    Check($"abrir a lista de itens não tira o item segurado ({how})", heldItem is not null && editor.SelectedItem?.ToString() == heldItem && fields[1].IsDropDownOpen, editor.SelectedItem?.ToString() ?? "");
+    win.Close();
+}
+
 // Arrastar com o dedo de verdade (TouchBegin/Move/End): segurar e mover entre a equipe e a caixa, nos dois sentidos.
 var dragSav = BlankSaveFile.Get(GameVersion.B); dragSav.OT = "DEMO";
 PK5 Demo(int species) => new() { Species = (ushort)species, Version = GameVersion.B, CurrentLevel = 10, OriginalTrainerName = "DEMO" };

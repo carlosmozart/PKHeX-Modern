@@ -49,6 +49,10 @@ Formato: "## versao — data", "### secao", "- item".
 - **Guardar en Android:** la partida solo cuenta como guardada después de que el archivo elegido se haya grabado y comprobado, y lo que cambies durante el guardado sigue pendiente. “Guardar esta partida” y “Grabar dentro del .zip” solo grababan la copia de la app; ahora llegan al archivo original.
 - **Error al guardar:** el mensaje dice qué falló y si el archivo anterior sigue intacto, y ofrece Guardar como o volver a intentarlo.
 - **Comparar con la copia:** en la Gen 1 y 2, dos Pokémon distintos podían contar como el mismo, y una copia ilegible podía aparecer como igual a la partida. Se corrigieron ambos casos.
+- **Elegir en la lista de especies y objetos:** después del cambio a Avalonia 12, tocar o hacer clic en un nombre cerraba la lista sin elegirlo. Ahora la elección funciona, y al volver a abrir la lista se mantiene el nombre elegido en el campo.
+- **Teclado sobre el campo en el móvil:** al escribir, el teclado cubría la mitad de la pantalla y ocultaba el campo. Ahora la pantalla sube hasta que el campo se ve y vuelve a su lugar cuando se cierra el teclado.
+- **Cambiar el idioma en Android:** la app ahora ofrece reiniciarse sola. En la guía de primeros pasos, vuelve ya en el idioma elegido; antes, el aviso para volver a abrir la app quedaba oculto detrás de la guía.
+- **Partidas en Android:** la lista mostraba un código en lugar del nombre del grupo, y al guardar aparecía una ruta interna de la app. Ahora se ven los nombres de la carpeta y del archivo, y el resumen del Pokémon ya no dice que falta aplicar una edición que ya se guardó.
 
 ### 🔄 PKHeX actualizado
 - **PKHeX del 23/12/2026:** la legalidad pasa a aceptar el Zekrom y el Kyurem de los encuentros de compensación de Pokémon GO, capturados con la Safari Ball (que se convierte en Extraña Ball al salir de GO). Antes, esa bola solo valía en las fechas de la GO Wild Area, y aparecían como ilegales.

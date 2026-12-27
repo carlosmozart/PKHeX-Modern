@@ -49,6 +49,10 @@ Formato: "## versao — data", "### secao", "- item".
 - **Saving on Android:** the save only counts as saved after the chosen file was written and checked, and whatever you change while it is being written stays unsaved. “Save this save” and “Write into the .zip” only wrote the app's copy; they now reach the original file.
 - **Errors when saving:** the message says what failed and whether the old file is intact, and offers Save as or trying again.
 - **Comparing with a backup:** in Gen 1 and 2, two different Pokémon could count as the same one, and an unreadable backup could show as equal to the save. Both cases were fixed.
+- **Choosing from the species and item lists:** after the move to Avalonia 12, tapping or clicking a name closed the list without choosing it. The choice now works, and reopening the list keeps the chosen name in the field.
+- **Keyboard over the field on phones:** while typing, the keyboard covered half of the screen and hid the field behind it. The screen now moves up until the field is visible and goes back when the keyboard closes.
+- **Changing the language on Android:** the app now offers to restart by itself. In the first steps guide, it comes back in the language you chose; before, the note about reopening the app was hidden behind the guide.
+- **Saves on Android:** the list showed a code instead of the group name, and saving showed an internal path of the app. The folder and file names now appear, and the Pokémon summary no longer says that an edit already saved is not applied.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

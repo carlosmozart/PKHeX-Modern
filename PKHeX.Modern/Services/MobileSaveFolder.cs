@@ -44,7 +44,9 @@ public sealed class MobileSaveFolder
     /// <summary>Nome da pasta escolhida (nulo se nenhuma).</summary>
     public string? FolderName => _state?.Name;
 
-    private string LocalRoot => Path.Combine(_documentsRoot, "pasta");
+    /// <summary>Pasta das copias dos saves da pasta escolhida, dentro de documents.</summary>
+    public const string CopiesName = "pasta";
+    private string LocalRoot => Path.Combine(_documentsRoot, CopiesName);
 
     /// <summary>Escolhe a pasta de saves no seletor e le os saves dela. Retorna quantos saves vieram (ou nulo se cancelou).</summary>
     public async Task<int?> ChooseAsync(IStorageProvider provider)

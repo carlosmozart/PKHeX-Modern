@@ -28,14 +28,27 @@ public class FullListAutoComplete : AutoCompleteBox
         // Antes da caixa de texto interna tratar a tecla: daqui em diante o que foi digitado filtra
         AddHandler(TextInputEvent, (_, _) => _showAll = false, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, (_, e) => { if (e.Key is Key.Back or Key.Delete) _showAll = false; }, RoutingStrategies.Tunnel);
-        AddHandler(PointerReleasedEvent, (_, _) => OpenFullList(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, (_, e) => { if (!IsFromList(e.Source)) OpenFullList(); }, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
-        base.OnGotFocus(e);
-        OpenFullList();
+        // Tocar num item da lista também passa por aqui: o Avalonia 12 devolve o foco à caixa de texto (outro OnGotFocus,
+        // dentro deste). Reabrir a lista nessa hora descartaria o item escolhido.
+        var outer = _choosing;
+        _choosing |= IsFromList(e.Source);
+        try
+        {
+            base.OnGotFocus(e);
+            if (!_choosing)
+                OpenFullList();
+        }
+        finally { _choosing = outer; }
     }
+    private bool _choosing;
+
+    /// <summary>O evento veio da lista aberta (que fica fora da árvore visual do campo), e não do campo.</summary>
+    private bool IsFromList(object? source) => source is Avalonia.Visual v && v != this && !this.IsVisualAncestorOf(v);
 
     /// <summary>Mostra todos os itens (com o texto atual selecionado, para a próxima tecla substituir).</summary>
     public void OpenFullList()
@@ -43,7 +56,11 @@ public class FullListAutoComplete : AutoCompleteBox
         if (!IsEnabled || IsDropDownOpen)
             return;
         _showAll = true;
+        var text = Text;
         PopulateComplete();
+        // O Avalonia volta para a última busca digitada ("pika") no lugar do nome já escolhido ("Pikachu")
+        if (Text != text)
+            SetCurrentValue(TextProperty, text);
         IsDropDownOpen = true;
         // Depois do clique (que põe o cursor no fim): o texto fica selecionado e a próxima tecla substitui o nome
         if (this.FindDescendantOfType<TextBox>() is { } box)

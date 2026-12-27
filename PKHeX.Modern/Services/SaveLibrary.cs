@@ -190,10 +190,18 @@ public static class SaveLibrary
         }
     }
 
+    /// <summary>
+    /// Android: a pasta lida e a das copias privadas (documents/&lt;codigo&gt;/arquivo e documents/pasta/&lt;caminho&gt;). Essas
+    /// pastas sao do app e nao entram no nome do grupo.
+    /// </summary>
+    public static bool PrivateCopies { get; set; }
+
     private static (string Title, int Order) GetGroup(string folder, string path)
     {
         var relative = System.IO.Path.GetRelativePath(folder, path);
         var parts = relative.Split(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
+        if (PrivateCopies && parts.Length > 1 && (parts[0] == MobileSaveFolder.CopiesName || (parts[0].Length == 64 && parts[0].All(char.IsAsciiHexDigit))))
+            parts = parts[1..];
         if (parts.Length < 2)
             return ("Saves", -1); // arquivos soltos na raiz aparecem primeiro
 

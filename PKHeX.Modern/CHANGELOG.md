@@ -51,6 +51,10 @@ Formato: "## versão — data", "### seção", "- item".
 - **Salvar no Android:** o save só conta como salvo depois que o arquivo escolhido foi gravado e conferido, e o que você muda durante a gravação continua por salvar. “Salvar este save” e “Gravar dentro do .zip” gravavam só a cópia do app; agora chegam ao arquivo original.
 - **Erro ao salvar:** a mensagem diz o que falhou e se o arquivo antigo continua intacto, e oferece Salvar como ou tentar de novo.
 - **Comparar com o backup:** na Gen 1 e 2, dois Pokémon diferentes podiam contar como o mesmo, e um backup ilegível podia aparecer como igual ao save. Os dois casos foram corrigidos.
+- **Escolher na lista de espécies e itens:** depois da troca para o Avalonia 12, tocar ou clicar num nome fechava a lista sem escolher. Agora a escolha vale, e reabrir a lista mantém o nome escolhido no campo.
+- **Teclado sobre o campo no celular:** ao digitar, o teclado cobria metade da tela, e o campo ficava escondido atrás dele. Agora a tela sobe até o campo aparecer e volta ao lugar quando o teclado fecha.
+- **Trocar o idioma no Android:** o app agora oferece reiniciar sozinho. No guia de primeiros passos, ele volta já no idioma escolhido; antes, o aviso para reabrir o app ficava escondido atrás do guia.
+- **Saves no Android:** a lista mostrava um código no lugar do nome do grupo, e salvar mostrava um caminho interno do app. Agora aparecem o nome da pasta e o do arquivo, e o resumo do Pokémon deixa de dizer que falta aplicar uma edição já salva.
 
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.

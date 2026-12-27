@@ -124,6 +124,11 @@ var saveFolder = new MobileSaveFolder(saveRoot, saveDocs);
 var saveCount = Await(saveFolder.ChooseAsync(treeProvider));
 var listed = SaveLibrary.Scan(Path.Combine(saveRoot, "documents"), out _);
 Check("pasta de saves lida com subpastas", saveCount == 2 && listed.Count == 2 && saveFolder.FolderName == "Saves");
+SaveLibrary.PrivateCopies = true;
+string GroupOf(string relative) { var p = Path.Combine(work, "grupos", relative); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, original); return SaveLibrary.Scan(Path.Combine(work, "grupos"), out _).Single(e => e.Path == p).Group; }
+Check("save avulso no Android: grupo Saves, sem o codigo da pasta interna", GroupOf(Path.Combine(new string('A', 64), "x.sav")) == "Saves");
+Check("pasta de saves no Android: a raiz e Saves e as subpastas dao o nome", GroupOf(Path.Combine("pasta", "y.sav")) == "Saves" && GroupOf(Path.Combine("pasta", "nds", "z.sav")) == "Nintendo DS" && GroupOf(Path.Combine("pasta", "Meus", "w.sav")) == "Meus");
+SaveLibrary.PrivateCopies = false;
 Check("resumo da leitura da pasta", saveFolder.LastSummary.Contains("2 arquivo(s), 2 lido(s)"), saveFolder.LastSummary);
 Check("contagens estruturadas da pasta", saveFolder.LastCounts == new SaveFolderCounts(2,2,0,0));
 var broken = savesTree.Add("quebrado.sav", original); broken.BrokenRead = true;
@@ -172,7 +177,28 @@ Wait(vm.SelectSlotAsync((SlotViewModel)slotButton.DataContext!)); Dispatcher.UIT
 Check("resumo ao lado das caixas", vm.ShowSummary && mobile.GetVisualDescendants().OfType<PokemonSummaryView>().Any(v => v.IsEffectivelyVisible));
 vm.ExpandEditorCommand.Execute(null); Dispatcher.UIThread.RunJobs();
 Check("Editar abre o editor inteiro", mobile.GetVisualDescendants().OfType<PokemonEditorView>().Any(v => v.IsEffectivelyVisible));
+// Teclado do Android: cobre metade da tela, e o campo em foco precisa continuar a vista
+Check("teclado: campo ja visivel nao sobe a tela", MobileShell.LiftFor(100, 48, 412, 240) == 0 && MobileShell.LiftFor(300, 48, 412, 0) == 0);
+Check("teclado: campo coberto sobe, sem passar do que o teclado cobre", MobileShell.LiftFor(200, 48, 412, 240) == 160 && MobileShell.LiftFor(380, 32, 412, 240) == 240);
+var nick = mobile.GetVisualDescendants().OfType<TextBox>().First(t => t.IsEffectivelyVisible && t.Name != "SearchBox" && t.FindAncestorOfType<AutoCompleteBox>() is null && t.FindAncestorOfType<PokemonEditorView>() is not null && t.TranslatePoint(default, mobile)!.Value.Y > 200);
+double Bottom() => nick.TranslatePoint(new Point(0, nick.Bounds.Height), mobile)!.Value.Y;
+var restBottom = Bottom(); nick.Focus(); mobile.SetKeyboard(240); Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+Check("teclado aberto: o campo do editor fica acima dele", restBottom > 172 && Bottom() <= 172 && Bottom() > 0, $"{restBottom} -> {Bottom()}");
+var species = mobile.GetVisualDescendants().OfType<AutoCompleteBox>().First(b => b.IsEffectivelyVisible && b.FindAncestorOfType<PokemonEditorView>() is not null);
+var fullList = species.MaxDropDownHeight; species.GetVisualDescendants().OfType<TextBox>().First().Focus(); Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+var speciesBottom = species.TranslatePoint(new Point(0, species.Bounds.Height), mobile)!.Value.Y;
+Check("teclado com lista de sugestoes: campo no topo e lista acima do teclado", speciesBottom is > 0 and < 80 && species.MaxDropDownHeight >= 80 && speciesBottom + species.MaxDropDownHeight <= 172, $"{speciesBottom} + {species.MaxDropDownHeight}");
+nick.Focus(); mobile.SetKeyboard(0); Dispatcher.UIThread.RunJobs(); Check("a lista volta a altura normal", species.MaxDropDownHeight == fullList, $"{fullList} -> {species.MaxDropDownHeight}");
+Check("teclado fechado: a tela volta ao lugar", Math.Abs(Bottom() - restBottom) < 0.5);
 vm.ShrinkEditorCommand.Execute(null); Dispatcher.UIThread.RunJobs();
+// Salvar com uma edicao aberta: o resumo e o topo acompanham
+vm.Editor!.Level = vm.Editor.Level == 50 ? 51 : 50; Dispatcher.UIThread.RunJobs();
+Check("resumo avisa a edicao nao aplicada", vm.Summary is { IsPending: true });
+vm.DocumentFor = p => _ => Task.CompletedTask;
+var toSource = Await(vm.SaveToSourceAsync(entry)); Dispatcher.UIThread.RunJobs();
+Check("salvo: o resumo nao diz mais que falta aplicar", toSource.Saved && vm.Summary is { IsPending: false });
+Check("salvo no Android: mostra o nome, e nao o caminho interno", vm.Status.StartsWith("Salvo em backup.zip") && !vm.Status.Contains(work), vm.Status);
+vm.DocumentFor = null;
 foreach (var page in vm.Pages.Where(p => p != vm.SaveManager && p != vm.Batch))
 {
     vm.CurrentPage = page; Dispatcher.UIThread.RunJobs(); window.UpdateLayout();

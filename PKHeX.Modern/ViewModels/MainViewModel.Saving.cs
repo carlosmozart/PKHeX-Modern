@@ -188,7 +188,8 @@ public sealed partial class MainViewModel
             AbortSave(save, ex);
             return (false, ex);
         }
-        ConfirmSave(save);
+        // O caminho e o da copia privada, que nao diz nada a ninguem: mostra o nome do documento.
+        ConfirmSave(save, ZipSaves.IsZipPath(path, out _, out _) ? ZipSaves.DisplayName(path) : System.IO.Path.GetFileName(path));
         return (true, null);
     }
 }

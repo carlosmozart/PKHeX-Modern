@@ -514,7 +514,10 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         var message = target.RestartBody + "\n\n" + Loc.Find(Loc.Current).RestartNote;
         if (await ConfirmAsync(Loc.Keep(target.RestartTitle), Loc.Keep(message), Loc.Keep(target.RestartNow), cancelText: Loc.Keep(target.Later), icon: "🌐"))
+        {
+            ReopenGuideAfterRestart();
             await run();
+        }
         else
             Status = Loc.Keep(target.Saved);
     }

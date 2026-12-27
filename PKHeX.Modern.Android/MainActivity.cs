@@ -17,6 +17,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         base.OnCreate(savedInstanceState);
         App.MobileExit = Finish;
+        App.MobileRestart = Restart;
         PKHeX.Modern.Services.AutoUpdater.InstallApk = InstallApk;
         PKHeX.Modern.Services.DiagnosticReport.PlatformDescription = () =>
             $"Android {AndroidBuild.VERSION.Release} · API {(int)AndroidBuild.VERSION.SdkInt} · {AndroidBuild.Manufacturer} {AndroidBuild.Model}";
@@ -30,6 +31,16 @@ public sealed class MainActivity : AvaloniaMainActivity
         };
         EnterFullscreen();
         SetUpEmulatorSaves();
+    }
+
+    // Troca de idioma: abre uma tarefa nova e encerra este processo (a tradução só é instalada na partida).
+    private void Restart()
+    {
+        if (PackageManager?.GetLaunchIntentForPackage(PackageName!) is not { } launch)
+            return;
+        launch.AddFlags(global::Android.Content.ActivityFlags.NewTask | global::Android.Content.ActivityFlags.ClearTask);
+        StartActivity(launch);
+        Java.Lang.JavaSystem.Exit(0);
     }
 
     // Saves dos emuladores: a raiz da memoria e o "acesso a todos os arquivos" (Android 11+) ou a permissao comum.

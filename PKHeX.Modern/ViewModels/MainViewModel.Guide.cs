@@ -50,6 +50,14 @@ public sealed partial class MainViewModel
         else RaiseGuide();
     }
 
+    /// <summary>Idioma trocado no meio do guia: ele volta na proxima abertura, ja no idioma novo.</summary>
+    private void ReopenGuideAfterRestart()
+    {
+        if (Guide is null || Settings.GuideState is AppSettings.GuideDone or AppSettings.GuideSkipped) return;
+        Settings.GuideState = AppSettings.GuidePending;
+        Settings.Save();
+    }
+
     public void FinishGuide() => EndGuide(AppSettings.GuideDone);
     public void SkipGuide() => EndGuide(AppSettings.GuideSkipped);
     private void EndGuide(string state)

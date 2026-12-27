@@ -43,5 +43,8 @@ public static class FriendlyError
     private static bool IsOurs(Exception ex) => ex.Source == typeof(FriendlyError).Assembly.GetName().Name;
     // ERROR_DISK_FULL / ERROR_HANDLE_DISK_FULL no Windows; ENOSPC (28) no Unix
     private static bool IsDiskFull(Exception ex) => ex.HResult is unchecked((int)0x80070070) or unchecked((int)0x80070027) || (!OperatingSystem.IsWindows() && ex.HResult == 28);
-    private static bool IsInUse(Exception ex) => ex is IOException && ex.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021);
+    // ERROR_SHARING_VIOLATION / ERROR_LOCK_VIOLATION no Windows; EWOULDBLOCK no Unix (35 no macOS, 11 no Linux e no Android)
+    private static bool IsInUse(Exception ex) => ex is IOException && (OperatingSystem.IsWindows()
+        ? ex.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021)
+        : ex.HResult == (OperatingSystem.IsMacOS() ? 35 : 11));
 }

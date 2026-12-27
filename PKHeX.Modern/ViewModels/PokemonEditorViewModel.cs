@@ -140,6 +140,7 @@ public sealed partial class PokemonEditorViewModel : ViewModelBase
         }
         _apply(_pk.Clone());
         _savedData = _pk.Data.ToArray();
+        Raise(nameof(IsModified));
     }
 
     /// <summary>

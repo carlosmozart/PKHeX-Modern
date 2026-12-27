@@ -187,7 +187,10 @@ public sealed partial class MainViewModel
     /// <summary>O editor avisa pela legalidade a cada mudança: o estado "edição não aplicada" acompanha.</summary>
     private void OnEditorEdited(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(PokemonEditorViewModel.IsModified)) RaiseSaveState();
+        if (e.PropertyName is not nameof(PokemonEditorViewModel.IsModified)) return;
+        RaiseSaveState();
+        // Aplicada ao salvar (ou desfeita) com o resumo na tela: o aviso dele acompanha.
+        if (Summary is { } shown && Editor is { } editor && shown.IsPending != editor.IsModified) RefreshSummary();
     }
 
     private void RefreshSummary()

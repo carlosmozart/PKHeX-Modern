@@ -391,7 +391,8 @@ T("salvar e fechar", () =>
 T("falha ao salvar", () =>
 {
     var files = Files(); var disk = File.ReadAllBytes(savePath); Run(() => vm.MoveSlotAsync(bank.Slots[0], S(10), Move));
-    using (new FileStream(savePath, FileMode.Open, FileAccess.Read, FileShare.Read)) Check("salvar com o arquivo em uso falha e avisa", !vm.QuickSave() && vm.SaveError is not null);
+    // No Unix, so FileShare.None impede outra abertura para gravar (a trava do .NET e um flock, e Read x Read nao conflita)
+    using (new FileStream(savePath, FileMode.Open, FileAccess.Read, OperatingSystem.IsWindows() ? FileShare.Read : FileShare.None)) Check("salvar com o arquivo em uso falha e avisa", !vm.QuickSave() && vm.SaveError is not null);
     Check("falha ao salvar: o arquivo continua inteiro", File.ReadAllBytes(savePath).SequenceEqual(disk)); Run(() => vm.CloseTabAsync(vm.ActiveTab!), true);
     Check("falha ao salvar e fechar: o original volta ao Bank", Same(Files(), files), List());
 });

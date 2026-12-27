@@ -10,6 +10,8 @@ namespace PKHeX.Modern;
 public sealed class App : Application
 {
     public static System.Action? MobileExit { get; set; }
+    /// <summary>Fecha e abre o app de novo (Android).</summary>
+    public static System.Action? MobileRestart { get; set; }
     /// <summary>Atalhos de teclado na interface (coluna Ctrl+N, botao ⌨); falso no Android, que e por toque.</summary>
     public static bool ShowShortcuts { get; set; } = true;
     public override void Initialize()
@@ -84,6 +86,7 @@ public sealed class App : Application
         }
         var root = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "PKHeX.Modern");
         settings.SavesFolder = System.IO.Path.Combine(root, "documents");
+        Services.SaveLibrary.PrivateCopies = true;
         Services.SaveBackup.Folder = System.IO.Path.Combine(root, "backups");
         Services.BankStorage.Root = System.IO.Path.Combine(root, "bank");
         ChooseFirstLanguage(settings);
