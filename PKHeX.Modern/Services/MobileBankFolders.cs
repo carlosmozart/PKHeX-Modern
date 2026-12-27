@@ -178,7 +178,7 @@ public sealed class MobileBankFolders
                     conflicts++;
                 }
                 var path = Path.Combine(local, name);
-                await File.WriteAllBytesAsync(path, r.Data);
+                await Task.Run(() => SafeFile.Write(path, r.Data));
                 if (r.When != DateTimeOffset.MinValue)
                 {
                     try { File.SetCreationTimeUtc(path, r.When.UtcDateTime); File.SetLastWriteTimeUtc(path, r.When.UtcDateTime); }

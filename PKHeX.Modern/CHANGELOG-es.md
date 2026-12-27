@@ -7,6 +7,14 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Próxima versión
 
+### 🏦 Bank más seguro
+- **Deshacer y cerrar sin guardar valen para los dos lados:** al mover un Pokémon entre el Bank y una partida, el original se conserva hasta que la partida se guarda. Deshacer, cerrar sin guardar o que la app se cierre a mitad devuelven al Bank lo que salió de él, con todos sus datos.
+- **No se guarda nada sobre un archivo que cambió:** si otra ventana, otro programa o una carpeta sincronizada cambia el Bank, la app lo nota, actualiza la pantalla y no mueve nada. Un archivo que no puede leer queda protegido.
+- **Guardado todo o nada:** mover, intercambiar, ordenar y transferir en lote solo valen cuando todo se guardó. Si falta espacio o el archivo está en uso, el origen y el destino siguen como estaban. Las partidas también se guardan así.
+- **Recuperación tras un cierre inesperado:** antes de cambiar una partida, la app anota lo que va a guardar. Si se cierra a mitad, al abrirla de nuevo comprueba el archivo y devuelve al Bank lo que no llegó, también entre dos partidas.
+- **Origen y destino con el nombre del archivo:** la vista previa de la transferencia dice de qué archivo a qué archivo va el Pokémon, incluso con dos partidas del mismo juego o una ROM modificada.
+- **Más espacio en el móvil:** la Pokédex, la Búsqueda y la página Juego se abren con la lista a la vista, y el editor, con los campos. Los filtros, el resumen y la ficha están en botones.
+
 ### 💾 Partidas
 - **Comparar dos partidas:** en la página Partidas, haz clic en ⚖ en dos tarjetas para ver las partidas lado a lado: tiempo de juego, dinero, medallas, Pokédex, shiny y los Pokémon que solo una de ellas tiene.
 - **Qué cambió en cada copia:** las tarjetas de la lista de copias muestran lo nuevo desde la anterior (tiempo de juego, shiny, especies, medallas, Pokédex y dinero), para elegir cuál restaurar sin abrirlas una a una.
@@ -30,6 +38,7 @@ Formato: "## versao — data", "### secao", "- item".
 
 ### 🔧 Correcciones
 - **Arrastrar con el dedo:** ahora puedes mantener pulsado un Pokémon del equipo y llevarlo a la caja; antes, la app trataba el movimiento como desplazamiento. La lista tampoco se desplaza ya en medio del arrastre, y desplazarse despacio ya no activa la selección por sí solo.
+- **Cambiar de caja durante el arrastre:** en un dispositivo lento, detenerse sobre la flecha podía pasar varias cajas de una vez. Ahora cada caja aparece antes de pasar a la siguiente.
 - **Hueco en medio del equipo:** arrastrar un Pokémon del equipo a un hueco anterior ahora lo ocupa; antes, iba al final de la fila y el hueco seguía ahí.
 - **Pokémon de ROMs modificadas:** una especie que PKHeX no reconoce aparecía como casilla vacía y se podía escribir encima. Ahora aparece como “Desconocido” y queda protegida.
 - **Color de acento en el tema claro:** los botones, las casillas de verificación y los controles deslizantes se ponían azules al pasar el ratón o pulsarlos. Ahora siguen el color elegido.
@@ -37,6 +46,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Botón Atrás en Android:** ahora cierra la comparación de Pokémon, la paleta de comandos, la vitrina y el QR; antes, retrocedía en la pantalla que estaba debajo.
 - **Edición sin aplicar:** mover, ordenar, eliminar, deshacer o editar por lotes con una edición abierta podía descartarla sin avisar. Ahora la app pregunta antes.
 - **Mote en el Modo legal:** un mote escrito podía volver al nombre de la especie sin avisar. Ahora se conserva.
+- **Guardar en Android:** la partida solo cuenta como guardada después de que el archivo elegido se haya grabado y comprobado, y lo que cambies durante el guardado sigue pendiente. “Guardar esta partida” y “Grabar dentro del .zip” solo grababan la copia de la app; ahora llegan al archivo original.
 - **Error al guardar:** el mensaje dice qué falló y si el archivo anterior sigue intacto, y ofrece Guardar como o volver a intentarlo.
 - **Comparar con la copia:** en la Gen 1 y 2, dos Pokémon distintos podían contar como el mismo, y una copia ilegible podía aparecer como igual a la partida. Se corrigieron ambos casos.
 

@@ -274,7 +274,9 @@ foreach (var phone in new[] { false, true })
     var (m, w) = Start(Known(advanced: false), phone);
     m.PickSave = () => _ = m.OpenAsync(copy);
     // No celular, "Abrir save" do topo chama o seletor do Android: aqui o save sai da lista
-    Check($"{on}: Abrir save", Click(w, phone ? Seen<Button>(w).First(b => b.DataContext is SaveEntryViewModel { } e && e.Path == copy && Texts(b).Contains("Abrir")) : ButtonOf(w, "Abrir save"))); Until(() => m.HasSave && !m.IsOpening);
+    bool IsCopy(Button b) => b.DataContext is SaveEntryViewModel { } e && e.Path == copy && Texts(b).Contains("Abrir");
+    if (phone) Until(() => Seen<Button>(w).Any(IsCopy)); // a lista é lida em segundo plano
+    Check($"{on}: Abrir save", Click(w, phone ? Seen<Button>(w).First(IsCopy) : ButtonOf(w, "Abrir save"))); Until(() => m.HasSave && !m.IsOpening);
     Check($"{on}: Início › Continuar em Caixas", (ButtonOf(w, "Continuar em") is { } go ? Click(w, go) : m.CurrentPage == m.Boxes) && m.CurrentPage == m.Boxes, $"{ButtonOf(w, "Continuar em")?.Bounds} {m.CurrentPage.Title}");
     var slot = Seen<Button>(w).First(b => b.Classes.Contains("slot") && b.DataContext is SlotViewModel { IsParty: false, IsBank: false, Pkm.Species: 25 });
     Check($"{on}: tocar no Pikachu", Click(w, slot)); Until(() => m.Editor is not null);

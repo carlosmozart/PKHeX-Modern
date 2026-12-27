@@ -143,6 +143,16 @@ var restartedFolder = new MobileSaveFolder(saveRoot, restartedDocs);
 File.WriteAllBytes(subLocal, changed);
 Wait(restartedDocs.SaveAsync(restartedDocs.Find(subLocal)!, changed, treeProvider));
 Check("depois de reabrir, Salvar acha o original pela pasta", sub.Get("outro.sav")!.Bytes.SequenceEqual(changed));
+// O app caiu no meio da gravacao: o documento ficou vazio ou pela metade. A copia privada continua, e Salvar volta a funcionar.
+foreach (var half in new[] { [], original[..100], original[..(original.Length / 2)] })
+{
+    var local = restartedDocs.FolderDocuments.Single(d => d.Relative == "main.sav").Path; var good2 = File.ReadAllBytes(local);
+    savesTree.Get("main.sav")!.Bytes = half;
+    Wait(restartedFolder.SyncAsync(treeProvider));
+    Check($"documento pela metade ({half.Length} bytes) nao apaga nem troca a copia do app", File.Exists(local) && File.ReadAllBytes(local).SequenceEqual(good2) && restartedDocs.Find(local) is not null);
+    Wait(restartedDocs.SaveAsync(restartedDocs.Find(local)!, original, treeProvider));
+    Check($"documento pela metade ({half.Length} bytes) pode ser gravado de novo", savesTree.Get("main.sav")!.Bytes.SequenceEqual(original) && File.ReadAllBytes(local).SequenceEqual(original));
+}
 File.WriteAllBytes(mainLocal, changed); // alteracao no app ainda nao salva
 savesTree.Get("main.sav")!.Bytes = [.. original.Reverse()];
 Wait(restartedFolder.SyncAsync(treeProvider));

@@ -231,7 +231,39 @@ foreach (var page in new PageViewModel[] { vm.Home }.Concat(vm.Pages))
     if (list.Count > 0) Console.WriteLine($"   {page.Title}: {list.Count} alvo(s) < 48: {string.Join(", ", list.Distinct().Take(8))}");
     var names = Unnamed(phone); Check($"celular: nomes acessiveis em {page.Title}", names.Count == 0, string.Join(", ", names.Take(8)));
 }
-Check("alvos de toque nas telas principais", small[vm.Boxes.Title] == 0 && small[vm.Bank.Title] == 0 && small[vm.Home.Title] == 0);
+Check("alvos de toque em todas as páginas", small.Count >= 10 && small.Values.All(n => n == 0), string.Join(", ", small.Where(s => s.Value > 0).Select(s => $"{s.Key}: {s.Value}")));
+// Exceção: os slots das grades densas (30 na tela de uma vez). Não chegam a 48 em 360 de altura, mas nunca ficam menores que isto.
+foreach (var (w, h, min) in new[] { (892.0, 412.0, 40.0), (800.0, 360.0, 32.0) })
+{
+    phone.Width = w; phone.Height = h; vm.CurrentPage = vm.Boxes; Pump(); Pump();
+    var tiles = phone.GetVisualDescendants().OfType<Button>().Where(b => b.DataContext is SlotViewModel { IsParty: false } && b.IsEffectivelyVisible).ToList();
+    Check($"{w}x{h}: slots compactos com pelo menos {min} de altura e 48 de largura", tiles.Count == 30 && tiles.All(b => b.Bounds.Height + b.Margin.Top + b.Margin.Bottom >= min && b.Bounds.Width >= 48), $"{tiles.Min(b => b.Bounds.Width):0}x{tiles.Min(b => b.Bounds.Height):0}");
+}
+// Ao abrir, sem rolar: o conteúdo da página já aparece
+bool Seen(Control c, Control? area = null) => c.IsEffectivelyVisible && c.Bounds.Height > 0 && c.TranslatePoint(default, phone) is { } p && p.Y >= 47 && p.Y + c.Bounds.Height <= (area is null ? phone.Height : area.TranslatePoint(new Point(0, area.Bounds.Height), phone)!.Value.Y) + 1;
+void Until(Func<bool> done) { for (int i = 0; i < 800 && !done(); i++) { Pump(); System.Threading.Thread.Sleep(10); } Pump(); Pump(); }
+foreach (var (w, h) in new[] { (892.0, 412.0), (800.0, 360.0) })
+{
+    phone.Width = w; phone.Height = h;
+    vm.CurrentPage = vm.Pokedex; Until(() => !vm.Pokedex.IsBusy && vm.Pokedex.VisibleCards.Count > 0);
+    int cards = phone.GetVisualDescendants().OfType<Button>().Count(b => b.DataContext is DexCardViewModel && Seen(b));
+    Check($"{w}x{h}: Pokédex abre com espécies à vista", cards >= 7, $"{cards}");
+    vm.CurrentPage = vm.Search; Wait(vm.Search.RefreshAsync()); Until(() => !vm.Search.IsBusy);
+    int rows = phone.GetVisualDescendants().OfType<Button>().Count(b => b.DataContext is DbResultViewModel && b.Classes.Contains("searchRow") && Seen(b));
+    Check($"{w}x{h}: Pesquisa abre com resultados à vista", rows >= 2, $"{rows}");
+    vm.CurrentPage = vm.Pages.First(p => p is GamePageViewModel); Pump(); Pump();
+    int flags = phone.GetVisualDescendants().OfType<CheckBox>().Count(c => c.Classes.Contains("bare") && Seen(c));
+    Check($"{w}x{h}: Jogo abre com a lista à vista", flags >= 3, $"{flags}");
+    vm.CurrentPage = vm.Boxes; Pump(); Wait(vm.SelectSlotAsync(Slot(2))); vm.Editor!.IsAdvanced = false; vm.IsEditorExpanded = true; Pump(); Pump();
+    var basic = phone.GetVisualDescendants().OfType<PokemonEditorView>().First(v => v.IsEffectivelyVisible); var scroll = basic.FindAncestorOfType<ScrollViewer>()!;
+    int fields = basic.GetVisualDescendants().OfType<TextBox>().Count(t => Seen(t, scroll));
+    Check($"{w}x{h}: editor básico abre com campo editável à vista", scroll.Offset.Y == 0 && fields >= 1, $"{fields}");
+    var smallEditor = Small(phone); Check($"{w}x{h}: alvos de toque no editor", smallEditor.Count == 0, string.Join(", ", smallEditor.Take(8)));
+    var more = basic.FindControl<ToggleButton>("HeroMore")!; more.IsChecked = true; Pump();
+    Check($"{w}x{h}: Ficha abre a bola, os tipos e o Showdown", basic.GetVisualDescendants().OfType<Button>().Count(b => b.IsEffectivelyVisible && (b.Classes.Contains("cardBall") || b.Content is string t && t.Contains("Showdown"))) >= 2); more.IsChecked = false;
+    vm.IsEditorExpanded = false; Pump();
+}
+phone.Width = 892; phone.Height = 412; Pump(); Pump();
 // Activity recriada: outra vista, o mesmo estado
 vm.CurrentPage = vm.Boxes; Pump();
 Wait(vm.SelectSlotAsync(Slot(2))); vm.Editor!.Nickname = "Girou"; vm.ExpandEditorCommand.Execute(null); Pump();
@@ -255,7 +287,7 @@ static double Contrast(Color a, Color b)
 
 // Controles acionaveis, sem as pecas internas de outros controles.
 static IEnumerable<Control> Targets(Visual root) => root.GetVisualDescendants().OfType<Control>()
-    .Where(c => c is Button or ToggleButton or TextBox or ComboBox or CheckBox && c.IsEffectivelyVisible && c.IsEffectivelyEnabled
+    .Where(c => c is Button or ToggleButton or TextBox or ComboBox or CheckBox or NumericUpDown or TabItem or ListBoxItem && c.IsEffectivelyVisible && c.IsEffectivelyEnabled
         && (c.TemplatedParent is null || c.TemplatedParent is ContentPresenter) && c.Bounds.Width > 0);
 static string Label(Control c) => $"{c.GetType().Name}:{c.Name ?? (c as ContentControl)?.Content as string ?? AutomationProperties.GetName(c) ?? "?"}";
 static List<string> Small(Visual root) => [.. Targets(root).Where(c => c.DataContext is not SlotViewModel).Select(c =>

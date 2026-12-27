@@ -99,7 +99,8 @@ Check("ícones: todas as páginas, Início e Ajuda têm desenho", pages.All(p =>
 
 // Pokedex sem especie escolhida: resumo, faltam por geracao e "proxima que falta"
 var dex = vm.Pokedex;
-vm.CurrentPage = dex; dex.RefreshAsync().GetAwaiter().GetResult(); Pump();
+vm.CurrentPage = dex; _ = dex.RefreshAsync(); Pump(); // abrir a página já começa a ler: espera a leitura terminar
+for (var end = DateTime.UtcNow.AddSeconds(30); (dex.IsBusy || dex.Progress.Count == 0) && DateTime.UtcNow < end;) { System.Threading.Thread.Sleep(10); Pump(); }
 dex.OnlyOpenSave = true; dex.Selected = null; Pump();
 Check("dex: quatro barras", dex.Progress.Count == 4 && dex.Progress[0].Label == "Living dex" && dex.Progress[0].Done == 6 && dex.Progress[0].Total > 600);
 Check("dex: faltam por geração", dex.MissingByGeneration.Count > 1 && dex.MissingByGeneration.Sum(g => g.Missing) == dex.Progress[0].Total - 6 && !dex.IsComplete);
@@ -110,7 +111,7 @@ Check("dex: próxima que falta avança", first is { IsOwned: false } && dex.Sele
 dex.ClearSelectionCommand.Execute(null);
 Check("dex: ‹ Resumo limpa a seleção", !dex.HasSelection);
 dex.ShowMissingCommand.Execute(5);
-Check("dex: clicar na geração filtra as que faltam", dex.GenerationFilter == 5 && dex.StatusIndex == 2 && dex.VisibleCards.All(c => c.Entry.Generation == 5 && !c.IsOwned));
+Check("dex: clicar na geração filtra as que faltam", dex.GenerationFilter == 5 && dex.StatusIndex == 2 && dex.VisibleCards.Any() && dex.VisibleCards.All(c => c.Entry.Generation == 5 && !c.IsOwned));
 Shot("pokedex_summary");
 dex.StatusIndex = 0; dex.GenerationFilter = null; dex.OnlyOpenSave = false;
 vm.GoToPage(-1); Pump();

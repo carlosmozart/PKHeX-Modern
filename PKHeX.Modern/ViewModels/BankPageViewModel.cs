@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using PKHeX.Core;
@@ -284,7 +285,7 @@ public sealed class BankPageViewModel : SlotPageViewModel
     {
         Variants.Clear();
         _variantOwner = null;
-        if (slot is { IsBank: true, IsAttached: true, Pkm: { } pk } && !CoreAdapter.IsEmpty(pk))
+        if (slot is { IsBank: true, BankBox.IsExternal: false, Pkm: { } pk } && !CoreAdapter.IsEmpty(pk) && (slot.IsAttached || BankLinks.GetVariantFiles(pk).Count > 0))
         {
             _variantOwner = pk;
             foreach (var v in BankLinks.GetVariants(pk))
@@ -325,13 +326,13 @@ public sealed class BankPageViewModel : SlotPageViewModel
             ShowVariants(null); // a selecao some junto com os slots
         if (CurrentBox is not { } box || _bank is null)
             return;
-        var data = BankStorage.ReadBox(box);
+        var data = BankStorage.ReadStates(box);
         for (int i = 0; i < BankStorage.SlotsPerBox; i++)
         {
             var s = SlotViewModel.ForBank(box, _bank, i);
-            s.LoadEntity(data[i]);
-            s.IsAttached = !box.IsExternal && BankLinks.IsAttached(data[i]);
-            if (s.IsAttached && BankLinks.Find(data[i]!) is { } link)
+            s.LoadState(data[i]);
+            s.IsAttached = !box.IsExternal && BankLinks.IsAttached(s.Pkm);
+            if (s.IsAttached && BankLinks.Find(s.Pkm!) is { } link)
                 s.AttachInfo = $"Anexado a {link.SaveName}"
                     + (link.LastSync is { } t ? $" · atualizado em {t:dd/MM/yyyy HH:mm}" : " · ainda não atualizado")
                     + (link.Variants.Count > 0 ? $" · variantes: {string.Join(", ", link.Variants.Select(v => v.ToUpperInvariant()))}" : "")
@@ -375,11 +376,13 @@ public sealed class BankPageViewModel : SlotPageViewModel
     {
         if (_bank is null || Banks.Count <= 1)
             return;
-        var count = BankStorage.CountBank(_bank);
+        var bank = _bank;
+        var before = BankStorage.Contents(BankStorage.BankFolder(bank));
+        var count = Math.Max(BankStorage.CountBank(bank), before.Count); // um arquivo fora da numeracao tambem seria apagado
         if (!await _confirm("Excluir banco?", $"O banco \"{_bank}\" e todas as caixas dele serão apagados ({count} Pokémon). Isso não pode ser desfeito.", "Excluir banco"))
             return;
-        BankStorage.DeleteBank(_bank);
-        _bank = null;
+        if (Delete(before, BankStorage.BankFolder(bank), () => BankStorage.DeleteBank(bank)))
+            _bank = null;
         Reload();
     }
 
@@ -404,11 +407,32 @@ public sealed class BankPageViewModel : SlotPageViewModel
     {
         if (CurrentBox is not { } box || Boxes.Count <= 1)
             return;
-        var count = Slots.Count(s => !s.IsEmpty);
+        var before = BankStorage.Contents(box.Folder); // do disco: a tela pode estar velha, e um arquivo ilegivel ou fora da numeracao tambem seria apagado
+        var count = before.Count;
         if (count > 0 && !await _confirm("Excluir caixa?", $"A caixa \"{box.Name}\" tem {count} Pokémon, que serão apagados. Isso não pode ser desfeito.", "Excluir caixa"))
             return;
-        BankStorage.DeleteBox(box);
+        Delete(before, box.Folder, () => BankStorage.DeleteBox(box));
         ReloadBoxes();
+    }
+
+    /// <summary>Apaga so se a pasta ainda e a que foi contada na pergunta.</summary>
+    private bool Delete(IReadOnlyList<string> before, string folder, Action delete)
+    {
+        if (!BankStorage.Contents(folder).SequenceEqual(before))
+        {
+            _status("O conteúdo mudou enquanto a pergunta estava aberta. Nada foi apagado: confira e tente de novo.");
+            return false;
+        }
+        try
+        {
+            delete();
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _status($"Não foi possível excluir do Bank: {FriendlyError.Text(ex)}.");
+            return false;
+        }
     }
 }
 

@@ -14,7 +14,9 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
     public static SlotViewModel ForBank(BankBox box, string bankName, int slot) => new(-2, slot) { BankBox = box, BankName = bankName };
 
     /// <summary>Slot de caixa do segundo save (painel "Outro save" da pagina Bank).</summary>
-    public static SlotViewModel ForOther(SaveFile sav, int box, int slot) => new(box, slot) { OtherSave = sav };
+    public static SlotViewModel ForOther(SaveFile sav, int box, int slot, string? name = null) => new(box, slot) { OtherSave = sav, OtherName = name };
+    /// <summary>Nome do arquivo do segundo save, para as perguntas dizerem de qual save se fala.</summary>
+    public string? OtherName { get; private init; }
 
     /// <summary>Segundo save deste slot (null = save principal ou bank).</summary>
     public SaveFile? OtherSave { get; private init; }
@@ -62,7 +64,10 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
 
     public bool IsEmpty => Pkm is null || CoreAdapter.IsEmpty(Pkm);
     /// <summary>Espécie que o PKHeX não conhece (ROM modificada): conta como vazio na tela, mas não é uma vaga.</summary>
-    public bool IsUnknown => Pkm is not null && CoreAdapter.IsUnknown(Pkm);
+    public bool IsUnknown => _unreadable || (Pkm is not null && CoreAdapter.IsUnknown(Pkm));
+    private bool _unreadable;
+    /// <summary>Bank: o arquivo que a tela esta mostrando (<see cref="BankSlotState.Stamp"/>); null = nao deu para ler.</summary>
+    public string? Stamp { get; private set; }
     public bool IsFree => IsEmpty && !IsUnknown;
     public bool HasLabel => !IsFree;
     public string Title => IsUnknown ? Loc.T("Desconhecido") : IsEmpty ? "" : IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(Pkm!.Species);
@@ -78,7 +83,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
     public bool IsLegalBad => IsLegal == false;
     private string _summary = "";
     /// <summary>Resumo do hover, igual ao do PKHeX (set + encontro).</summary>
-    public string Tooltip => IsUnknown ? Loc.T(CoreAdapter.UnknownBlocked) : IsEmpty ? "Vazio" : _summary;
+    public string Tooltip => IsUnknown ? Loc.T(IsBank ? BankStorage.UnreadableSlot : CoreAdapter.UnknownBlocked) : IsEmpty ? "Vazio" : _summary;
     /// <summary>Nome para o leitor de tela: posição, Pokémon, nível e os avisos que aparecem como símbolo.</summary>
     public string Accessible => IsFree ? $"{Position} · {Loc.T("Slot vazio")}"
         : string.Join(" · ", ((string[])[Position, Title, Subtitle, IsShiny ? "Shiny" : "", IsLegalBad ? Loc.T("Ilegal") : ""]).Where(t => t.Length > 0));
@@ -90,7 +95,7 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
     public string Nickname => IsEmpty ? "" : Pkm!.IsNicknamed ? Pkm.Nickname : "";
     public bool HasNickname => Nickname.Length > 0;
     public string Location => IsBank ? $"bank {BankName} › {BankBox!.Name}, slot {Slot + 1}"
-        : IsOther ? $"{CoreAdapter.GetGameName(OtherSave!)} ({OtherSave!.OT}), caixa {Box + 1}, slot {Slot + 1}"
+        : IsOther ? $"{OtherName ?? OtherSave!.OT} ({CoreAdapter.GetGameName(OtherSave!)}), caixa {Box + 1}, slot {Slot + 1}"
         : IsParty ? $"equipe, posição {Slot + 1}" : $"caixa {Box + 1}, slot {Slot + 1}";
 
     /// <summary>
@@ -142,6 +147,14 @@ public sealed class SlotViewModel(int box, int slot) : ViewModelBase
         Sprite = IsParty ? SpriteService.GetSprite(pk) : SpriteService.GetSprite(pk, sav, Box, Slot);
         foreach (var p in (string[])[nameof(IsEmpty), nameof(IsUnknown), nameof(IsFree), nameof(HasLabel), nameof(Title), nameof(Subtitle), nameof(Accessible), nameof(Tooltip), nameof(IsShiny), nameof(IsEgg), nameof(Nickname), nameof(HasNickname), nameof(Gender), nameof(IsMale), nameof(IsFemale), nameof(BallSprite), nameof(TypeGlow)])
             Raise(p);
+    }
+
+    /// <summary>Carrega o que o bank tem neste slot, guardando de qual arquivo veio.</summary>
+    public void LoadState(BankSlotState state)
+    {
+        Stamp = state.Stamp;
+        _unreadable = !state.IsFree && !state.IsReadable;
+        LoadEntity(state.IsReadable ? state.Pkm : null);
     }
 
     /// <summary>Carrega um Pokemon do bank (no formato original dele) neste slot.</summary>

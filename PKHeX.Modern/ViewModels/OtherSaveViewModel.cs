@@ -55,9 +55,29 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
         Raise(nameof(RedoTip));
     }
 
+    /// <summary>Desfazer/refazer que envolve o Bank pode falhar (arquivo em uso): avisa, e nada muda.</summary>
+    public Action<Exception>? StepFailed { get; set; }
+    /// <summary>O Bank mudou junto com o desfazer ou com o fechamento deste painel.</summary>
+    public Action<IReadOnlyList<BankReturn>>? BankChanged { get; set; }
+
+    private string? Step(Func<string?> step)
+    {
+        try
+        {
+            var what = step();
+            if (what is not null) BankChanged?.Invoke([]);
+            return what;
+        }
+        catch (Exception ex)
+        {
+            StepFailed?.Invoke(ex);
+            return null;
+        }
+    }
+
     private void Undo()
     {
-        if (History?.Undo() is not { } what)
+        if (Step(() => History?.Undo()) is not { } what)
             return;
         MarkDirty();
         LoadBox();
@@ -67,7 +87,7 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
 
     private void Redo()
     {
-        if (History?.Redo() is not { } what)
+        if (Step(() => History?.Redo()) is not { } what)
             return;
         MarkDirty();
         LoadBox();
@@ -128,7 +148,8 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
                 SaveCommand.NotifyCanExecuteChanged();
         }
     }
-    public void MarkDirty() => IsDirty = true;
+    public void MarkDirty() { IsDirty = true; _changes++; }
+    private int _changes;
 
     private int _boxIndex;
     public int BoxIndex
@@ -147,15 +168,21 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
     /// <summary>Abre um save neste painel. Nao aceita o mesmo arquivo do save principal.</summary>
     public async Task OpenAsync(string path, string? mainPath = null)
     {
+        await FinishSavingAsync();
         if (IsDirty && !await _confirm("Descartar alterações?", $"O save {FileName} tem alterações que ainda não foram gravadas.", "Descartar"))
         {
             _selectedOption = Options.FirstOrDefault(o => o.Path == FilePath);
             Raise(nameof(SelectedOption));
             return;
         }
-        if (mainPath is not null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(mainPath), StringComparison.OrdinalIgnoreCase))
+        if (mainPath is not null && StoredPokemon.SameSource(path, mainPath))
         {
             _status("Esse save já está aberto no painel da direita. Escolha outro.");
+            return;
+        }
+        if (IsOpenInTab?.Invoke(path) == true)
+        {
+            _status("Esse save já está aberto em outra aba. Feche a aba ou escolha outro.");
             return;
         }
         var sav = await Task.Run(() => PokedexService.TryRead(path));
@@ -164,6 +191,8 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
             _status($"{Path.GetFileName(path)} não foi reconhecido como save.");
             return;
         }
+        await FinishSavingAsync();
+        var returned = BankVault.Closed(History); // o save anterior sai do painel
         Sav = sav;
         FilePath = path;
         IsDirty = false;
@@ -176,7 +205,11 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
         CloseCommand.NotifyCanExecuteChanged();
         LoadBox();
         _status($"Outro save aberto: {GameName}. Arraste Pokémon entre os dois saves; depois salve cada um.");
+        if (returned.Count > 0) BankChanged?.Invoke(returned);
     }
+
+    /// <summary>O arquivo ja esta aberto numa aba (o ultimo dos dois a salvar apagaria o que o outro gravou).</summary>
+    public Func<string, bool>? IsOpenInTab { get; set; }
 
     /// <summary>Opcao de abrir pelo seletor (usada pelo botao "Abrir arquivo...").</summary>
     public string? MainPath { get; set; }
@@ -194,7 +227,7 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
             return;
         for (int i = 0; i < Sav.BoxSlotCount; i++)
         {
-            var s = SlotViewModel.ForOther(Sav, BoxIndex, i);
+            var s = SlotViewModel.ForOther(Sav, BoxIndex, i, FileName);
             s.Load(Sav);
             Slots.Add(s);
         }
@@ -205,18 +238,42 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
         SlotsLoaded?.Invoke();
     }
 
+    /// <summary>Android: entrega no documento original (<see cref="MainViewModel.DocumentFor"/>).</summary>
+    public Func<string, Func<byte[], Task>?>? DocumentFor { get; set; }
+
+    /// <summary>Espera uma gravacao em andamento no mesmo arquivo (outro save do mesmo .zip).</summary>
+    public Func<string, Task>? WaitForFile { get; set; }
+
     /// <summary>Grava no arquivo (o arquivo anterior vai para os backups).</summary>
-    public async Task SaveAsync()
+    public Task SaveAsync() => _saving is { IsCompleted: false } ? _saving : _saving = WriteAsync();
+    private Task? _saving;
+    public Task FinishSavingAsync() => _saving ?? Task.CompletedTask;
+
+    private async Task WriteAsync()
     {
         if (Sav is null || FilePath is null)
             return;
         try
         {
-            var backup = SaveBackup.BeforeOverwrite(ZipSaves.FileOf(FilePath), "Salvar", CoreAdapter.GetVersionName(Sav.Version));
-            var sav = Sav;
-            var path = FilePath;
-            await Task.Run(() => CoreAdapter.ExportSave(sav, path));
-            IsDirty = false;
+            await (WaitForFile?.Invoke(FilePath) ?? Task.CompletedTask);
+            // Copia feita aqui, na thread da tela: o que mudar durante a gravacao nao entra nela e continua pendente.
+            var (sav, path, changes, pass) = (Sav.Clone(), FilePath, _changes, BankVault.Capture(History));
+            var data = await Task.Run(() => CoreAdapter.BuildSaveFile(sav, path));
+            var deliver = DocumentFor?.Invoke(path); // Android: o arquivo do usuario e o documento, e nao a copia do app
+            var backup = SaveBackup.BeforeOverwrite(ZipSaves.FileOf(path), "Salvar", CoreAdapter.GetVersionName(sav.Version));
+            pass.Begin(ZipSaves.FileOf(path), data, remote: deliver is not null);
+            try
+            {
+                if (deliver is not null) await deliver(data);
+                else await Task.Run(() => CoreAdapter.WriteSaveFile(path, data));
+            }
+            catch (Exception ex)
+            {
+                pass.Abort(deliver is not null && SafeFile.IsIntact(ex));
+                throw;
+            }
+            pass.Confirm();
+            if (changes == _changes) IsDirty = false;
             _status($"{FileName} salvo." + (backup is not null ? $" Backup do arquivo anterior: {Path.GetFileName(backup)}." : ""));
         }
         catch (Exception ex)
@@ -225,10 +282,13 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
         }
     }
 
-    private async Task CloseAsync()
+    public async Task CloseAsync()
     {
+        await FinishSavingAsync();
         if (IsDirty && !await _confirm("Fechar sem salvar?", $"O save {FileName} tem alterações que ainda não foram gravadas.", "Fechar sem salvar"))
             return;
+        await FinishSavingAsync();
+        var returned = BankVault.Closed(History);
         Sav = null;
         FilePath = null;
         IsDirty = false;
@@ -239,5 +299,6 @@ public sealed class OtherSaveViewModel : SlotPageViewModel
         foreach (var p in (string[])[nameof(HasSave), nameof(HasNoSave), nameof(GameName), nameof(FileName), nameof(SelectedOption), nameof(BoxName), nameof(BoxLabel)])
             Raise(p);
         CloseCommand.NotifyCanExecuteChanged();
+        if (returned.Count > 0) BankChanged?.Invoke(returned);
     }
 }

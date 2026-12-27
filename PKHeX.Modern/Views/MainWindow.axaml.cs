@@ -88,6 +88,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    protected override void OnClosed(System.EventArgs e)
+    {
+        base.OnClosed(e);
+        Services.BankVault.CloseAll();
+    }
+
     /// <summary>Teclas sem nada focado chegam na janela: repassa para os atalhos da MainView.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {

@@ -9,6 +9,14 @@ Formato: "## versão — data", "### seção", "- item".
 
 ## Próxima versão
 
+### 🏦 Bank mais seguro
+- **Desfazer e fechar sem salvar valem para os dois lados:** ao mover um Pokémon entre o Bank e um save, o original fica guardado até o save ser gravado. Desfazer, fechar sem salvar ou o app ser encerrado no meio devolvem ao Bank o que saiu dele, com todos os dados.
+- **Nada é gravado sobre um arquivo que mudou:** se outra janela, outro programa ou uma pasta sincronizada mudar o Bank, o app percebe, atualiza a tela e não move nada. Um arquivo que ele não consegue ler fica protegido.
+- **Gravação tudo ou nada:** mover, trocar, ordenar e transferir em lote só valem quando tudo foi gravado. Se faltar espaço ou o arquivo estiver em uso, a origem e o destino continuam como estavam. Os saves também são gravados assim.
+- **Recuperação depois de uma queda:** antes de mudar um save, o app anota o que vai gravar. Se ele for encerrado no meio, a próxima abertura confere o arquivo e devolve ao Bank o que não chegou, inclusive entre dois saves.
+- **Origem e destino com o nome do arquivo:** a prévia da transferência diz de qual arquivo para qual arquivo o Pokémon vai, mesmo com dois saves do mesmo jogo ou uma ROM modificada.
+- **Mais espaço no celular:** a Pokédex, a Pesquisa e a página Jogo abrem já com a lista à vista, e o editor, com os campos. Filtros, resumo e ficha ficam em botões.
+
 ### 💾 Saves
 - **Comparar dois saves:** na página Saves, clique em ⚖ em dois cartões para ver os saves lado a lado: tempo de jogo, dinheiro, insígnias, Pokédex, shinies e os Pokémon que só um deles tem.
 - **O que mudou em cada backup:** os cartões da lista de backups mostram o que há de novo desde o anterior (horas de jogo, shinies, espécies, insígnias, Pokédex e dinheiro), para escolher qual restaurar sem abrir um por um.
@@ -32,6 +40,7 @@ Formato: "## versão — data", "### seção", "- item".
 
 ### 🔧 Correções
 - **Arrastar com o dedo:** agora dá para segurar um Pokémon da equipe e levá-lo para a caixa; antes, o app tratava o movimento como rolagem. A lista também não rola mais no meio do arraste, e rolar devagar não liga mais a seleção sozinho.
+- **Trocar de caixa durante o arraste:** num aparelho lento, parar sobre a seta podia passar várias caixas de uma vez. Agora cada caixa aparece antes de passar para a próxima.
 - **Vaga no meio da equipe:** arrastar um Pokémon da equipe para uma vaga antes dele agora ocupa a vaga; antes, ele ia para o fim da fila e a vaga continuava.
 - **Pokémon de ROMs modificadas:** uma espécie que o PKHeX não reconhece aparecia como slot vazio, e dava para gravar por cima dela. Agora ela aparece como “Desconhecido” e fica protegida.
 - **Cor de destaque no tema claro:** botões, caixas de marcar e controles deslizantes ficavam azuis ao passar o mouse ou apertar. Agora seguem a cor escolhida.
@@ -39,6 +48,7 @@ Formato: "## versão — data", "### seção", "- item".
 - **Botão Voltar no Android:** agora ele fecha a comparação de Pokémon, a paleta de comandos, a vitrine e o QR; antes, voltava na tela que estava por baixo.
 - **Edição não aplicada:** mover, ordenar, excluir, desfazer ou editar em lote com uma edição aberta podia descartá-la sem avisar. Agora o app pergunta antes.
 - **Apelido no Modo legal:** um apelido digitado podia voltar ao nome da espécie sem aviso. Agora ele é mantido.
+- **Salvar no Android:** o save só conta como salvo depois que o arquivo escolhido foi gravado e conferido, e o que você muda durante a gravação continua por salvar. “Salvar este save” e “Gravar dentro do .zip” gravavam só a cópia do app; agora chegam ao arquivo original.
 - **Erro ao salvar:** a mensagem diz o que falhou e se o arquivo antigo continua intacto, e oferece Salvar como ou tentar de novo.
 - **Comparar com o backup:** na Gen 1 e 2, dois Pokémon diferentes podiam contar como o mesmo, e um backup ilegível podia aparecer como igual ao save. Os dois casos foram corrigidos.
 

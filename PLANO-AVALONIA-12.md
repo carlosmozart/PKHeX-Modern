@@ -86,7 +86,7 @@ Esboços de distribuição, com liberdade para ajustar medidas conforme os teste
 
 ### B3. Acessibilidade e critérios visuais
 
-- [x] Meta de projeto para botões primários de toque de 48 × 48 unidades lógicas úteis após o layout. Amplie a área clicável sem ampliar todos os ícones. Para grades densas, meça cada slot, reorganize colunas ou permita rolagem. Documente exceções e disponibilize alternativa de seleção precisa.
+- [x] Meta de projeto para botões primários de toque de 48 × 48 unidades lógicas úteis após o layout. Amplie a área clicável sem ampliar todos os ícones. Para grades densas, meça cada slot, reorganize colunas ou permita rolagem. Documente exceções e disponibilize alternativa de seleção precisa. *Reaberto em 26/12 pela revisão do Codex e refeito: a verificação só cobria Início, Caixas e Bank. Agora a `Adaptive` mede todas as páginas; caixas de marcar e botões de opção têm 48 de largura no toque. Exceção documentada: slots compactos (pelo menos 48 de largura; altura mínima de 40 em 892×412 e de 32 em 800×360), com “Selecionar” como alternativa.*
 - [x] Preserve foco visível, Tab, Shift+Tab, setas, Enter e Esc. Forneça nomes acessíveis para ações com apenas ícone. Nenhuma função essencial pode depender de hover, cor ou gesto oculto. Associe texto ou símbolo a sucesso, erro, seleção, alterações pendentes e bloqueio.
 - [x] Verifique contraste nos temas claro e escuro, fonte Pokémon GB, caracteres chineses, ♂/♀, estrelas e ícones. Teste textos ampliados e nomes longos. Reticências são aceitáveis se houver acesso ao texto completo por toque ou teclado. Nenhuma ação primária pode ficar cortada, sobreposta ou atrás do teclado.
 
@@ -125,19 +125,19 @@ Esboços de distribuição, com liberdade para ajustar medidas conforme os teste
 
 ### C4. Bank e inspetor reutilizável
 
-- [x] Torne origem, destino, jogo, arquivo, caixa e vagas explícitos. No compacto, alternar qual grade está visível não deve inverter a direção da operação. Diferencie Mover de Copiar. Indique quantidade, destino efetivo e bloqueios antes de confirmar. Teste Bank ↔ save, outro save, caixas cheias, anexos e variantes.
+- [x] Torne origem, destino, jogo, arquivo, caixa e vagas explícitos. No compacto, alternar qual grade está visível não deve inverter a direção da operação. Diferencie Mover de Copiar. Indique quantidade, destino efetivo e bloqueios antes de confirmar. Teste Bank ↔ save, outro save, caixas cheias, anexos e variantes. *Reaberto em 26/12 pela revisão do Codex e refeito: a prévia mostra o arquivo, ou ZIP › arquivo, com o mínimo de pasta que distingue dois saves iguais, e “ROM modificada”. `Transfers`, seção 9, nos quatro idiomas.*
 - [x] Reutilize `BankDetailsViewModel`, editor de Pokémon e serviços de sprites. Crie uma visão resumida compartilhada por Caixas, Equipe, Bank e Pesquisa. Mostre sprite, espécie, nível, origem, tipos, shiny, legalidade e localização. Expanda para habilidade, natureza, golpes e IVs. Disponibilize Editar apenas quando permitido pela origem.
 - [x] Use barras ou valores de IV com rótulos legíveis. Exiba soma e Hidden Power apenas onde os dados e mecânicas fizerem sentido. Respeite DVs e regras por geração. Preserve localização do resultado, caminho de volta e dados não aplicados. Descarte resultados assíncronos de seleções anteriores.
 
 ### C5. Prévia de transferência
 
 - [x] Revise a confirmação existente em `ViewModels/MainViewModel.cs` e `Services/PokemonDiff.cs`, `Services/CoreAdapter.cs`, `ViewModels/LivingDexViewModel.Apply.cs` e `ChangePreview`. Reutilize a conversão e o resumo de lote. Não crie um segundo conversor, não flexibilize a recusa de espécies ou formas ausentes.
-- [x] Apresente origem e destino, operação, campos preservados relevantes, mudanças de antes para depois, perdas e bloqueios. Destaque perdas primeiro. Permita expandir detalhes por Pokémon em lote. Só liste efeitos comprovados pelo resultado real da conversão. Se nada mudou, preserve o fluxo rápido atual.
-- [x] Prévia e cancelamento não alteram save, Bank, anexos ou histórico. Confirme o mesmo candidato apresentado, revalidando origem, destino, vagas e edição pendente. Se algo mudou, refaça a prévia. Teste conversão sem mudanças, perda de golpe, espécie recusada, lote misto, cancelamento e desfazer. Não prometa desfazer quando a operação não suportar isso.
+- [x] Apresente origem e destino, operação, campos preservados relevantes, mudanças de antes para depois, perdas e bloqueios. Destaque perdas primeiro. Permita expandir detalhes por Pokémon em lote. Só liste efeitos comprovados pelo resultado real da conversão. Se nada mudou, preserve o fluxo rápido atual. *Reaberto em 26/12 pela revisão do Codex e refeito: ver o item de C4; em lote, cada origem aparece com o próprio arquivo.*
+- [x] Prévia e cancelamento não alteram save, Bank, anexos ou histórico. Confirme o mesmo candidato apresentado, revalidando origem, destino, vagas e edição pendente. Se algo mudou, refaça a prévia. Teste conversão sem mudanças, perda de golpe, espécie recusada, lote misto, cancelamento e desfazer. Não prometa desfazer quando a operação não suportar isso. *Reaberto em 26/12 pela revisão do Codex e refeito: a tela é comparada com o disco antes de perguntar e de novo antes de gravar; dois erros de leitura não valem como igualdade; a gravação é tudo ou nada; desfazer e fechar sem salvar valem para os dois lados. Suíte `BankSafety`.*
 
 ### C6. Pokédex, filtros e comparação de saves
 
-- [x] Mantenha busca, escopo, progresso e filtros mais usados visíveis. Agrupe os avançados em painel expansível com contador de ativos e Limpar filtros. Preserve Living Dex, Origin Dex, formas, gênero, Nuzlocke e escolha entre save e coleção. Diferencie filtros de ações que escrevem na Pokédex.
+- [x] Mantenha busca, escopo, progresso e filtros mais usados visíveis. Agrupe os avançados em painel expansível com contador de ativos e Limpar filtros. Preserve Living Dex, Origin Dex, formas, gênero, Nuzlocke e escolha entre save e coleção. Diferencie filtros de ações que escrevem na Pokédex. *Reaberto em 26/12 pela revisão do Codex e refeito: no celular, resumo, ações e filtros viraram botões, e as espécies aparecem ao abrir, também em 800×360.*
 - [x] Em `Views/SaveCompareView.axaml` adapte a coluna de rótulos fixa para larguras pequenas. Mantenha os dois arquivos identificáveis durante rolagem, destaque somente diferenças relevantes e ofereça alternância entre os lados quando duas colunas ficarem ilegíveis. Preserve a indicação de que a comparação lê o arquivo gravado, sem mudanças pendentes.
 - [x] Diferencie Visualizar de Restaurar. Na lista de backups, mostre os indicadores mais importantes e uma ação acessível para expandir o restante, inclusive por toque. Não dependa exclusivamente do tooltip.
 
@@ -167,7 +167,7 @@ Inclua a apresentação inicial nos protótipos de B1. O primeiro objetivo é qu
 ### C9. Editor simplificado e avançado
 
 - [x] Em `Views/PokemonEditorView.axaml` e `ViewModels/PokemonEditorViewModel.cs`, ofereça uma alternância visível entre Básico e Avançado usando o mesmo estado de edição. Para perfis novos, comece em Básico. Para os existentes, preserve o editor completo até escolha explícita. Lembre a preferência. O modo do editor deve ser independente do layout Touch ou Desktop e do Modo legal.
-- [x] Em Básico, priorize identificação, apelido, nível, natureza, habilidade, item, golpes e situação de legalidade. Mostre apenas campos suportados pelo jogo. Em Avançado, mantenha as abas e recursos atuais, incluindo IVs, EVs, encontro, treinador e dados técnicos. Mostre uma indicação de como acessar os demais campos.
+- [x] Em Básico, priorize identificação, apelido, nível, natureza, habilidade, item, golpes e situação de legalidade. Mostre apenas campos suportados pelo jogo. Em Avançado, mantenha as abas e recursos atuais, incluindo IVs, EVs, encontro, treinador e dados técnicos. Mostre uma indicação de como acessar os demais campos. *Reaberto em 26/12 pela revisão do Codex e refeito: no celular, o cabeçalho ficou compacto (o resto em “Ficha ▾”) e há campo editável visível sem rolar, também em 800×360.*
 - [x] A alternância deve preservar o clone, alterações não aplicadas, validações, desfazer e refazer. Se uma pendência em campo oculto impedir a gravação, explique o motivo e ofereça Ir ao campo. Teste ida e volta com mudanças nos dois modos, inclusive um Pokémon de geração antiga. Nenhum campo oculto pode ser zerado ou alterado por alternar modo.
 
 ### C10. Ações consistentes, erros orientativos e retorno imediato
@@ -237,7 +237,7 @@ pwsh -NoProfile -File $runner Home Palette OpenGuard Diagnostics Updates ChangeP
 
 ### D3. Documentação e validação final
 
-- [x] Atualize `Services/HelpContent.cs` para funcionalidades e gestos novos. Registre mudanças nos quatro CHANGELOGs em Próxima versão com a mesma ordem e quantidade de itens. Acrescente traduções no fim de `Assets/lang/en.json`, `es.json` e `zh-Hans.json`, sem reformatar, mesmas chaves e ordem, glossários e variáveis preservados. Confira cobertura da fonte chinesa. Não baixe fontes sem permissão.
+- [x] Atualize `Services/HelpContent.cs` para funcionalidades e gestos novos. Registre mudanças nos quatro CHANGELOGs em Próxima versão com a mesma ordem e quantidade de itens. Acrescente traduções no fim de `Assets/lang/en.json`, `es.json` e `zh-Hans.json`, sem reformatar, mesmas chaves e ordem, glossários e variáveis preservados. Confira cobertura da fonte chinesa. Não baixe fontes sem permissão. *Reaberto em 26/12 pela revisão do Codex e refeito: duas chaves repetidas no `en.json` removidas (mesmo valor); as 23 chaves retiradas na primeira entrega foram conferidas e não são mais usadas. 34 textos novos nos três dicionários.*
 - [x] Atualize `CONTINUAR.md` com decisões de layout, testes e limitações. Altere o roadmap somente para refletir o que foi entregue. Não marque validações físicas como realizadas por inferência.
 - [x] Verifique espaço livre antes dos builds. Rode a suíte completa sozinha, sem outra compilação simultânea. Execute os comandos abaixo um por vez. Confirme código de saída e resumo de cada etapa. Use os caminhos locais equivalentes se o PC mudou.
 
@@ -301,7 +301,7 @@ Entregue o SHA de partida, resumo do diff por lote, arquivos novos, decisões qu
 |---|---|---|
 | Escala da interface | 0,66 | 1 |
 | Slots da caixa visíveis | cerca de uma fileira e meia | os 30 (também em 800×360) |
-| Alvos menores que 48 em Início, Caixas e Bank | metade com 19 ou menos | nenhum, fora os slots |
+| Alvos menores que 48 em Início, Caixas e Bank | metade com 19 ou menos | nenhum, fora os slots (em Treinador e Jogo havia seis, corrigidos na segunda rodada) |
 | Primeira tela da comparação, 1.200 × 1.200 Pokémon | 1.679 ms | 522 ms |
 
 **Onde revisar com mais atenção**
@@ -311,6 +311,34 @@ Entregue o SHA de partida, resumo do diff por lote, arquivos novos, decisões qu
 - *Tradução:* espanhol e chinês novos não passaram por revisão nativa.
 
 **Ainda sem validação nativa:** celular (gestos, teclado virtual, recorte de câmera, segundo plano, Activity recriada, retorno do navegador), Linux, macOS e seletor de arquivos real no Windows.
+
+### Segunda rodada: correções da revisão do Codex (26/12/2026)
+
+Base: `9abbbcf08`. Relato completo em `RETORNO-REVISAO-AVALONIA-12.md`. Nada foi commitado nem publicado.
+
+| Ponto da revisão | Estado | Onde | Prova |
+|---|---|---|---|
+| 1. Tela velha apagava o Pokémon atual do Bank | Corrigido | `BankStorage.Probe`, `SlotViewModel.Stamp`, `MainViewModel.IsStale` e `HasStaleMarks` | `BankSafety` |
+| 2. Substituição destrutiva quando a gravação falha | Corrigido | `SafeFile`, `BankTransaction`, `BankVault` | `BankSafety`: falha e encerramento em cada passo do disco |
+| 3. Desfazer voltava só um lado | Corrigido | `BankVault` (`.guardados`), `SlotHistory`, `MainViewModel`, `OtherSaveViewModel` | `BankSafety`, `Transfers` |
+| 4. Destino mal identificado | Corrigido | `MainViewModel.TransferGuard.SaveName` | `Transfers`, seção 9 |
+| 5. Alvos de toque, editor e Pokédex | Corrigido | `Styles.axaml`, `App.axaml`, `MainView.axaml`, `PokemonEditorView.axaml` | `Adaptive`, `evidencias/revisao/` |
+| Traduções | Conferido | `Assets/lang` | `Language`, `LanguageEs`, `LanguageZh` |
+
+**Resultados:** 87 suítes em Release, quatro por vez: 86 passaram, e a `Home` passou depois de corrigida a espera do próprio teste. Desktop Release e Android Debug com 0 erros e 0 avisos. Nenhum arquivo do upstream alterado.
+
+Continuam abertos o teste com uma pessoa iniciante (D1.1) e a validação em Android, Linux e macOS reais (D2).
+
+### Terceira rodada: gravações interrompidas (27/12/2026)
+
+Relato completo em `RETORNO-SEGUNDA-REVISAO.md`. Nada foi commitado nem publicado.
+
+| Ponto da segunda revisão | Estado | Onde | Prova |
+|---|---|---|---|
+| 1. Android contava como salvo antes de o documento ser gravado | Corrigido | `MainViewModel.Saving.cs`, `MobileDocuments`, `MainView.axaml.cs` | `SaveSafety`: `doc`, `doc-misto`, `como`, `zip` |
+| 2. Queda entre gravar a origem e registrar no `BankVault` | Corrigido | `BankVault` (`SavePass`, `VaultWrite`), `OtherSaveViewModel` | `SaveSafety`: `servico`, `entre*`, `outro-bank` |
+
+**Resultados:** 88 suítes em Release: 87 passaram, e a `FirstSteps` passou depois de corrigida a espera do próprio teste. `SaveSafety` com 69 conferências. Desktop Release e Android Debug com 0 erros e 0 avisos. Nenhum arquivo do upstream alterado. Continua aberta a validação em Android, Linux e macOS reais (D2).
 
 ### Referências de produto
 

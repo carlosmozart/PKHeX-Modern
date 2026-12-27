@@ -121,30 +121,31 @@ public static class ZipSaves
     }
 
     /// <summary>Grava o save de volta na mesma entrada do zip (o resto do zip fica igual).</summary>
-    public static void Write(SaveFile sav, string path)
+    public static void Write(SaveFile sav, string path) => SafeFile.Write(FileOf(path), Build(sav, path));
+
+    /// <summary>O zip inteiro com o save novo na mesma entrada, já conferido (o arquivo no disco não muda).</summary>
+    public static byte[] Build(SaveFile sav, string path)
     {
         if (!IsZipPath(path, out var zip, out var entryName))
             throw new ArgumentException("não é um save dentro de zip", nameof(path));
         var data = sav.Write().ToArray();
-        // Grava numa copia e troca no fim: se algo falhar, o zip original fica intacto.
-        var temp = zip + ".tmp";
-        File.Copy(zip, temp, overwrite: true);
-        try
+        using var stream = new MemoryStream();
+        using (var file = File.OpenRead(zip)) file.CopyTo(stream);
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
         {
-            using (var archive = ZipFile.Open(temp, ZipArchiveMode.Update))
-            {
-                archive.GetEntry(entryName)?.Delete();
-                var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
-                entry.LastWriteTime = DateTimeOffset.Now;
-                using var stream = entry.Open();
-                stream.Write(data);
-            }
-            File.Move(temp, zip, overwrite: true);
+            archive.GetEntry(entryName)?.Delete();
+            var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+            entry.LastWriteTime = DateTimeOffset.Now;
+            using var output = entry.Open();
+            output.Write(data);
         }
-        finally
+        stream.Position = 0;
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true)) // confere antes de trocar
         {
-            if (File.Exists(temp))
-                File.Delete(temp);
+            using var written = new MemoryStream();
+            using (var input = archive.GetEntry(entryName)!.Open()) input.CopyTo(written);
+            if (!written.ToArray().AsSpan().SequenceEqual(data)) throw new IOException("a gravação não foi confirmada pelo disco");
         }
+        return stream.ToArray();
     }
 }

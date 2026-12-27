@@ -20,6 +20,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         Settings = settings ?? new AppSettings();
         BoxLocks.Settings = Settings;
+        AppTransfer.RestoreInterrupted(); // antes de qualquer leitura do Bank, que criaria um vazio no lugar
         BoxLocks.Report = message => Status = message;
         OpenLastCommand = new RelayCommand(() => { if (HasLastSave) _ = OpenAsync(Settings.LastSavePath!); });
         // Nomes do jogo (especies, golpes, itens, legalidade): no idioma da interface quando o PKHeX.Core o tem (espanhol),
@@ -70,7 +71,17 @@ public sealed partial class MainViewModel : ViewModelBase
             () => SaveOptions(SaveManager.Entries
                 .Where(e => _sav?.Metadata.FilePath is not { } open || !string.Equals(System.IO.Path.GetFullPath(e.Path), System.IO.Path.GetFullPath(open), StringComparison.OrdinalIgnoreCase))
                 .ToList()),
-            (t, m, ok) => ConfirmAsync(t, m, ok, isDanger: true), s => Status = s);
+            (t, m, ok) => ConfirmAsync(t, m, ok, isDanger: true, details: ReturnNote(OtherSave!.History)), s => Status = s)
+        {
+            IsOpenInTab = path => FindTab(path) is not null,
+            WaitForFile = FinishSavingFileAsync,
+            StepFailed = ReportStepFailed,
+            BankChanged = returned =>
+            {
+                if (returned.Count > 0) ReportReturned(returned, "Voltaram para o Bank, porque o save fechou sem ser salvo:");
+                else { Bank!.LoadBox(); ReportMoves(); }
+            },
+        };
         Bank = new BankPageViewModel(s => _ = SelectSlotAsync(s), PromptAsync,
             (t, m, ok) => ConfirmAsync(t, m, ok, isDanger: true), s => Status = s, Settings, OtherSave);
         Pokedex = new PokedexPageViewModel(Settings, (box, slot) => _ = GoToSlotAsync(box, slot),
@@ -921,6 +932,8 @@ public sealed partial class MainViewModel : ViewModelBase
             Raise(nameof(PendingText));
             if (changed) _savedOnce = !value;
             RaiseSaveState();
+            if (value && _activeTab is { } changedTab)
+                changedTab.Changes++; // uma gravacao em andamento nao inclui isto: o save continua pendente ao fim dela
             if (value)
                 InvalidateSearch(); // algo no save mudou
             else
@@ -933,16 +946,25 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Fechar o app: pergunta se algum save aberto (ou o outro save) tem alteracoes nao gravadas.</summary>
     public async Task<bool> ConfirmCloseAsync()
     {
+        foreach (var tab in OpenSaves.ToArray()) await FinishSavingAsync(tab);
+        await OtherSave.FinishSavingAsync();
         var dirty = OpenSaves.Where(t => t.IsDirty).ToList();
         if (dirty.Count > 0 && !await ConfirmAsync("Alterações não salvas",
                 dirty.Count == 1
                     ? $"{dirty[0].FileName} tem alterações que ainda não foram exportadas. Fechar o PKHeX Modern vai descartá-las."
                     : $"{dirty.Count} saves abertos têm alterações que ainda não foram exportadas. Fechar o PKHeX Modern vai descartá-las.",
-                "Descartar alterações", "Voltar", isDanger: true, details: [.. dirty.Select(t => $"● {t.FileName} ({t.Game})")]))
+                "Descartar alterações", "Voltar", isDanger: true, details: [.. dirty.Select(t => $"● {t.FileName} ({t.Game})"), .. ReturnNote([.. dirty.Select(t => t.History)])]))
             return false;
-        return !OtherSave.IsDirty || await ConfirmAsync("Outro save não salvo",
-            $"O outro save ({OtherSave.FileName}, na página Bank) tem alterações que ainda não foram gravadas.", "Fechar sem salvar", "Voltar", isDanger: true);
+        if (OtherSave.IsDirty && !await ConfirmAsync("Outro save não salvo",
+            $"O outro save ({OtherSave.FileName}, na página Bank) tem alterações que ainda não foram gravadas.", "Fechar sem salvar", "Voltar", isDanger: true, details: ReturnNote(OtherSave.History)))
+            return false;
+        BankVault.CloseAll(); // o que saiu do Bank e nao chegou ao arquivo do save volta para la
+        return true;
     }
+
+    /// <summary>Fechar sem salvar: avisa quantos Pokemon voltam para o Bank.</summary>
+    private static IReadOnlyList<string> ReturnNote(params SlotHistory?[] histories)
+        => histories.Sum(BankVault.CountPending) is > 0 and var count ? [string.Format(Loc.T("{0} Pokémon trazidos do Bank voltam para lá."), count)] : [];
 
     /// <summary>Confirma o descarte das alteracoes nao exportadas do save ativo (true = pode seguir).</summary>
     public async Task<bool> ConfirmDiscardChangesAsync(string action)
@@ -995,6 +1017,16 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             Status = string.Format(Loc.T("Aguarde: {0} ainda está abrindo."), OpeningName);
             return;
+        }
+        if (OtherSave.FilePath is { } side && StoredPokemon.SameSource(side, path))
+        {
+            // O mesmo arquivo em dois lugares: o ultimo a salvar apagaria o que o outro gravou.
+            if (OtherSave.IsDirty)
+            {
+                Status = "Esse save está aberto em “Outro save”, na página Bank, com alterações. Salve ou feche lá antes de abrir numa aba.";
+                return;
+            }
+            await OtherSave.CloseAsync();
         }
         if (!await ConfirmDiscardEditAsync())
             return;
@@ -1106,13 +1138,15 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Fecha uma aba (pergunta se houver alteracoes nao exportadas).</summary>
     public async Task CloseTabAsync(SaveTabViewModel tab)
     {
+        await FinishSavingAsync(tab);
         if (tab == _activeTab && !await ConfirmDiscardEditAsync())
             return;
         bool dirty = tab == _activeTab ? IsDirty : tab.IsDirty;
         if (dirty && !await ConfirmAsync("Fechar sem exportar?",
                 $"{tab.FileName} tem alterações que ainda não foram exportadas. Fechar a aba vai descartá-las.",
-                "Fechar sem salvar", "Voltar", isDanger: true))
+                "Fechar sem salvar", "Voltar", isDanger: true, details: ReturnNote(tab.History)))
             return;
+        var returned = BankVault.Closed(tab.History);
         int index = OpenSaves.IndexOf(tab);
         OpenSaves.Remove(tab);
         Raise(nameof(HasTabs));
@@ -1126,6 +1160,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         SaveManager.RefreshOpenMarks();
         Status = $"{tab.FileName} fechado.";
+        if (returned.Count > 0) ReportReturned(returned, "Voltaram para o Bank, porque o save fechou sem ser salvo:");
     }
 
     /// <summary>Nenhum save aberto: volta para a tela inicial (Save Manager).</summary>
@@ -1276,10 +1311,11 @@ public sealed partial class MainViewModel : ViewModelBase
             await OpenAsync(path);
             return;
         }
+        await FinishSavingAsync(tab);
         bool dirty = tab == _activeTab ? IsDirty : tab.IsDirty;
         if (dirty && !await ConfirmAsync("Recarregar save?",
                 $"{tab.FileName} mudou no disco, mas a aba tem alterações não salvas. Recarregar vai descartá-las.",
-                "Recarregar", "Manter a aba como está", isDanger: true))
+                "Recarregar", "Manter a aba como está", isDanger: true, details: ReturnNote(tab.History)))
             return;
         if (tab == _activeTab && !await ConfirmDiscardEditAsync())
             return;
@@ -1290,9 +1326,11 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         if (tab != _activeTab)
             StoreActiveTab();
+        var returned = BankVault.Closed(tab.History);
         tab.Replace(sav);
         ActivateTab(tab);
         Status = $"{tab.FileName} recarregado do disco.";
+        if (returned.Count > 0) ReportReturned(returned, "Voltaram para o Bank, porque o save fechou sem ser salvo:");
     }
 
     /// <summary>Abertura sincrona (testes): as mesmas duas partes do OpenAsync, em sequencia e sem o marcador.</summary>
@@ -1354,7 +1392,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void MarkExternallySaved() => IsDirty = false;
 
     /// <summary>A gravacao no arquivo original (Android) falhou depois da copia do app: a mudanca continua pendente.</summary>
-    public void MarkNotSaved() { IsDirty = true; Status = "A mudança ainda não chegou ao arquivo original."; }
+    public void MarkNotSaved() { BankVault.NotSaved(_history); IsDirty = true; Status = "A mudança ainda não chegou ao arquivo original."; }
 
     public string? SaveError { get; private set; }
     /// <summary>O que impediu o Salvar foi a edicao aberta (modo legal), e nao o arquivo.</summary>
@@ -1376,49 +1414,6 @@ public sealed partial class MainViewModel : ViewModelBase
         IsEditorCollapsed = false;
         IsEditorExpanded = true;
     }
-    public bool Export(string path, bool markSaved = true)
-    {
-        SaveError = null;
-        SaveBlockedByEdit = false;
-        if (_sav is null)
-            return false;
-        try
-        {
-            if (Editor is { IsModified: true } editor)
-            {
-                if (!editor.CanApply)
-                {
-                    SaveError = "A edição do Pokémon ainda não pode ser aplicada no modo legal. Corrija a legalidade ou descarte a edição antes de salvar.";
-                    SaveBlockedByEdit = true;
-                    Status = SaveError;
-                    return false;
-                }
-                editor.ApplyCommand.Execute(null);
-            }
-            ApplyPendingPages(); // mochila mudada na tela e ainda nao aplicada
-            var reason = path.Equals(CurrentSavePath, StringComparison.OrdinalIgnoreCase) ? "Salvar" : "Salvar como";
-            var backup = SaveBackup.BeforeOverwrite(ZipSaves.FileOf(path), reason, CoreAdapter.GetVersionName(_sav.Version));
-            CoreAdapter.ExportSave(_sav, path);
-            if (markSaved) IsDirty = false;
-            // Gravado pelo app: entra na linha do tempo como "Salvo no app" (não se confunde com o progresso no jogo)
-            if (_activeTab is { } saved && path.Equals(saved.Path, StringComparison.OrdinalIgnoreCase))
-                saved.Timeline = SaveTimeline.Record(saved.Path, _sav, "saved");
-            var where = ZipSaves.IsZipPath(path, out _, out _) ? ZipSaves.DisplayName(path) : path;
-            Status = backup is null
-                ? $"Salvo em {where}"
-                : $"Salvo em {where}. Backup do arquivo anterior: {System.IO.Path.GetFileName(backup)} (Saves › Backups).";
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Status = string.Format(Loc.T("Não foi possível salvar: {0}."), FriendlyError.Text(ex));
-            SaveError = Status + " " + Loc.T(FriendlyError.TargetIsIntact(ex) ? "O arquivo continua como estava, e suas mudanças continuam abertas no app."
-                : "Suas mudanças continuam abertas no app, mas o arquivo pode ter ficado incompleto: confira-o ou use o backup em Saves › Backups.");
-            CrashLog.Write(ex);
-            return false;
-        }
-    }
-
     /// <summary>Grava no save o que as paginas guardam so na tela (hoje, a mochila).</summary>
     private void ApplyPendingPages()
     {
@@ -1436,7 +1431,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// </summary>
     public bool QuickSave()
     {
-        if (QuickSavePath is not { } path)
+        if (QuickSavePath is not { } path || DocumentFor?.Invoke(path) is not null) // documento do Android: SaveToSourceAsync
             return false;
         return Export(path);
     }
@@ -1487,8 +1482,17 @@ public sealed partial class MainViewModel : ViewModelBase
     /// </summary>
     private async Task MoveWithBankAsync(SlotViewModel src, SlotViewModel dst, DropMode mode)
     {
-        if (_sav is null || src.Pkm is not { } a || src.IsEmpty)
+        if (_sav is null)
             return;
+        // A tela pode estar velha (pasta sincronizada, outra janela): o que se move e o que o usuario esta vendo, ou nada.
+        if (IsStale(src) || IsStale(dst)) { ReportTransferChanged(); return; }
+        if (src.Pkm is not { } a || src.IsEmpty)
+            return;
+        if (dst.IsUnknown)
+        {
+            Status = dst.IsBank ? BankStorage.UnreadableSlot : CoreAdapter.UnknownBlocked;
+            return;
+        }
         var b = dst.IsEmpty ? null : dst.Pkm;
         var name = src.Title;
         // Anexar: do bank para o save vai uma copia; o original fica no bank, ligado ao save.
@@ -1497,22 +1501,28 @@ public sealed partial class MainViewModel : ViewModelBase
             mode = DropMode.Copy;
         if (mode == DropMode.Copy && BlockedByHardcore(attach ? "anexar (deixa uma cópia no bank)" : "copiar Pokémon"))
             return;
+        var unchanged = WatchSlots([SlotKey(src), SlotKey(dst)]);
         if (mode != DropMode.Move && b is not null && !await ConfirmAsync("Substituir Pokémon?",
                 $"{dst.Title} ({dst.Location}) será substituído por {(mode == DropMode.Copy ? "uma cópia de " : "")}{name}.", "Substituir"))
             return;
 
         var legalNote = "";
-        var unchanged = WatchSlots([SlotKey(src), SlotKey(dst)]);
-        var kept = "Nada foi apagado da origem.";
+        bool recorded = false;
+        BankOperation? done = null;
         try
         {
             if (src.IsBank && dst.IsBank)
             {
-                BankStorage.WriteSlot(dst.BankBox!, dst.Slot, a);
+                if (!unchanged()) { ReportTransferChanged(); return; }
+                // Os arquivos vao de um lugar para o outro com os mesmos bytes, tudo ou nada.
+                var (from, to) = (BankStorage.Probe(src.BankBox!, src.Slot), BankStorage.Probe(dst.BankBox!, dst.Slot));
+                var transaction = new BankTransaction($"mover {name}");
+                if (mode != DropMode.Copy)
+                    transaction.Remove(src.BankBox!, src.Slot);
+                transaction.Write(dst.BankBox!, dst.Slot, from);
                 if (mode == DropMode.Move && b is not null)
-                    BankStorage.WriteSlot(src.BankBox!, src.Slot, b);
-                else if (mode != DropMode.Copy)
-                    BankStorage.DeleteSlot(src.BankBox!, src.Slot);
+                    transaction.Write(src.BankBox!, src.Slot, to);
+                transaction.Commit();
                 Status = $"{name} {(mode == DropMode.Copy ? "copiado" : "movido")} para {dst.Location}.";
             }
             else if (dst.IsBank)
@@ -1532,21 +1542,24 @@ public sealed partial class MainViewModel : ViewModelBase
                     Status = "A equipe precisa ter pelo menos um Pokémon (que não seja ovo).";
                     return;
                 }
-                BankStorage.WriteSlot(dst.BankBox!, dst.Slot, a.Clone()); // primeiro no bank: se falhar, o save nem muda
-                if (mode != DropMode.Copy)
+                var transaction = new BankTransaction($"guardar {name} no bank").Write(dst.BankBox!, dst.Slot, a.Clone());
+                if (mode == DropMode.Copy)
+                {
+                    transaction.Commit();
+                    Status = $"{name} copiado para o bank ({dst.Location}).";
+                }
+                else
                 {
                     _history!.Record($"guardar {name} no bank", SlotHistory.KeyOf(src.Box, src.Slot));
+                    recorded = true;
+                    done = transaction.Commit(_history); // primeiro no bank: se falhar, o save nem muda
+                    if ((back is not null ? CoreAdapter.ImportToSlot(_sav, srcInfo, back) : CoreAdapter.DeleteSlot(_sav, srcInfo)) is { } error)
+                        throw new InvalidOperationException(error);
+                    _history.Attach(done);
                     OnHistoryChanged();
-                }
-                if (back is not null)
-                    CoreAdapter.ImportToSlot(_sav, srcInfo, back);
-                else if (mode != DropMode.Copy)
-                    CoreAdapter.DeleteSlot(_sav, srcInfo);
-                if (mode != DropMode.Copy)
                     IsDirty = true;
-                Status = mode == DropMode.Copy
-                    ? $"{name} copiado para o bank ({dst.Location})."
-                    : $"{name} guardado no bank ({dst.Location}). Salve o save para tirá-lo do jogo.";
+                    Status = $"{name} guardado no bank ({dst.Location}). Salve o save para tirá-lo do jogo.";
+                }
             }
             else
             {
@@ -1561,25 +1574,27 @@ public sealed partial class MainViewModel : ViewModelBase
                 // Quem aceitou o Legalizar ja viu a previa das mudancas: nao pergunta de novo.
                 if (ReferenceEquals(converted, beforeLegalize) && !await ConfirmTransferAsync([(a, converted)], RouteOf(src, dst, mode == DropMode.Copy))) return;
                 if (!unchanged()) { ReportTransferChanged(); return; }
+                var transaction = new BankTransaction($"trazer {name} do bank");
+                if (mode == DropMode.Move && b is not null)
+                    transaction.Write(src.BankBox!, src.Slot, b.Clone());
+                else if (mode != DropMode.Copy)
+                    transaction.Remove(src.BankBox!, src.Slot);
+                if (mode != DropMode.Copy)
+                    transaction.Link(a, null); // saiu do bank: o vinculo antigo nao vale mais
+                if (attach)
+                    transaction.Link(a, BankLinks.Create(a, CurrentSavePath, SaveLabel));
                 var dstInfo = CoreAdapter.GetSlotInfo(_sav, dst.Box, dst.Slot);
                 _history!.Record($"trazer {name} do bank", SlotHistory.KeyOf(dst.Box, dst.Slot));
+                recorded = true;
                 if (CoreAdapter.ImportToSlot(_sav, dstInfo, converted) is { } error)
                 {
-                    _history.Discard();
+                    _history.Rollback();
                     Status = error;
                     return;
                 }
+                if (!transaction.IsEmpty)
+                    _history.Attach(done = transaction.Commit(_history));
                 OnHistoryChanged();
-                IsDirty = true;
-                kept = "O Pokémon chegou ao save, mas o Bank não pôde ser atualizado: o original continua lá.";
-                if (mode == DropMode.Move && b is not null)
-                    BankStorage.WriteSlot(src.BankBox!, src.Slot, b.Clone());
-                else if (mode != DropMode.Copy)
-                    BankStorage.DeleteSlot(src.BankBox!, src.Slot);
-                if (mode != DropMode.Copy)
-                    BankLinks.Detach(a); // saiu do bank: o vinculo antigo nao vale mais
-                if (attach)
-                    BankLinks.Attach(a, CurrentSavePath, SaveLabel);
                 IsDirty = true;
                 var legal = legalNote != "" ? " " + legalNote : CoreAdapter.IsLegal(converted) == false ? " Atenção: ficou ilegal depois da conversão; veja o cartão de legalidade." : "";
                 Status = attach
@@ -1589,10 +1604,22 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            ShowError(string.Format(Loc.T("A transferência com o Bank falhou: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(kept));
+            RollBack(recorded ? _history : null, done);
+            ShowError(string.Format(Loc.T("A transferência com o Bank falhou: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(NothingMoved));
         }
         Bank.LoadBox();
         RefreshSlots();
+    }
+
+    private const string NothingMoved = "Nada mudou: a origem e o destino continuam como estavam.";
+
+    /// <summary>Uma transferencia falhou no meio: o bank e o save voltam ao que eram antes dela.</summary>
+    private void RollBack(SlotHistory? history, params BankOperation?[] operations)
+    {
+        foreach (var op in operations.Reverse().OfType<BankOperation>())
+            try { BankVault.Revert(op); } catch (Exception ex) { CrashLog.Write(ex); } // os originais continuam guardados para a proxima abertura
+        history?.Rollback();
+        OnHistoryChanged();
     }
 
     /// <summary>
@@ -1678,25 +1705,45 @@ public sealed partial class MainViewModel : ViewModelBase
 
         bool mainChanges = dstSav == _sav || mode != DropMode.Copy;
         var mainSlot = dstSav == _sav ? dst : src;
-        if (mainChanges)
-            _history!.Record($"{(dstSav == _sav ? "trazer" : "enviar")} {name} {(dstSav == _sav ? "do" : "para o")} outro save", SlotHistory.KeyOf(mainSlot.Box, mainSlot.Slot));
         // O lado do outro save entra no desfazer dele.
         var otherSlot = dstSav == _sav ? src : dst;
         bool otherChanges = dstSav != _sav || mode != DropMode.Copy;
-        if (otherChanges)
-            OtherSave.History?.Record($"{(dstSav == _sav ? "enviar" : "receber")} {name}", SlotHistory.KeyOf(otherSlot.Box, otherSlot.Slot));
-        var failed = "";
+        var (srcHistory, dstHistory) = dstSav == _sav ? (OtherSave.History!, _history!) : (_history!, OtherSave.History!);
+        bool mainRecorded = false, otherRecorded = false;
+        BankOperation? sent = null, returned = null;
         try
         {
-            CoreAdapter.ImportToSlot(dstSav, dstInfo, converted);
+            if (mainChanges)
+                _history!.Record($"{(dstSav == _sav ? "trazer" : "enviar")} {name} {(dstSav == _sav ? "do" : "para o")} outro save", SlotHistory.KeyOf(mainSlot.Box, mainSlot.Slot));
+            mainRecorded = mainChanges;
+            if (otherChanges)
+                OtherSave.History!.Record($"{(dstSav == _sav ? "enviar" : "receber")} {name}", SlotHistory.KeyOf(otherSlot.Box, otherSlot.Slot));
+            otherRecorded = otherChanges;
+            // Cada save e gravado por si: ate os dois estarem no disco, os originais ficam guardados.
+            if (mode != DropMode.Copy)
+                sent = BankVault.BetweenSaves($"mover {name}", [a], srcHistory, dstHistory);
             if (back is not null)
-                CoreAdapter.ImportToSlot(srcSav, srcInfo, back);
+                returned = BankVault.BetweenSaves($"mover {dst.Title}", [b!], dstHistory, srcHistory);
+            Check(CoreAdapter.ImportToSlot(dstSav, dstInfo, converted));
+            if (back is not null)
+                Check(CoreAdapter.ImportToSlot(srcSav, srcInfo, back));
             else if (mode != DropMode.Copy)
-                CoreAdapter.DeleteSlot(srcSav, srcInfo);
+                Check(CoreAdapter.DeleteSlot(srcSav, srcInfo));
+            if (sent is not null)
+            {
+                srcHistory.Attach(Sides(sent, true, returned));
+                dstHistory.Attach(Sides(sent, false, returned));
+            }
         }
         catch (Exception ex)
         {
-            failed = FriendlyError.Text(ex);
+            RollBack(mainRecorded ? _history : null, sent, returned);
+            if (otherRecorded) OtherSave.History!.Rollback();
+            OtherSave.OnHistoryChanged();
+            OtherSave.LoadBox();
+            RefreshSlots();
+            ShowError(string.Format(Loc.T("A transferência falhou: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(NothingMoved));
+            return;
         }
         if (mainChanges)
         {
@@ -1710,14 +1757,19 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         OtherSave.LoadBox();
         RefreshSlots();
-        if (failed != "")
-        {
-            ShowError(string.Format(Loc.T("A transferência parou no meio: {0}. Confira os dois saves antes de salvar; o Desfazer de cada um volta ao estado anterior."), failed));
-            return;
-        }
         var legal = legalNote != "" ? " " + legalNote : CoreAdapter.IsLegal(converted) == false ? " Atenção: ficou ilegal depois da conversão." : "";
         Status = $"{name} {(mode == DropMode.Copy ? "copiado" : "movido")} para {dst.Location}.{legal} Salve os dois saves para gravar (Ctrl+Z desfaz o save aberto; o outro save tem ↶ próprio no painel).";
     }
+
+    private static void Check(string? error)
+    {
+        if (error is not null) throw new InvalidOperationException(error);
+    }
+
+    /// <summary>O lado de um dos saves numa transferencia entre eles (numa troca, o que foi e o que voltou).</summary>
+    private static IHistorySide Sides(BankOperation sent, bool source, BankOperation? returned) => returned is null
+        ? new BankOperation.SaveSide(sent, source)
+        : new HistorySides(new BankOperation.SaveSide(sent, source), new BankOperation.SaveSide(returned, !source));
 
     public void MoveSlot(SlotViewModel src, SlotViewModel dst, bool copy) => MoveSlot(src, dst, copy ? DropMode.Copy : DropMode.Move);
 
@@ -1833,6 +1885,9 @@ public sealed partial class MainViewModel : ViewModelBase
         if (dst is { IsBank: true, BankBox: { } bankBox })
         {
             // No bank o arquivo entra como esta (sem conversao).
+            if (IsStale(dst)) { ReportTransferChanged(); return; }
+            if (dst.IsUnknown) { Status = BankStorage.UnreadableSlot; return; }
+            var still = WatchSlots([SlotKey(dst)]);
             var raw = importedFile as PKM;
             if (importedFile is MysteryGift { IsEntity: true } bankGift)
                 raw = EncounterDatabase.ToEntity(_sav, bankGift, out _);
@@ -1843,7 +1898,17 @@ public sealed partial class MainViewModel : ViewModelBase
             }
             if (!dst.IsEmpty && !await ConfirmAsync("Substituir Pokémon?", $"{dst.Title} ({dst.Location}) será substituído pelo arquivo.", "Substituir"))
                 return;
-            BankStorage.WriteSlot(bankBox, dst.Slot, raw);
+            if (!still()) { ReportTransferChanged(); return; }
+            try
+            {
+                BankStorage.WriteSlot(bankBox, dst.Slot, raw);
+            }
+            catch (Exception ex)
+            {
+                ShowError(string.Format(Loc.T("A transferência com o Bank falhou: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(NothingMoved));
+                Bank.LoadBox();
+                return;
+            }
             Bank.LoadBox();
             Status = $"{CoreAdapter.GetSpeciesName(raw.Species)} importado para o bank ({dst.Location}).";
             return;
@@ -1927,11 +1992,22 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         if (slot is { IsBank: true, BankBox: { } bankBox })
         {
-            if (!await ConfirmAsync("Excluir do bank?", $"{name} ({slot.Location}) será apagado do bank. Isso não pode ser desfeito.", "Excluir", isDanger: true))
+            if (IsStale(slot)) { ReportTransferChanged(); return; }
+            var still = WatchSlots([SlotKey(slot)]);
+            if (!await ConfirmAsync("Excluir do bank?", $"{name} ({slot.Location}) será apagado do bank. Isso não pode ser desfeito.", "Excluir", isDanger: true, details: VariantNote(slot.Pkm!)))
                 return;
-            if (slot.Pkm is { } gone)
-                BankLinks.Detach(gone);
-            BankStorage.DeleteSlot(bankBox, slot.Slot);
+            if (!still()) { ReportTransferChanged(); return; }
+            try
+            {
+                BankStorage.DeleteSlot(bankBox, slot.Slot);
+                if (!bankBox.IsExternal) BankLinks.Forget(slot.Pkm!);
+            }
+            catch (Exception ex)
+            {
+                ShowError(string.Format(Loc.T("Não foi possível excluir do Bank: {0}."), FriendlyError.Text(ex)));
+                Bank.LoadBox();
+                return;
+            }
             _selectedSlot = null;
             Bank.LoadBox();
             RaiseSelectionChanged();
@@ -2036,6 +2112,14 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Um slot marcado: caixa do save aberto, do outro save (<see cref="Other"/>) ou do bank.</summary>
     public readonly record struct MarkKey(int Box, BankBox? Bank, int Slot, bool Other = false);
     private readonly List<MarkKey> _marks = [];
+    /// <summary>O arquivo do bank que estava no slot quando ele foi marcado.</summary>
+    private readonly Dictionary<MarkKey, string?> _markStamps = [];
+    private void AddMark(SlotViewModel s)
+    {
+        if (_marks.Contains(KeyOf(s))) return;
+        _marks.Add(KeyOf(s));
+        _markStamps[KeyOf(s)] = s.Stamp;
+    }
     private MarkKey? _markAnchor;
 
     private static MarkKey KeyOf(SlotViewModel s) => new(s.Box, s.BankBox, s.Slot, s.IsOther);
@@ -2059,11 +2143,10 @@ public sealed partial class MainViewModel : ViewModelBase
             var slots = slot.IsBank ? Bank.Slots : slot.IsOther ? OtherSave.Slots : Boxes.Slots;
             int from = Math.Min(anchor.Slot, key.Slot), to = Math.Max(anchor.Slot, key.Slot);
             foreach (var s in slots.Where(s => s.Slot >= from && s.Slot <= to && !s.IsEmpty))
-                if (!_marks.Contains(KeyOf(s)))
-                    _marks.Add(KeyOf(s));
+                AddMark(s);
         }
         else if (!_marks.Remove(key))
-            _marks.Add(key);
+            AddMark(slot);
         _markAnchor = key;
         // A selecao simples sai de cena para nao confundir (o editor fica para um Pokemon so).
         if (_selectedSlot is not null && Editor is not { IsModified: true })
@@ -2090,8 +2173,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var slots = _markAnchor is { Other: true } ? OtherSave.Slots
             : _markAnchor is { Bank: not null } || CurrentPage == Bank && _selectedSlot is { IsBank: true } ? Bank.Slots : Boxes.Slots;
         foreach (var s in slots.Where(s => !s.IsEmpty))
-            if (!_marks.Contains(KeyOf(s)))
-                _marks.Add(KeyOf(s));
+            AddMark(s);
         if (slots.FirstOrDefault(s => !s.IsEmpty) is { } first)
             _markAnchor = KeyOf(first);
         OnMarksChanged();
@@ -2102,6 +2184,7 @@ public sealed partial class MainViewModel : ViewModelBase
         if (_marks.Count == 0 && _markAnchor is null)
             return;
         _marks.Clear();
+        _markStamps.Clear();
         _markAnchor = null;
         OnMarksChanged();
     }
@@ -2143,22 +2226,28 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     private string MarkPlace(MarkKey k) => k.Bank is { } b ? $"Bank › {b.Name}"
-        : SaveOf(k) is { } s ? $"{Loc.T(k.Other ? "Outro save" : "Save aberto")} ({CoreAdapter.GetGameName(s)}) › {(k.Box < 0 ? Loc.T("Equipe") : CoreAdapter.GetBoxName(s, k.Box))}" : "";
+        : SaveOf(k) is { } s ? $"{SaveName(k.Other)} › {(k.Box < 0 ? Loc.T("Equipe") : CoreAdapter.GetBoxName(s, k.Box))}" : "";
     private string MarkLocation(MarkKey k) => k.Bank is { } b ? $"bank › {b.Name} · {k.Slot + 1}"
         : k.Other && OtherSave.Sav is { } o ? $"{OtherSave.FileName} › {CoreAdapter.GetBoxName(o, k.Box)} · {k.Slot + 1}"
         : $"{CoreAdapter.GetBoxName(_sav!, k.Box)} · {k.Slot + 1}";
+
+    /// <summary>Excluir do bank leva junto as versoes de outros jogos: a pergunta avisa.</summary>
+    private static IReadOnlyList<string> VariantNote(params PKM[] pokemon)
+        => pokemon.Sum(p => BankLinks.GetVariantFiles(p).Count) is > 0 and var n ? [string.Format(Loc.T("As variantes guardadas também serão apagadas: {0}."), n)] : [];
 
     /// <summary>Excluir os marcados. Os do save entram no desfazer (um passo so); os do bank sao apagados na hora.</summary>
     private async Task DeleteMarkedAsync()
     {
         if (_sav is null)
             return;
+        if (HasStaleMarks()) { ReportTransferChanged(); return; }
         var items = ResolveMarks();
         if (items.Count == 0)
         {
             ClearMarks();
             return;
         }
+        var unchanged = WatchSlots(items.Select(i => i.Key));
         if (!await ConfirmDiscardEditAsync()) return;
         int inBank = items.Count(i => i.Key.Bank is not null);
         var message = inBank == 0
@@ -2169,8 +2258,10 @@ public sealed partial class MainViewModel : ViewModelBase
         var details = items.Take(30).Select(i => $"{i.Name} ({MarkLocation(i.Key)})").ToList();
         if (items.Count > 30)
             details.Add($"… e mais {items.Count - 30}.");
+        details.AddRange(VariantNote([.. items.Where(i => i.Key.Bank is { IsExternal: false }).Select(i => i.Pkm)]));
         if (!await ConfirmAsync($"Excluir {items.Count} Pokémon?", message, "Excluir", isDanger: true, details: details, icon: "🗑"))
             return;
+        if (!unchanged()) { ReportTransferChanged(); return; }
 
         var fromSave = items.Where(i => i.Key.Bank is null && !i.Key.Other).ToList();
         var fromOther = items.Where(i => i.Key.Other).ToList();
@@ -2197,11 +2288,21 @@ public sealed partial class MainViewModel : ViewModelBase
                 IsDirty = true;
             OnHistoryChanged();
         }
-        foreach (var i in items.Where(i => i.Key.Bank is not null).OrderByDescending(i => i.Key.Bank!.ExternalIndex).ThenByDescending(i => i.Key.Slot))
+        var fromBank = items.Where(i => i.Key.Bank is not null).ToList();
+        if (fromBank.Count > 0)
         {
-            BankLinks.Detach(i.Pkm);
-            BankStorage.DeleteSlot(i.Key.Bank!, i.Key.Slot);
-            deleted++;
+            try
+            {
+                var transaction = new BankTransaction("excluir");
+                foreach (var i in fromBank) transaction.Remove(i.Key.Bank!, i.Key.Slot);
+                transaction.Commit();
+                deleted += fromBank.Count;
+                foreach (var i in fromBank.Where(i => !i.Key.Bank!.IsExternal)) BankLinks.Forget(i.Pkm);
+            }
+            catch (Exception ex)
+            {
+                ShowError(string.Format(Loc.T("Não foi possível excluir do Bank: {0}."), FriendlyError.Text(ex)));
+            }
         }
         Bank.LoadBox();
         RefreshSlots();
@@ -2226,6 +2327,7 @@ public sealed partial class MainViewModel : ViewModelBase
             Status = "Vários Pokémon de uma vez só vão para caixas (do save, do outro save ou do bank). Para a equipe, arraste um por vez.";
             return;
         }
+        if (HasStaleMarks() || (dst.IsBank && IsStale(dst))) { ReportTransferChanged(); return; }
         bool copy = mode == DropMode.Copy;
         var target = KeyOf(dst);
         bool InTarget(MarkKey k) => SameBox(k, target);
@@ -2236,6 +2338,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         // Anexar: todos vindo do bank para um save -> vao copias; os originais ficam no bank, ligados ao save.
         var marked = ResolveMarks();
+        var sources = marked.Where(m => m.Key.Bank is not null).ToDictionary(m => m.Key, m => BankStorage.Probe(m.Key.Bank!, m.Key.Slot));
         bool attach = Bank.AttachMode && dstSav is not null && marked.Count > 0 && marked.All(m => m.Key.Bank is { IsExternal: false });
         if (attach)
             copy = true;
@@ -2323,58 +2426,87 @@ public sealed partial class MainViewModel : ViewModelBase
         var description = $"{(copy ? "copiar" : "mover")} {moving.Count} Pokémon";
         var mainKeys = KeysFor(_sav);
         var otherKeys = KeysFor(OtherSave.Sav);
-        if (mainKeys.Count > 0)
-            _history!.Record(description, [.. mainKeys]);
-        if (otherKeys.Count > 0)
-            OtherSave.History?.Record(description, [.. otherKeys]);
-
-        var failed = "";
-        int written = 0;
+        // Tudo ou nada: primeiro o que e so do Bank (libera os slots da caixa de destino), depois o lado de cada save. Uma
+        // falha em qualquer ponto devolve os dois saves e o Bank ao que eram.
+        var operations = new List<BankOperation>();
+        var (mainSides, otherSides) = (new List<IHistorySide>(), new List<IHistorySide>());
+        List<IHistorySide> SidesOf(SaveFile sav) => sav == _sav ? mainSides : otherSides;
+        SlotHistory HistoryOf(SaveFile sav) => sav == _sav ? _history! : OtherSave.History!;
+        bool mainRecorded = false, otherRecorded = false;
         try
         {
-            void Clear(MarkKey k)
-            {
-                if (k.Bank is { } bank)
-                    BankStorage.DeleteSlot(bank, k.Slot);
-                else if (SaveOf(k) is { } sav)
-                    CoreAdapter.DeleteSlot(sav, CoreAdapter.GetSlotInfo(sav, k.Box, k.Slot));
-            }
-            // Primeiro esvazia as origens que ficam na propria caixa de destino, depois grava, por ultimo tira das outras origens
-            // (assim, se algo falhar no meio, nenhum Pokemon some).
-            // (em pasta externa os arquivos seguintes sobem ao apagar: apaga do ultimo para o primeiro)
+            if (mainKeys.Count > 0)
+                _history!.Record(description, [.. mainKeys]);
+            mainRecorded = mainKeys.Count > 0;
+            if (otherKeys.Count > 0)
+                OtherSave.History!.Record(description, [.. otherKeys]);
+            otherRecorded = otherKeys.Count > 0;
+            BankOperation Track(BankOperation op) { operations.Add(op); return op; }
+            void Clear(MarkKey k) { var sav = SaveOf(k)!; Check(CoreAdapter.DeleteSlot(sav, CoreAdapter.GetSlotInfo(sav, k.Box, k.Slot))); }
+            var placed = moving.Select((m, i) => (m.Key, m.Data, Slot: slots[i])).ToList();
+            var fromBank = placed.Where(m => m.Key.Bank is not null).ToList();
+            var fromSaves = placed.Where(m => m.Key.Bank is null).GroupBy(m => SaveOf(m.Key)!).ToList();
+            var transaction = new BankTransaction(description);
             if (!copy)
-                foreach (var m in moving.Where(m => InTarget(m.Key)).OrderByDescending(m => m.Key.Bank?.ExternalIndex ?? 0).ThenByDescending(m => m.Key.Slot))
-                    Clear(m.Key);
-            for (int i = 0; i < moving.Count; i++)
+                foreach (var m in fromBank)
+                    transaction.Remove(m.Key.Bank!, m.Key.Slot);
+            if (dstSav is null)
             {
-                if (dstSav is null)
-                    BankStorage.WriteSlot(dst.BankBox!, slots[i], moving[i].Data);
-                else
-                    CoreAdapter.ImportToSlot(dstSav, CoreAdapter.GetSlotInfo(dstSav, dst.Box, slots[i]), moving[i].Data);
-                written++;
+                foreach (var m in fromBank)
+                    transaction.Add(dst.BankBox!, m.Slot, sources[m.Key]); // o arquivo vai inteiro, com os mesmos bytes
+                if (!transaction.IsEmpty)
+                    Track(transaction.Commit(hold: true));
+                foreach (var group in fromSaves)
+                {
+                    transaction = new BankTransaction(description);
+                    foreach (var m in group)
+                        transaction.Add(dst.BankBox!, m.Slot, m.Data);
+                    var op = Track(transaction.Commit(copy ? null : HistoryOf(group.Key), hold: true));
+                    if (copy) continue;
+                    foreach (var m in group)
+                        Clear(m.Key);
+                    SidesOf(group.Key).Add(op);
+                }
             }
-            if (!copy)
-                foreach (var m in moving.Where(m => !InTarget(m.Key)).OrderByDescending(m => m.Key.Bank?.ExternalIndex ?? 0).ThenByDescending(m => m.Key.Slot))
-                    Clear(m.Key);
-            // Vinculos: saindo do bank, o vinculo antigo cai; anexando, cada original fica ligado ao save de destino.
-            foreach (var m in moving.Where(m => m.Key.Bank is not null))
+            else
             {
-                if (!copy && dstSav is not null)
-                    BankLinks.Detach(originals[m.Key]);
-                if (attach)
-                    BankLinks.Attach(originals[m.Key], dst.IsOther ? OtherSave.FilePath ?? "" : CurrentSavePath, dst.IsOther ? OtherSave.GameName : SaveLabel);
+                foreach (var group in fromSaves.Where(g => !copy && g.Key != dstSav))
+                {
+                    var op = Track(BankVault.BetweenSaves(description, [.. group.Select(m => originals[m.Key])], HistoryOf(group.Key), HistoryOf(dstSav)));
+                    SidesOf(group.Key).Add(new BankOperation.SaveSide(op, true));
+                    SidesOf(dstSav).Add(new BankOperation.SaveSide(op, false));
+                }
+                if (!copy)
+                    foreach (var m in placed.Where(m => m.Key.Bank is null))
+                        Clear(m.Key);
+                foreach (var m in placed)
+                    Check(CoreAdapter.ImportToSlot(dstSav, CoreAdapter.GetSlotInfo(dstSav, dst.Box, m.Slot), m.Data));
+                // Vinculos: saindo do bank, o vinculo antigo cai; anexando, cada original fica ligado ao save de destino.
+                foreach (var m in fromBank)
+                {
+                    if (!copy)
+                        transaction.Link(originals[m.Key], null);
+                    if (attach)
+                        transaction.Link(originals[m.Key], BankLinks.Create(originals[m.Key], dst.IsOther ? OtherSave.FilePath ?? "" : CurrentSavePath, dst.IsOther ? OtherSave.GameName : SaveLabel));
+                }
+                if (!transaction.IsEmpty)
+                    SidesOf(dstSav).Add(Track(transaction.Commit(HistoryOf(dstSav))));
             }
+            if (mainSides.Count > 0) _history!.Attach(new HistorySides([.. mainSides]));
+            if (otherSides.Count > 0) OtherSave.History!.Attach(new HistorySides([.. otherSides]));
+            foreach (var op in operations.Where(o => o.Owner is null))
+                BankVault.Keep(op);
         }
         catch (Exception ex)
         {
-            failed = FriendlyError.Text(ex);
-        }
-        if (failed != "" && !copy && dstSav is null)
-        {
-            // Dentro da mesma caixa do bank, a origem ja saiu: devolve ao lugar quem nao chegou a ser gravado.
-            foreach (var m in moving.Skip(written).Where(m => m.Key.Bank is not null && InTarget(m.Key)))
-                try { if (BankStorage.IsSlotFree(m.Key.Bank!, m.Key.Slot)) BankStorage.WriteSlot(m.Key.Bank!, m.Key.Slot, originals[m.Key]); }
-                catch (Exception ex) { CrashLog.Write(ex); }
+            RollBack(mainRecorded ? _history : null, [.. operations]);
+            if (otherRecorded) OtherSave.History!.Rollback();
+            OtherSave.OnHistoryChanged();
+            Bank.LoadBox();
+            OtherSave.LoadBox();
+            RefreshSlots();
+            ShowError(string.Format(Loc.T("A transferência falhou: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(NothingMoved));
+            return;
         }
         if (mainKeys.Count > 0)
         {
@@ -2389,11 +2521,6 @@ public sealed partial class MainViewModel : ViewModelBase
         Bank.LoadBox();
         OtherSave.LoadBox();
         RefreshSlots();
-        if (failed != "")
-        {
-            ShowError(string.Format(Loc.T("A transferência parou no meio: {0}. {1} de {2} Pokémon chegaram ao destino. Confira a origem e o destino antes de salvar."), failed, written, moving.Count));
-            return;
-        }
         var where = dstSav is null ? $"bank › {dst.BankBox!.Name}"
             : dst.IsOther ? $"{OtherSave.FileName} › {CoreAdapter.GetBoxName(dstSav, dst.Box)}"
             : CoreAdapter.GetBoxName(dstSav, dst.Box);
@@ -2478,6 +2605,27 @@ public sealed partial class MainViewModel : ViewModelBase
         RefreshBankSummary();
     }
 
+    /// <summary>Um passo do historico, com o lado do Bank. Se o Bank nao puder mudar agora, nenhum dos dois lados muda.</summary>
+    private string? Step(Func<string?> step)
+    {
+        try
+        {
+            if (step() is not { } what) return null;
+            IsDirty = true;
+            OnHistoryChanged();
+            Bank.LoadBox();
+            RefreshSlots();
+            return what;
+        }
+        catch (Exception ex)
+        {
+            ReportStepFailed(ex);
+            return null;
+        }
+    }
+    private void ReportStepFailed(Exception ex)
+        => ShowError(string.Format(Loc.T("Não foi possível desfazer ou refazer no Bank: {0}."), FriendlyError.Text(ex)) + " " + Loc.T(NothingMoved));
+
     private async void Undo()
     {
         if (!await ConfirmDiscardEditAsync()) return; // desfazer relê os slots
@@ -2486,12 +2634,10 @@ public sealed partial class MainViewModel : ViewModelBase
             if (Game.UndoGame() is { } description) { RefreshSlots(); if (CurrentPage == Pokedex) Pokedex.AfterUndo(); Status = $"Desfeito: {description}."; }
             return;
         }
-        if (_history?.Undo() is not { } what)
+        if (Step(() => _history?.Undo()) is not { } what)
             return;
-        IsDirty = true;
-        OnHistoryChanged();
-        RefreshSlots();
         Status = $"Desfeito: {what}.";
+        ReportMoves();
     }
 
     private async void Redo()
@@ -2502,12 +2648,10 @@ public sealed partial class MainViewModel : ViewModelBase
             if (Game.RedoGame() is { } description) { RefreshSlots(); if (CurrentPage == Pokedex) Pokedex.AfterUndo(); Status = $"Refeito: {description}."; }
             return;
         }
-        if (_history?.Redo() is not { } what)
+        if (Step(() => _history?.Redo()) is not { } what)
             return;
-        IsDirty = true;
-        OnHistoryChanged();
-        RefreshSlots();
         Status = $"Refeito: {what}.";
+        ReportMoves();
     }
 
     private void OnHistoryChanged()

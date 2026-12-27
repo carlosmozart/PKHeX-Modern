@@ -934,7 +934,15 @@
       <ContentControl Grid.Row="1" Content="{Binding Nuzlocke}" IsVisible="{Binding ShowNuzlocke}" />
     <Grid Grid.Row="1" ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowCollection}">
       <DockPanel c:PhoneScroll.Host="{Binding #DexHeader}">
-        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,10">
+        <!-- Celular: a busca numa linha só; resumo, ações e filtros abrem nos botões ao lado, e os Pokémon já aparecem ao abrir -->
+        <Grid DockPanel.Dock="Top" Classes="phoneOnly" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,8">
+          <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
+          <Button Grid.Column="1" Content="✕" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" ToolTip.Tip="Limpar filtros" AutomationProperties.Name="Limpar filtros" />
+          <ToggleButton Grid.Column="2" Content="Filtros" IsChecked="{Binding ShowAdvancedFilters}" Padding="12,4" FontSize="13" ToolTip.Tip="Situação, origem, tipo, geração, Origin Dex, formas e gêneros" />
+          <ToggleButton x:Name="DexMore" Grid.Column="3" Content="Resumo e ações" Padding="12,4" FontSize="13" ToolTip.Tip="Totais, legenda, sincronizar e completar a Pokédex" />
+          <c:HelpButton Grid.Column="4" Topic="pokedex" />
+        </Grid>
+        <StackPanel DockPanel.Dock="Top" Classes="phoneFold" Classes.open="{Binding #DexMore.IsChecked}" Spacing="8" Margin="0,0,0,10">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
               <TextBlock Text="Pokédex" Classes="title" />
@@ -943,7 +951,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
               <Button Classes="small" Content="⟳  Atualizar" Command="{Binding RefreshCommand}"
                       ToolTip.Tip="Relê os saves da pasta, o save aberto e o bank" />
-              <c:HelpButton Topic="pokedex" />
+              <Panel Classes="phoneHide"><c:HelpButton Topic="pokedex" /></Panel>
             </StackPanel>
           </Grid>
           <!-- Ações: estas gravam na Pokédex (os filtros ficam na linha de baixo e só mudam o que aparece) -->
@@ -972,7 +980,7 @@
             </Button>
           </WrapPanel>
         </StackPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="3*,2*,2*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+        <Grid DockPanel.Dock="Top" Classes="phoneHide" ColumnDefinitions="3*,2*,2*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
           <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
           <ComboBox Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="0"
                     ToolTip.Tip="Situação: possuída (está numa caixa, equipe ou no bank), capturada/vista (pela Pokédex dos saves)" />
@@ -981,12 +989,17 @@
           <ToggleButton Grid.Column="3" Content="◉  Só o save aberto" IsChecked="{Binding OnlyOpenSave}" IsEnabled="{Binding HasOpenSave}" Padding="10,4" FontSize="12"
                         ToolTip.Tip="Mostra só a Pokédex do save aberto: o que ele viu, capturou e tem guardado, sem misturar com os outros saves nem com o bank" />
         </Grid>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="0,0,0,8">
+        <Grid DockPanel.Dock="Top" Classes="phoneHide" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="0,0,0,8">
           <ToggleButton x:Name="DexAdvanced" Content="{Binding AdvancedFilterText}" IsChecked="{Binding ShowAdvancedFilters}" Padding="10,4" FontSize="12" ToolTip.Tip="Tipo, geração, Origin Dex, formas e gêneros" />
           <Button Grid.Column="1" Classes="small" Content="✕  Limpar filtros" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" />
           <TextBlock Grid.Column="2" Text="{Binding VisibleCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </Grid>
         <StackPanel DockPanel.Dock="Top" IsVisible="{Binding ShowAdvancedFilters}">
+        <Grid Classes="phoneOnly" ColumnDefinitions="*,*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+          <ComboBox ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="0" AutomationProperties.Name="Situação" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" HorizontalAlignment="Stretch" MinWidth="0" AutomationProperties.Name="Origem" />
+          <ToggleButton Grid.Column="2" Content="◉  Só o save aberto" IsChecked="{Binding OnlyOpenSave}" IsEnabled="{Binding HasOpenSave}" Padding="10,4" FontSize="12" />
+        </Grid>
         <WrapPanel ItemSpacing="10" LineSpacing="6" Margin="0,0,0,8">
           <ComboBox ItemsSource="{Binding TypeOptions}" SelectedIndex="{Binding TypeIndex}" MinWidth="150" AutomationProperties.Name="Tipo" />
           <ItemsControl ItemsSource="{Binding Generations}" VerticalAlignment="Center">
@@ -1019,8 +1032,9 @@
           <CheckBox Content="Cremes da Alcremie" IsChecked="{Binding IncludeAlcremie}" ToolTip.Tip="Os 9 cremes da Alcremie (os doces não são contados)" />
         </WrapPanel>
         </StackPanel>
-        <Border DockPanel.Dock="Top" Classes="card dexStats" Margin="0,0,0,10">
+        <Border DockPanel.Dock="Top" Classes="card dexStats phoneFold" Classes.open="{Binding #DexMore.IsChecked}" Margin="0,0,0,10">
           <StackPanel Spacing="6">
+            <TextBlock Classes="phoneOnly muted" Text="{Binding VisibleCount}" FontSize="12" />
             <TextBlock Text="{Binding Stats}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
             <!-- Legenda dos cartoes (discussion 3) -->
             <WrapPanel ItemSpacing="14" LineSpacing="4">
@@ -1260,8 +1274,9 @@
         <Button Content="Pesquisa" Command="{Binding ShowSearchCommand}" />
         <Button Content="Duplicados" Command="{Binding ShowDuplicatesCommand}" ToolTip.Tip="Consultar cópias idênticas e vínculos registrados, sem alterar as fontes." />
         <Button Content="Cancelar leitura" Command="{Binding CancelReadCommand}" IsVisible="{Binding IsBusy}" ToolTip.Tip="Interromper a leitura e descartar o resultado incompleto." />
+        <TextBlock Classes="phoneOnly muted" Text="{Binding CountText}" FontSize="12" VerticalAlignment="Center" />
       </StackPanel>
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <Grid DockPanel.Dock="Top" Classes="phoneFold" Classes.open="{Binding #SearchFilters.IsChecked}" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
         <StackPanel Spacing="2">
           <TextBlock Text="Pesquisa" Classes="title" />
           <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" />
@@ -1272,13 +1287,15 @@
                   ToolTip.Tip="Relê os saves abertos, os saves da pasta e o bank" />
         </StackPanel>
       </Grid>
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+        <ToggleButton x:Name="SearchFilters" Grid.Column="3" Classes="phoneOnly" Content="Filtros" Padding="12,4" FontSize="13" ToolTip.Tip="Origem, ordem, shiny, IVs, natureza, bola, nível e geração" />
         <TextBox Text="{Binding Query}" PlaceholderText="Buscar: espécie, apelido, golpe, item, habilidade, treinador... (ex.: garchomp earthquake shiny, #25)" />
-        <ComboBox Grid.Column="1" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" MinWidth="200" MaxWidth="300"
+        <ComboBox Grid.Column="1" Classes="phoneFold" Classes.open="{Binding #SearchFilters.IsChecked}" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" MinWidth="200" MaxWidth="300"
                   ToolTip.Tip="Procurar em tudo ou só num save (ou num banco do bank)" />
-        <ComboBox Grid.Column="2" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SortIndex}" MinWidth="170" />
+        <ComboBox Grid.Column="2" Classes="phoneFold" Classes.open="{Binding #SearchFilters.IsChecked}" ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SortIndex}" MinWidth="170" />
       </Grid>
-      <WrapPanel DockPanel.Dock="Top" IsVisible="{Binding ShowSearch}" Margin="0,0,0,8" ItemSpacing="8" LineSpacing="8">
+      <StackPanel DockPanel.Dock="Top" Classes="phoneFold" Classes.open="{Binding #SearchFilters.IsChecked}">
+      <WrapPanel IsVisible="{Binding ShowSearch}" Margin="0,0,0,8" ItemSpacing="8" LineSpacing="8">
         <ComboBox ItemsSource="{Binding ShinyOptions}" SelectedIndex="{Binding ShinyIndex}" MinWidth="130" />
         <ComboBox ItemsSource="{Binding IvOptions}" SelectedIndex="{Binding IvIndex}" MinWidth="150"
                   ToolTip.Tip="IV perfeito = 31 (15 na Gen 1 e 2)" />
@@ -1292,7 +1309,7 @@
         </StackPanel>
         <CheckBox Content="Incluir ovos" IsChecked="{Binding IncludeEggs}" VerticalAlignment="Center" />
       </WrapPanel>
-      <Grid DockPanel.Dock="Top" IsVisible="{Binding ShowSearch}" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,10">
+      <Grid IsVisible="{Binding ShowSearch}" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,10">
         <ItemsControl ItemsSource="{Binding Generations}" VerticalAlignment="Center">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
@@ -1308,6 +1325,7 @@
         </ItemsControl>
         <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="muted" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center" />
       </Grid>
+      </StackPanel>
       <!-- Um painel so para as duas abas: o ultimo filho do DockPanel ocupa a largura toda -->
       <Panel>
       <DockPanel IsVisible="{Binding ShowSearch}">
@@ -1416,7 +1434,7 @@
 
   <DataTemplate DataType="vm:GamePageViewModel">
     <DockPanel>
-      <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,10">
+      <StackPanel DockPanel.Dock="Top" Classes="phoneFold" Classes.open="{Binding #GameFilters.IsChecked}" Spacing="2" Margin="0,0,0,10">
         <TextBlock Text="Jogo" Classes="title" />
         <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" />
         <TextBlock Text="Este jogo não tem a lista de nomes das flags no PKHeX: elas aparecem só pelo número." Classes="muted" FontSize="12"
@@ -1444,21 +1462,26 @@
         <Button Classes="small" Classes.accent="{Binding IsPokeathlonTab}" Content="🏅 Pokéathlon" IsVisible="{Binding HasPokeathlon}" Command="{Binding SetTabCommand}" CommandParameter="13" />
         <Button Classes="small" Classes.accent="{Binding IsSecretBaseTab}" Content="🏠 Base secreta" IsVisible="{Binding HasSecretBase}" Command="{Binding SetTabCommand}" CommandParameter="14" />
       </WrapPanel>
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding ShowFilters}">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding ShowFilters}">
+        <ToggleButton x:Name="GameFilters" Grid.Column="2" Classes="phoneOnly" Content="Filtros" Padding="12,4" FontSize="13" ToolTip.Tip="Sem nome, só os ativados e ativar ou desativar os mostrados" />
         <TextBox Text="{Binding Query}" PlaceholderText="Buscar pelo nome ou número (ex.: surf, #120)" />
         <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedIndex="{Binding CategoryIndex}" MinWidth="190"
                   IsVisible="{Binding ShowCategory}" />
       </Grid>
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14" Margin="0,0,0,10" IsVisible="{Binding ShowFilters}">
+      <Panel DockPanel.Dock="Top" Classes="phoneFold" Classes.open="{Binding #GameFilters.IsChecked}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" Margin="0,0,0,10" IsVisible="{Binding ShowFilters}">
+        <WrapPanel ItemSpacing="14" LineSpacing="6">
         <CheckBox Content="Mostrar também os sem nome" IsChecked="{Binding ShowUnnamed}" />
-        <CheckBox Grid.Column="1" Content="Só os ativados / diferentes de zero" IsChecked="{Binding OnlySet}" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFlagsTab}">
+        <CheckBox Content="Só os ativados / diferentes de zero" IsChecked="{Binding OnlySet}" />
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFlagsTab}">
           <Button Classes="small" Content="☑  Ativar mostradas" Command="{Binding SetVisibleCommand}" CommandParameter="1"
                   ToolTip.Tip="Ativa todas as flags que o filtro está mostrando (ex.: categoria Voo = todos os pontos de voo)" />
           <Button Classes="small" Content="☐  Desativar mostradas" Command="{Binding SetVisibleCommand}" CommandParameter="0" />
         </StackPanel>
-        <TextBlock Grid.Column="3" Text="{Binding CountText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+        </WrapPanel>
+        <TextBlock Grid.Column="1" Text="{Binding CountText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
       </Grid>
+      </Panel>
       <TextBlock DockPanel.Dock="Bottom" Text="As alterações valem imediatamente; Salvar grava o arquivo."
                  Classes="muted" FontSize="12" Margin="0,8,0,0" IsVisible="{Binding !IsFameTab}" />
       <Panel>
@@ -1469,7 +1492,7 @@
               <DataTemplate x:DataType="vm:FlagRowViewModel">
                 <Border Classes="card" Padding="10,2" Margin="0,0,10,0">
                   <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
-                    <CheckBox IsChecked="{Binding IsSet}" MinWidth="0" AutomationProperties.Name="{Binding Name}" />
+                    <CheckBox Classes="bare" IsChecked="{Binding IsSet}" AutomationProperties.Name="{Binding Name}" />
                     <TextBlock Grid.Column="1" Text="{Binding Number}" MinWidth="72" Classes="muted" FontSize="12" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                     <TextBlock Grid.Column="3" Text="{Binding Category}" Classes="muted" FontSize="12" VerticalAlignment="Center" />

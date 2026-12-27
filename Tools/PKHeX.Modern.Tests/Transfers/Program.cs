@@ -64,7 +64,7 @@ var bank = vm.Bank; vm.CurrentPage = bank; Pump();
 var box = bank.Boxes[0];
 void Fill() { for (int i = 0; i < BankStorage.SlotsPerBox; i++) BankStorage.DeleteSlot(box, i); BankStorage.WriteSlot(box, 0, Old(16, 0x11111111)); BankStorage.WriteSlot(box, 1, Old(16, 0x22222222, 98, 0)); bank.BoxIndex = 0; bank.LoadBox(); Pump(); }
 Fill();
-string BankHash() => string.Join(",", Directory.GetFiles(BankStorage.Root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal).Select(f => Path.GetFileName(f) + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f)))));
+string BankHash() => string.Join(",", Directory.GetFiles(BankStorage.Root, "*", SearchOption.AllDirectories).Where(f => !f.Contains(".guardados")).Order(StringComparer.Ordinal).Select(f => Path.GetFileName(f) + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f)))));
 string SaveHash() => string.Join(",", vm.Boxes.Slots.Select(s => s.Pkm is { } p && !s.IsEmpty ? $"{s.Slot}:{p.Species}:{p.PID:X}" : ""));
 (string, string, bool, bool) State() => (BankHash(), SaveHash(), vm.IsDirty, vm.UndoCommand.CanExecute(null));
 
@@ -82,7 +82,7 @@ Check("shiny perdido aparece", TransferPreview.Losses(shiny, plain).Contains("De
 // ---- 2. Bank → save
 var clean = State();
 Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.Boxes.Slots[10], DropMode.Move), false);
-Check("prévia: origem, destino, Mover e as perdas", asked is [{ Title: "Prévia da transferência", ConfirmText: "Mover", HasHighlights: true } d1] && d1.Message.Contains("Mover. Origem: Bank") && d1.Message.Contains("Save aberto") && d1.Highlights.Count == 1, Asked() + string.Join("/", asked.SelectMany(a => a.Highlights)));
+Check("prévia: origem, destino, Mover e as perdas", asked is [{ Title: "Prévia da transferência", ConfirmText: "Mover", HasHighlights: true } d1] && d1.Message.Contains("Mover. Origem: Bank") && d1.Message.Contains(Path.GetFileName(path)) && d1.Highlights.Count == 1, Asked() + string.Join("/", asked.SelectMany(a => a.Highlights)));
 Check("cancelar não muda save, Bank, vínculos nem histórico", State() == clean && !vm.HasNotice);
 Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.Boxes.Slots[10], DropMode.Copy), false);
 Check("cópia é anunciada como cópia", asked is [{ ConfirmText: "Copiar" } d2] && d2.Message.Contains("Copiar. Origem: Bank"), Asked());
@@ -90,7 +90,7 @@ Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.Boxes.Slots[10], DropMode.Move), tr
 Check("mover: chega ao save, sai do Bank e falta salvar", vm.Boxes.Slots[10].Pkm is { Species: 16, PID: 0x11111111 } && BankStorage.IsSlotFree(box, 0) && vm.IsDirty);
 Check("o que chegou é exatamente o que a prévia mostrou", vm.Boxes.Slots[10].Pkm!.HeldItem == after.HeldItem && vm.Boxes.Slots[10].Pkm!.Moves.SequenceEqual(after.Moves), string.Join(",", vm.Boxes.Slots[10].Pkm!.Moves) + " x " + string.Join(",", after.Moves));
 Run(() => { vm.UndoCommand.Execute(null); return Task.CompletedTask; });
-Check("desfazer tira do save", vm.Boxes.Slots[10].IsEmpty);
+Check("desfazer tira do save e devolve ao Bank o mesmo arquivo", vm.Boxes.Slots[10].IsEmpty && BankHash() == clean.Item1);
 Fill();
 
 // ---- 3. Revalidação
@@ -175,6 +175,40 @@ Run(() => vm.MoveSlotAsync(vm.Boxes.Slots[1], vm.Party.Slots[3], DropMode.Move))
 Check("equipe cheia: troca, sem perder o ovo", vm.Party.Slots[3].Pkm!.Species == 25 && vm.Boxes.Slots[1].Pkm!.IsEgg);
 vm.ToggleMark(vm.Boxes.Slots[0], false);
 Check("ovo pode ser marcado", vm.HasMarks); vm.ClearMarks();
+
+// ---- 9. Dois arquivos com o mesmo nome, jogo, treinador e caixa: a prévia diz qual é qual, nos quatro idiomas
+SaveFile Twin() { var s = BlankSaveFile.Get(GameVersion.B); s.OT = "DEMO"; CoreAdapter.Activate(s); s.SetPartySlotAtIndex(Make(s, 498), 0); s.SetBoxSlotAtIndex(Make(s, 25), 0, 0); return s; }
+string Put(string folder) { var f = Path.Combine(Directory.CreateDirectory(Path.Combine(dir, "segredo", folder)).FullName, "Black.sav"); File.WriteAllBytes(f, Twin().Write().ToArray()); return f; }
+var (home, work) = (Put("casa"), Put("trabalho"));
+var zip = Path.Combine(dir, "segredo", "jogos.zip");
+using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create)) foreach (var n in new[] { "a/Black.sav", "b/Black.sav" }) { using var w = z.CreateEntry(n).Open(); w.Write(Twin().Write().Span); }
+Run(() => vm.OpenAsync(home), true); vm.CurrentPage = bank; Pump();
+var hack = (PK5)Make(sav, 25).Clone(); hack.Species = 700; // espécie que o jogo original não tem: ROM modificada
+foreach (var lang in new[] { Loc.Portuguese, Loc.English, "es", "zh-Hans" })
+{
+    Loc.Load(lang);
+    Run(() => vm.OtherSave.OpenAsync(work, vm.OtherSave.MainPath)); bank.ShowOther = true; Pump(); Fill(); vm.ClearMarks();
+    bool Names(ConfirmDialogViewModel d, params string[] parts) => parts.All(d.Message.Contains) && !d.Message.Contains("segredo") && !d.Message.Contains(dir);
+    Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.Boxes.Slots[10], DropMode.Move), false);
+    Check($"{lang}: um Pokémon, destino é o arquivo da aba", asked is [var a] && Names(a, "Black.sav (casa)") && !a.Message.Contains("trabalho"), string.Join("/", asked.Select(x => x.Message)));
+    vm.ClearMarks(); foreach (var i in new[] { 0, 1 }) vm.ToggleMark(bank.Slots[i], false); Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.OtherSave.Slots[10], DropMode.Move), false);
+    Check($"{lang}: lote do Bank, destino é o arquivo do outro save", asked is [var b] && Names(b, "Black.sav (trabalho)") && !b.Message.Contains("casa"), string.Join("/", asked.Select(x => x.Message)));
+    vm.ClearMarks(); vm.ToggleMark(bank.Slots[0], false); vm.ToggleMark(vm.Boxes.Slots[0], false);
+    Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.OtherSave.Slots[10], DropMode.Move), false);
+    Check($"{lang}: lote de duas origens, cada arquivo com o nome", asked is [var c] && Names(c, "Black.sav (casa)", "Black.sav (trabalho)", box.Name), string.Join("/", asked.Select(x => x.Message)));
+    vm.ClearMarks();
+    Run(() => vm.OtherSave.OpenAsync(zip + "|b/Black.sav", vm.OtherSave.MainPath)); Pump();
+    if (vm.OtherSave.HasSave)
+    {
+        vm.ClearMarks(); foreach (var i in new[] { 0, 1 }) vm.ToggleMark(bank.Slots[i], false); Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.OtherSave.Slots[10], DropMode.Move), false);
+        Check($"{lang}: save dentro de ZIP mostra o ZIP e o arquivo", asked is [var d] && Names(d, "jogos.zip", "Black.sav"), string.Join("/", asked.Select(x => x.Message)));
+    }
+    else Check($"{lang}: abriu o save de dentro do ZIP", false, vm.Status);
+}
+Loc.Load(Loc.Portuguese);
+Run(() => vm.OtherSave.OpenAsync(work, vm.OtherSave.MainPath)); vm.ActiveTab!.Sav.SetBoxSlotAtIndex(hack, 0, 20);
+Run(() => vm.MoveSlotAsync(bank.Slots[0], vm.Boxes.Slots[10], DropMode.Move), false);
+Check("ROM modificada aparece no destino", asked is [var r] && r.Message.Contains("ROM modificada") && r.Message.Contains("Black.sav (casa)"), string.Join("/", asked.Select(x => x.Message)));
 win.Close();
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHA(S)");
 return fails;

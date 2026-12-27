@@ -7,6 +7,14 @@ Formato: "## versao — data", "### secao", "- item".
 
 ## Next version
 
+### 🏦 Safer Bank
+- **Undo and closing without saving work on both sides:** when you move a Pokémon between the Bank and a save, the original is kept until the save is written. Undoing, closing without saving or the app being closed midway returns to the Bank what left it, with all its data.
+- **Nothing is written over a file that changed:** if another window, another program or a synced folder changes the Bank, the app notices, refreshes the screen and moves nothing. A file it cannot read stays protected.
+- **All-or-nothing writes:** moving, swapping, sorting and batch transfers only count when everything was written. If there is no space or the file is in use, the source and the destination stay as they were. Saves are written this way too.
+- **Recovery after a crash:** before changing a save, the app notes what it is about to write. If it is closed midway, the next start checks the file and returns to the Bank whatever did not arrive, also between two saves.
+- **Source and destination with the file name:** the transfer preview says from which file to which file the Pokémon goes, even with two saves of the same game or a modified ROM.
+- **More room on the phone:** the Pokédex, Search and the Game page open with the list in view, and the editor with its fields. Filters, summary and details are behind buttons.
+
 ### 💾 Saves
 - **Compare two saves:** on the Saves page, click ⚖ on two cards to see the saves side by side: play time, money, badges, Pokédex, shinies and the Pokémon that only one of them has.
 - **What changed in each backup:** the cards in the backup list show what is new since the previous one (play time, shinies, species, badges, Pokédex and money), so you can choose which one to restore without opening them one by one.
@@ -30,6 +38,7 @@ Formato: "## versao — data", "### secao", "- item".
 
 ### 🔧 Fixes
 - **Dragging with your finger:** you can now hold a party Pokémon and take it to the box; before, the app treated the movement as scrolling. The list also no longer scrolls in the middle of a drag, and slow scrolling no longer turns selection on by itself.
+- **Changing boxes while dragging:** on a slow device, stopping over the arrow could skip several boxes at once. Now each box appears before moving on to the next one.
 - **Gap in the middle of the party:** dragging a party Pokémon to a gap before it now fills the gap; before, it went to the end of the line and the gap stayed.
 - **Pokémon from modified ROMs:** a species that PKHeX does not recognize appeared as an empty slot, and it could be overwritten. It now appears as “Unknown” and is protected.
 - **Accent color in the light theme:** buttons, check boxes and sliders turned blue when hovered or pressed. They now follow the chosen color.
@@ -37,6 +46,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Back button on Android:** it now closes the Pokémon comparison, the command palette, the showcase and the QR; before, it went back on the screen underneath.
 - **Unapplied edits:** moving, sorting, deleting, undoing or batch editing with an open edit could discard it without warning. The app now asks first.
 - **Nicknames in Legal mode:** a nickname you typed could go back to the species name without warning. It is now kept.
+- **Saving on Android:** the save only counts as saved after the chosen file was written and checked, and whatever you change while it is being written stays unsaved. “Save this save” and “Write into the .zip” only wrote the app's copy; they now reach the original file.
 - **Errors when saving:** the message says what failed and whether the old file is intact, and offers Save as or trying again.
 - **Comparing with a backup:** in Gen 1 and 2, two different Pokémon could count as the same one, and an unreadable backup could show as equal to the save. Both cases were fixed.
 

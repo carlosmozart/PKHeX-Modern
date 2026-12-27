@@ -95,10 +95,12 @@ public sealed class SlotDragController
         _boxHover.Tick += (_, _) =>
         {
             _boxHover.Stop();
-            if (_hoverArrow?.Command is { } cmd && cmd.CanExecute(null))
+            if (_hoverArrow is { Command: { } cmd } arrow && cmd.CanExecute(null))
             {
                 cmd.Execute(null);
-                _boxHover.Start(); // continua passando caixas enquanto estiver sobre a seta
+                // Continua passando caixas enquanto estiver sobre a seta. A espera so conta depois de a caixa nova ser
+                // desenhada: num aparelho lento, o tempo ja vencido passava varias de uma vez e o Pokemon caia longe.
+                Dispatcher.UIThread.Post(() => { if (_hoverArrow == arrow) _boxHover.Start(); }, DispatcherPriority.Background);
             }
         };
     }

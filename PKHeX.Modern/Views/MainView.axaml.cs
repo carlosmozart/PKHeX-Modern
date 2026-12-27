@@ -64,6 +64,7 @@ public sealed partial class MainView : UserControl
             if (DataContext is not MainViewModel vm)
                 return;
             vm.SaveRequested += () => OnQuickSave(this, new RoutedEventArgs());
+            vm.DocumentFor = vm.OtherSave.DocumentFor = path => Documents is { } documents && documents.Find(path) is { } doc ? data => documents.SaveAsync(doc, data, Storage) : null;
             vm.Help.SendDiagnostic = async text =>
             {
                 if (!App.ShowShortcuts) return DiagnosticReport.ShareText?.Invoke(text) == true;
@@ -109,7 +110,7 @@ public sealed partial class MainView : UserControl
             // Seletores de arquivo/pasta usados pela pagina Bank (pasta externa e outro save).
             if (SaveFolder is { } saveFolder)
             {
-                saveFolder.IsOpen = vm.SaveManager.IsOpenPath;
+                saveFolder.IsOpen = vm.IsFileOpen;
                 vm.SaveManager.BeforeRefresh = async () =>
                 {
                     if (await saveFolder.SyncAsync(Storage) is not null)
@@ -323,33 +324,24 @@ public sealed partial class MainView : UserControl
             return;
         }
         var path = VM.QuickSavePath!;
-        if (!VM.QuickSave())
-        {
+        await SaveToSourceAsync(path, sender, e);
+    }
+
+    /// <summary>Grava de volta no arquivo de origem (no Android, no documento escolhido no seletor) e mostra por que nao deu.</summary>
+    private async Task SaveToSourceAsync(string path, object? sender, RoutedEventArgs e)
+    {
+        var (saved, refused) = await VM.SaveToSourceAsync(path);
+        if (refused is not null)
+            VM.ShowError(string.Format(Loc.T("Não foi possível gravar no arquivo original: {0}. Suas mudanças continuam abertas no app."), FriendlyError.Text(refused)),
+                "Salvar como...", () => OnExport(sender, e), "Tentar de novo", () => OnQuickSave(sender, e));
+        else if (!saved)
             ReportSaveError(sender, e);
-            return;
-        }
-        // Android: a copia privada foi gravada; agora vai para o arquivo original escolhido no seletor.
-        if (Documents?.Find(path) is { } doc)
-        {
-            try
-            {
-                await Documents.SaveAsync(doc, await File.ReadAllBytesAsync(ZipSaves.FileOf(path)), Storage);
-            }
-            catch (Exception ex)
-            {
-                CrashLog.Write(ex);
-                VM.MarkNotSaved();
-                VM.ShowError(string.Format(Loc.T("Não foi possível gravar no arquivo original: {0}. Suas mudanças continuam abertas no app."), FriendlyError.Text(ex)),
-                    "Salvar como...", () => OnExport(sender, e), "Tentar de novo", () => OnQuickSave(sender, e));
-            }
-        }
     }
 
     private async void OnExport(object? sender, RoutedEventArgs e) => await OnceAsync(() => ExportAsync(sender, e));
 
     private async Task ExportAsync(object? sender, RoutedEventArgs e)
     {
-        bool dirty = VM.NeedsSaving;
         // Save que veio de um .zip: gravar de volta na mesma entrada (com backup do zip) ou exportar como arquivo.
         if (VM.ZipSavePath is { } zipPath)
         {
@@ -357,7 +349,7 @@ public sealed partial class MainView : UserControl
                     $"Este save está dentro de {ZipSaves.DisplayName(zipPath)}. Gravar de volta no zip (o zip inteiro ganha um backup antes) ou salvar como um arquivo separado?",
                     "Gravar dentro do .zip", "Salvar como arquivo...", icon: "🗜"))
             {
-                if (!VM.Export(zipPath)) ReportSaveError(sender, e);
+                await SaveToSourceAsync(zipPath, sender, e);
                 return;
             }
         }
@@ -368,11 +360,34 @@ public sealed partial class MainView : UserControl
                 Title = "Exportar save",
                 SuggestedFileName = VM.SuggestedFileName,
             });
-            await WriteAsync(file, path => VM.Export(path), "Não foi possível salvar", () => ReportSaveError(sender, e));
+            if (file is null)
+                return;
+            if (file.TryGetLocalPath() is { } path)
+            {
+                if (!VM.Export(path)) ReportSaveError(sender, e);
+                return;
+            }
+            // Android: so conta como salvo depois que o documento escolhido foi gravado e conferido.
+            if (VM.PrepareSave(null, remote: true) is not { } save)
+            {
+                ReportSaveError(sender, e);
+                return;
+            }
+            try
+            {
+                if (Documents is { } documents) await documents.ExportCopyAsync(file, save.Data);
+                else await MobileDocuments.WriteVerifiedAsync(file, save.Data);
+            }
+            catch (Exception ex)
+            {
+                VM.AbortSave(save, ex);
+                throw;
+            }
+            VM.ConfirmSave(save, file.Name);
+            VM.Status = "Salvo: " + file.Name;
         }
         catch (Exception ex)
         {
-            if (dirty) VM.MarkNotSaved(); // no Android, a copia temporaria foi gravada, mas o documento escolhido nao
             await ShowErrorAsync("Não foi possível salvar", ex);
         }
     }

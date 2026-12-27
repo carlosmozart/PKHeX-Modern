@@ -132,6 +132,7 @@ public static class AppTransfer
             foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
             {
                 var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                if (relative.StartsWith(BankVault.FolderName + "/", StringComparison.Ordinal) || SafeFile.IsTemp(file)) continue; // so vale nesta sessao
                 zip.CreateEntryFromFile(file, BankPrefix + relative, CompressionLevel.Optimal);
             }
         }
@@ -180,6 +181,20 @@ public static class AppTransfer
     private static InvalidDataException NotPackage() => new(Loc.T("Este arquivo não é um backup do PKHeX Modern (exportado em ⚙ › Exportar tudo)."));
 
     // Importar
+    /// <summary>A troca de pastas da importação parou no meio (app encerrado): devolve o Bank anterior.</summary>
+    public static bool RestoreInterrupted()
+    {
+        var root = Path.GetFullPath(BankStorage.Root);
+        try
+        {
+            if (Directory.Exists(root) || !Directory.Exists(root + ".antiga")) return false;
+            Directory.Move(root + ".antiga", root);
+            BankLinks.Reset();
+            return true;
+        }
+        catch (Exception ex) { CrashLog.Write(ex); return false; }
+    }
+
     /// <summary>
     /// Substitui o Bank e as caçadas pelo pacote e aplica as preferências em <paramref name="settings"/> (gravadas).
     /// Antes, guarda o que existe num pacote em <see cref="BackupFolder"/>; retorna o caminho dele.
@@ -187,6 +202,7 @@ public static class AppTransfer
     public static string Import(string path, AppSettings settings)
     {
         Read(path); // confere antes de mexer em qualquer coisa
+        BankVault.CloseAll(); // o que estava a caminho de um save volta ao Bank atual, e entra no backup dele
         Directory.CreateDirectory(BackupFolder);
         var backup = Path.Combine(BackupFolder, $"antes-de-importar {DateTime.Now:yyyy-MM-dd HH-mm-ss}.zip");
         for (int i = 2; File.Exists(backup); i++)

@@ -37,7 +37,7 @@ public static class FriendlyError
     }
 
     /// <summary>A falha aconteceu antes de o destino ser aberto: ele com certeza continua como estava.</summary>
-    public static bool TargetIsIntact(Exception ex) => ex is UnauthorizedAccessException or DirectoryNotFoundException or DriveNotFoundException or PathTooLongException
+    public static bool TargetIsIntact(Exception ex) => SafeFile.IsIntact(ex) || ex is UnauthorizedAccessException or DirectoryNotFoundException or DriveNotFoundException or PathTooLongException
         || IsInUse(ex) || ex is not IOException;
 
     private static bool IsOurs(Exception ex) => ex.Source == typeof(FriendlyError).Assembly.GetName().Name;

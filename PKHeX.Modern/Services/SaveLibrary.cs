@@ -59,6 +59,7 @@ public static class SaveLibrary
 
         foreach (var path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
         {
+            if (SafeFile.IsTemp(path)) continue; // sobra de uma gravacao interrompida
             // Zip (ex.: backup do JKSV): cada save la dentro vira um cartao "arquivo.zip › entrada".
             if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {

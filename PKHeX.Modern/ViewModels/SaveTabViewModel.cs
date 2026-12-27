@@ -26,6 +26,11 @@ public sealed class SaveTabViewModel : ViewModelBase
     public string Path { get; }
     public SlotHistory History { get; private set; }
 
+    /// <summary>Conta as mudancas feitas no app: diz se o save mudou depois que uma gravacao comecou.</summary>
+    internal int Changes { get; set; }
+    /// <summary>Gravacao num documento que ainda nao terminou.</summary>
+    internal PreparedSave? Saving { get; set; }
+
     /// <summary>Tamanho do historico no ultimo salvar/abrir (o que vem depois sao alteracoes pendentes).</summary>
     public int HistoryAtSave { get; set; }
     /// <summary>Caixa e pagina abertas quando a aba deixou de ser a ativa.</summary>
@@ -54,6 +59,7 @@ public sealed class SaveTabViewModel : ViewModelBase
     public RelayCommand? CloseCommand { get; init; }
 
     /// <summary>Recarregado do disco (ex.: backup restaurado): descarta o estado em memoria.</summary>
+    /// <remarks>Quem chama encerra antes o que estava a caminho do Bank (<see cref="BankVault.Closed"/>).</remarks>
     public void Replace(SaveFile sav)
     {
         RomHack = Services.RomHack.Detect(sav);

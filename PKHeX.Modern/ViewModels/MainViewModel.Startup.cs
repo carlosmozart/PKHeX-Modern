@@ -12,6 +12,9 @@ public sealed partial class MainViewModel
     /// <param name="openLast">Abrir o ultimo save se a preferencia estiver ligada (desktop).</param>
     public async Task StartupAsync(string? path, OpenMarker? leftover, bool openLast)
     {
+        // O app fechou no meio (sistema, queda de energia): o que saiu do Bank e nao foi gravado num save volta para la.
+        var recovered = BankVault.Recover();
+        if (recovered.Count > 0) Bank.Reload();
         if (leftover is not null)
         {
             bool share;
@@ -40,5 +43,7 @@ public sealed partial class MainViewModel
             else
                 await OpenAsync(Settings.LastSavePath!);
         }
+        if (recovered.Count > 0)
+            ReportReturned(recovered, "O app fechou antes de salvar. Voltaram para o Bank:");
     }
 }

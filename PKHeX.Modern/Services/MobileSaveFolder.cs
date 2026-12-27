@@ -60,7 +60,7 @@ public sealed class MobileSaveFolder
                     _documents.Forget(doc);
         _state = new State(picked.Name, bookmark);
         _handle = picked;
-        File.WriteAllText(_stateFile, JsonSerializer.Serialize(_state));
+        SafeFile.WriteText(_stateFile, JsonSerializer.Serialize(_state));
         return await SyncAsync(provider);
     }
 
@@ -136,8 +136,15 @@ public sealed class MobileSaveFolder
         var props = await file.GetBasicPropertiesAsync();
         long size = (long)(props.Size ?? 0);
         bool zip = relative.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        // Um save que ja estava aqui e encolheu ficou pela metade numa gravacao: a copia privada continua na lista.
+        bool Keep()
+        {
+            if (doc is null || !File.Exists(doc.Path)) return false;
+            _documents.Attach(doc, file);
+            return true;
+        }
         if (size > MobileDocuments.MaxBytes || (!zip && size > 0 && size < MinSaveSize))
-            return false;
+            return Keep();
         var stamp = $"{size}:{props.DateModified?.UtcTicks}";
         // Sem data do provedor, tamanho e data nao bastam: rele e compara o conteudo.
         if (doc is not null && props.DateModified is not null && doc.Stamp == stamp && File.Exists(doc.Path))
@@ -154,7 +161,9 @@ public sealed class MobileSaveFolder
         await using (var input = await file.OpenReadAsync())
             data = await MobileDocuments.ReadBoundedAsync(input);
         if (!zip && data.Length < MinSaveSize)
-            return false;
+            return Keep();
+        if (doc is not null && _documents.IsHalfWritten(doc, data))
+            return Keep();
         if (doc is not null && File.Exists(doc.Path) && MobileDocuments.HashOf(data) == doc.Hash)
         {
             _documents.Register(file, doc.Path, relative, doc.Hash, stamp); // mesmo conteudo (ex.: gravado pelo Salvar): so guarda a data nova
@@ -162,7 +171,7 @@ public sealed class MobileSaveFolder
         }
         var local = Path.Combine(LocalRoot, Path.Combine(relative.Split('/').Select(SafeName).ToArray()));
         Directory.CreateDirectory(Path.GetDirectoryName(local)!);
-        await File.WriteAllBytesAsync(local, data);
+        await Task.Run(() => SafeFile.Write(local, data));
         if (props.DateModified is { } modified)
         {
             try { File.SetLastWriteTimeUtc(local, modified.UtcDateTime); } catch (Exception) { }

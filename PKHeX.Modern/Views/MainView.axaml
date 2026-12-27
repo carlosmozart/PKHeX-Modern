@@ -612,15 +612,21 @@
       <Panel>
         <controls:EmptyState IsVisible="{Binding ShowEditorHint}" Art="box" ArtSize="80" Margin="20" Title="Selecione um slot" Hint="Clique num Pokémon para ver e editar, ou num slot vazio para criar um." />
         <Grid IsVisible="{Binding ShowFullEditor}" RowDefinitions="Auto,*,Auto">
-          <Grid Classes="editorHead" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <Grid Classes="editorHead" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
             <Button Classes="ghost bar" Content="‹  Voltar à caixa" Command="{Binding ShrinkEditorCommand}" IsVisible="{Binding IsEditorExpanded}"
                     ToolTip.Tip="Volta ao resumo sem descartar o que você mudou" />
             <TextBlock Grid.Column="1" Text="{Binding EditorStateText}" Classes="muted" Classes.unsaved="{Binding Editor.IsModified, FallbackValue=False}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <Button Grid.Column="2" Classes="ghost bar" Content="»" Command="{Binding ToggleEditorCommand}" IsVisible="{Binding CanResizeEditor}"
                     ToolTip.Tip="Recolher o editor" AutomationProperties.Name="Recolher o editor" />
+            <!-- Celular: Básico/Avançado aqui em cima, na mesma linha do Voltar -->
+            <StackPanel Grid.Column="3" Classes="phoneOnly" Orientation="Horizontal" Spacing="6">
+              <Button Classes="small" Classes.accent="{Binding Editor.IsBasic, FallbackValue=False}" Content="Básico" Command="{Binding Editor.BasicCommand, FallbackValue={x:Null}}" ToolTip.Tip="Só o essencial: identificação, nível, natureza, habilidade, item e golpes" />
+              <Button Classes="small" Classes.accent="{Binding Editor.IsAdvanced, FallbackValue=False}" Content="Avançado" Command="{Binding Editor.AdvancedCommand, FallbackValue={x:Null}}" ToolTip.Tip="Todas as abas: IVs, EVs, encontro, treinador, fitas e dados técnicos" />
+              <controls:HelpButton Topic="editor" />
+            </StackPanel>
           </Grid>
           <ScrollViewer x:Name="EditorScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-            <ContentControl Content="{Binding Editor}" Margin="16,4,16,16" MaxWidth="820" />
+            <ContentControl Classes="editorHost" Content="{Binding Editor}" MaxWidth="820" />
           </ScrollViewer>
           <!-- Aplicar fica sempre à vista: ele grava no save aberto; o Salvar grava no arquivo -->
           <Border Grid.Row="2" Classes="editorFoot">

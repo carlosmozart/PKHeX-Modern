@@ -100,7 +100,7 @@ public static partial class SaveBackup
             throw new InvalidOperationException("O hash do backup não confere. Confirme a restauração mesmo assim.");
         var safety = BeforeOverwrite(target, "Restaurar backup");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(target))!);
-        File.Copy(backup.Path, target, overwrite: true);
+        SafeFile.Write(target, File.ReadAllBytes(backup.Path), inPlace: true);
         File.SetLastWriteTime(target, DateTime.Now);
         return safety;
     }
@@ -155,7 +155,7 @@ public static partial class SaveBackup
         game ??= CoreAdapter.LoadSave(backup) is { } sav ? CoreAdapter.GetVersionName(sav.Version) : "Jogo desconhecido";
         using var stream = File.OpenRead(backup);
         var metadata = new BackupMetadata(reason, game, stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
-        File.WriteAllText(MetadataPath(backup), JsonSerializer.Serialize(metadata));
+        SafeFile.WriteText(MetadataPath(backup), JsonSerializer.Serialize(metadata));
     }
 
     public static BackupMetadata? ReadMetadata(string backup)
@@ -196,7 +196,7 @@ public static partial class SaveBackup
         {
             var index = new Dictionary<string, string>(ReadIndex(), StringComparer.OrdinalIgnoreCase);
             change(index);
-            File.WriteAllText(Path.Combine(Folder, IndexFile), JsonSerializer.Serialize(index, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteText(Path.Combine(Folder, IndexFile), JsonSerializer.Serialize(index, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch
         {

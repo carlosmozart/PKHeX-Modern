@@ -18,7 +18,11 @@ public sealed class SlotHistory(SaveFile sav, int limit = 50)
         public static Key Daycare => new(-2, 0);
     }
 
-    private sealed record Snapshot(string Description, Key[] Keys, PKM[][] Data, Daycares.SlotState[][]? Daycare);
+    private sealed record Snapshot(string Description, Key[] Keys, PKM[][] Data, Daycares.SlotState[][]? Daycare)
+    {
+        /// <summary>O que mudou fora do save no mesmo passo (Bank, outro save).</summary>
+        public IHistorySide? Side { get; set; }
+    }
 
     private readonly List<Snapshot> _undo = [];
     private readonly Stack<Snapshot> _redo = new();
@@ -57,6 +61,12 @@ public sealed class SlotHistory(SaveFile sav, int limit = 50)
         _redo.Clear();
     }
 
+    /// <summary>Liga ao ultimo registro o que mudou fora do save: desfazer e refazer passam a valer para os dois lados.</summary>
+    public void Attach(IHistorySide side)
+    {
+        if (CanUndo) _undo[^1].Side = side;
+    }
+
     /// <summary>Descarta o ultimo registro (a alteracao nao aconteceu, ex.: erro ao mover).</summary>
     public void Discard()
     {
@@ -90,8 +100,11 @@ public sealed class SlotHistory(SaveFile sav, int limit = 50)
         if (!CanUndo)
             return null;
         var snap = _undo[^1];
+        var now = Capture(snap.Description, snap.Keys);
+        now.Side = snap.Side;
+        snap.Side?.Undo(); // primeiro o lado de fora: se falhar, lanca aqui e nada mudou
         _undo.RemoveAt(_undo.Count - 1);
-        _redo.Push(Capture(snap.Description, snap.Keys));
+        _redo.Push(now);
         Restore(snap);
         return snap.Description;
     }
@@ -101,8 +114,12 @@ public sealed class SlotHistory(SaveFile sav, int limit = 50)
     {
         if (!CanRedo)
             return null;
-        var snap = _redo.Pop();
-        _undo.Add(Capture(snap.Description, snap.Keys));
+        var snap = _redo.Peek();
+        var now = Capture(snap.Description, snap.Keys);
+        now.Side = snap.Side;
+        snap.Side?.Redo();
+        _redo.Pop();
+        _undo.Add(now);
         Restore(snap);
         return snap.Description;
     }

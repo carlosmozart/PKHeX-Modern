@@ -216,7 +216,7 @@ public static class SaveTimeline
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(FileFor(path), JsonSerializer.Serialize(new Stored(path, list)));
+            SafeFile.WriteText(FileFor(path), JsonSerializer.Serialize(new Stored(path, list)));
         }
         catch
         {

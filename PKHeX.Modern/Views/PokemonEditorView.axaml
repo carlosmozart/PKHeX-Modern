@@ -38,10 +38,10 @@
       </StackPanel>
     </DataTemplate>
   </UserControl.DataTemplates>
-  <StackPanel Spacing="12">
+  <StackPanel Classes="editorBody">
 
     <!-- Básico e Avançado mostram o mesmo Pokémon: trocar não muda nem perde nada -->
-    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
+    <Grid Classes="phoneHide" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
       <Button x:Name="BasicButton" Classes="small" Classes.accent="{Binding IsBasic}" Content="Básico" Command="{Binding BasicCommand}" ToolTip.Tip="Só o essencial: identificação, nível, natureza, habilidade, item e golpes" />
       <Button x:Name="AdvancedButton" Grid.Column="1" Classes="small" Classes.accent="{Binding IsAdvanced}" Content="Avançado" Command="{Binding AdvancedCommand}" ToolTip.Tip="Todas as abas: IVs, EVs, encontro, treinador, fitas e dados técnicos" />
       <TextBlock Grid.Column="2" Text="IVs, EVs, encontro e fitas ficam em Avançado." Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding IsBasic}" />
@@ -60,9 +60,9 @@
           <!-- Brilho ✦ ao ficar legal ou shiny (Controls/Effects.cs) -->
           <c:SparkleBurst Trigger="{Binding SparkleToken}" Color="#F5C542" Margin="-24" />
         </Panel>
-        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="6">
+        <StackPanel Grid.Column="1" Classes="heroText" Margin="14,0,0,0" VerticalAlignment="Center">
           <!-- Nome com fontes largas (ex.: Pokémon GB) encolhe em vez de empurrar gênero e shiny para fora da tela -->
-          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="6">
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left"
                      MaxWidth="{Binding $parent[StackPanel].Bounds.Width, Converter={x:Static c:SubtractConverter.Instance}, ConverterParameter=100}">
               <TextBlock Text="{Binding SpeciesName}" Classes="title" />
@@ -75,6 +75,9 @@
                     ToolTip.Tip="{Binding ShinyShortcutsTip}" ToolTip.ShowOnDisabled="True" />
             <Button Grid.Column="4" Content="⚖" Classes="small" Command="{Binding CompareCommand}" IsVisible="{Binding CanCompare}"
                     ToolTip.Tip="{Binding CompareTip}" VerticalAlignment="Center" />
+            <!-- Celular: tipos, bola, origem e Showdown ficam recolhidos, para os campos aparecerem sem rolar -->
+            <ToggleButton x:Name="HeroMore" Grid.Column="5" Classes="phoneOnly small" Content="Ficha ▾" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          ToolTip.Tip="Tipos, bola, jogo de origem e Showdown" />
           </Grid>
           <!-- Pokemon guardado para comparar (⚖): o proximo ⚖ compara com ele; ✕ solta -->
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding HasComparePin}">
@@ -82,7 +85,7 @@
                        ToolTip.Tip="{Binding CompareTip}" />
             <Button Grid.Column="1" Content="✕" Classes="ghost small" Command="{Binding ClearComparePinCommand}" ToolTip.Tip="Soltar o Pokémon guardado para comparar" />
           </Grid>
-          <WrapPanel ItemSpacing="6" LineSpacing="4">
+          <WrapPanel Classes="phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" ItemSpacing="6" LineSpacing="4">
             <ItemsControl ItemsSource="{Binding Types}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
@@ -99,8 +102,8 @@
               <TextBlock Text="{Binding CardTera.Name, StringFormat='Tera {0}'}" />
             </Border>
           </WrapPanel>
-          <TextBlock Text="{Binding CardLine}" FontSize="13" Classes="muted" TextTrimming="CharacterEllipsis" />
-          <WrapPanel ItemSpacing="10" LineSpacing="4">
+          <TextBlock Text="{Binding CardLine}" FontSize="13" Classes="muted phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" TextTrimming="CharacterEllipsis" />
+          <WrapPanel Classes="phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" ItemSpacing="10" LineSpacing="4">
             <!-- Clicar na bola leva para a aba Encontro, com a lista de bolas em foco -->
             <Button Classes="ghost cardBall" Padding="4,1" Margin="-4,-1" IsVisible="{Binding HasCardBall}" Click="OnBallClick"
                     ToolTip.Tip="Bola de captura: clique para trocar (aba Encontro)">
@@ -124,14 +127,14 @@
                     ToolTip.Tip="Modo legal ligado: só opções legais; mudanças que deixariam o Pokémon ilegal são desfeitas">
               <TextBlock Text="🛡" />
             </Border>
-            <TextBlock Text="{Binding Location}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Location}" Classes="muted phoneHide" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </DockPanel>
         </StackPanel>
       </Grid>
       </Panel>
     </Border>
 
-    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+    <Grid Classes="phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" ColumnDefinitions="*,*" ColumnSpacing="8">
       <Button Content="⇩ Colar Showdown" IsEnabled="{Binding CanEdit}" FontSize="13" Padding="6,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnImportShowdown" />
       <Button Grid.Column="1" Content="⇧ Copiar Showdown" FontSize="13" Padding="6,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnExportShowdown" />
     </Grid>
@@ -143,11 +146,11 @@
     </Border>
     <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedTab}">
       <TabItem Header="Visão geral">
-        <StackPanel Spacing="12" Margin="0,12,0,0" IsEnabled="{Binding CanEdit}">
+        <StackPanel Classes="editorFirst" Spacing="12" IsEnabled="{Binding CanEdit}">
           <!-- Geral -->
-          <Border Classes="card">
+          <Border Classes="card editorGeneral">
             <StackPanel>
-              <TextBlock Text="GERAL" Classes="section" Margin="0,0,0,8" />
+              <TextBlock Text="GERAL" Classes="section phoneHide" Margin="0,0,0,8" />
               <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
                 <TextBlock Text="Apelido" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Text="{Binding Nickname}" MaxLength="{Binding NicknameLength}" PlaceholderText="{Binding DefaultNickname}" />

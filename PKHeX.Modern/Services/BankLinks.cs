@@ -19,6 +19,8 @@ public sealed class BankLink
     public DateTime? LastSync { get; set; }
     /// <summary>Formatos guardados como variante (ex.: "pk5"), quando o jogo e de outra geracao que o arquivo do bank.</summary>
     public List<string> Variants { get; set; } = [];
+
+    internal BankLink Copy() => new() { Id = Id, SavePath = SavePath, SaveName = SaveName, Name = Name, Linked = Linked, LastSync = LastSync, Variants = [.. Variants] };
 }
 
 /// <summary>Uma variante guardada: a versao do Pokemon que veio de um jogo de outra geracao.</summary>
@@ -36,6 +38,9 @@ public sealed record BankLinkResult(BankLink Link, string Message, bool Lost);
 public static class BankLinks
 {
     private static string IndexFile => Path.Combine(BankStorage.Root, "anexados.json");
+    /// <summary>Versoes que "Atualizar anexados" substituiu (as ultimas de cada Pokemon).</summary>
+    private static string PreviousRoot => Path.Combine(BankStorage.Root, ".anteriores");
+    private const int PreviousKept = 5;
     private static string VariantRoot => Path.Combine(BankStorage.Root, ".variantes");
     private static List<BankLink>? _cache;
     private static HashSet<string>? _ids;
@@ -51,25 +56,59 @@ public static class BankLinks
     {
         if (_cache is not null)
             return _cache;
+        List<BankLink> list = [];
+        string? text = null;
         try
         {
-            _cache = File.Exists(IndexFile) ? JsonSerializer.Deserialize<List<BankLink>>(File.ReadAllText(IndexFile)) ?? [] : [];
+            if (File.Exists(IndexFile))
+                list = JsonSerializer.Deserialize<List<BankLink>>(text = File.ReadAllText(IndexFile)) ?? [];
         }
-        catch
+        catch (JsonException)
         {
-            _cache = [];
+            // Lista estragada: fica guardada ao lado antes que a proxima gravacao escreva por cima.
+            try { SafeFile.WriteText(Path.Combine(BankStorage.Root, $"anexados.ilegivel {DateTime.Now:yyyy-MM-dd HH-mm-ss}.json"), text!); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _ids = [];
+                return [];
+            }
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _ids = [];
+            return []; // em uso: nao guarda em memoria (gravar agora apagaria os vinculos; Change confere)
+        }
+        _cache = list;
         _ids = [.. _cache.Select(l => l.Id)];
         return _cache;
     }
 
-    private static void Save()
+    /// <summary>Muda a lista e grava. Se a gravacao falhar, a lista em memoria continua como estava.</summary>
+    private static void Change(Action<List<BankLink>> change)
     {
-        var list = Load();
-        Directory.CreateDirectory(BankStorage.Root);
-        File.WriteAllText(IndexFile, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
+        Load();
+        if (_cache is null)
+            throw new IOException("a lista de anexados está em uso por outro programa");
+        List<BankLink> list = [.. _cache.Select(l => l.Copy())];
+        change(list);
+        SafeFile.WriteText(IndexFile, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true }));
+        _cache = list;
         _ids = [.. list.Select(l => l.Id)];
         BankStorage.NotifyCollectionChanged();
+    }
+
+    /// <summary>O lado dos vinculos de uma operacao do Bank (antes ou depois dela).</summary>
+    internal static void Set(IReadOnlyList<VaultLink> links, bool after)
+    {
+        if (links.Count == 0) return;
+        Change(list =>
+        {
+            foreach (var l in links)
+            {
+                list.RemoveAll(x => x.Id == l.Id);
+                if ((after ? l.After : l.Before) is { } link) list.Add(link.Copy());
+            }
+        });
     }
 
     /// <summary>Esquece a lista em memoria (testes trocam a pasta do bank).</summary>
@@ -89,42 +128,60 @@ public static class BankLinks
 
     public static BankLink? Find(PKM pk) => Load().FirstOrDefault(l => l.Id == IdOf(pk));
 
+    /// <summary>O vinculo novo de um Pokemon do bank com um save (reanexar nao perde as variantes).</summary>
+    public static BankLink Create(PKM bankPk, string savePath, string saveName) => new()
+    {
+        Id = IdOf(bankPk), SavePath = savePath, SaveName = saveName,
+        Name = bankPk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(bankPk.Species),
+        Linked = DateTime.Now,
+        Variants = [.. (Find(bankPk)?.Variants ?? []).Union(GetVariantFiles(bankPk).Select(f => Path.GetExtension(f).TrimStart('.')), StringComparer.OrdinalIgnoreCase)],
+    };
+
     /// <summary>Anexa o Pokemon do bank ao save (substitui um vinculo antigo do mesmo Pokemon).</summary>
     public static void Attach(PKM bankPk, string savePath, string saveName)
     {
-        var list = Load();
-        var id = IdOf(bankPk);
-        var variants = list.FirstOrDefault(l => l.Id == id)?.Variants ?? []; // reanexar nao perde as variantes
-        list.RemoveAll(l => l.Id == id);
-        list.Add(new BankLink
+        var link = Create(bankPk, savePath, saveName);
+        Change(list =>
         {
-            Id = id, SavePath = savePath, SaveName = saveName,
-            Name = bankPk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(bankPk.Species),
-            Linked = DateTime.Now,
-            Variants = variants,
+            list.RemoveAll(l => l.Id == link.Id);
+            list.Add(link);
         });
-        Save();
     }
 
-    /// <summary>Desfaz o vinculo (o Pokemon saiu do bank ou o usuario desanexou). As variantes vao junto.</summary>
+    /// <summary>Desfaz o vinculo. As variantes continuam guardadas e reaparecem se o Pokemon voltar ao bank.</summary>
     public static void Detach(PKM pk) => Detach(IdOf(pk));
 
     public static void Detach(string id)
     {
-        var list = Load();
-        if (list.RemoveAll(l => l.Id == id) == 0)
-            return;
-        Save();
+        if (Load().Any(l => l.Id == id))
+            Change(list => list.RemoveAll(l => l.Id == id));
+    }
+
+    /// <summary>O Pokemon foi excluido do bank pelo usuario: o vinculo e as variantes vao junto.</summary>
+    public static void Forget(PKM pk)
+    {
+        Detach(pk);
         try
         {
-            var dir = Path.Combine(VariantRoot, Clean(id));
+            var dir = Path.Combine(VariantRoot, Clean(IdOf(pk)));
             if (Directory.Exists(dir))
                 Directory.Delete(dir, true);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // variante em uso: fica para depois
+            CrashLog.Write(ex); // variante em uso: sobra um arquivo, nada se perde
         }
+    }
+
+    /// <summary>Guarda uma copia do arquivo que vai ser substituido pela versao do jogo.</summary>
+    private static void KeepPrevious(string id, string file)
+    {
+        var dir = Path.Combine(PreviousRoot, Clean(id));
+        Directory.CreateDirectory(dir);
+        var target = Path.Combine(dir, $"{DateTime.Now:yyyy-MM-dd HH-mm-ss-fff} {Path.GetFileName(file)}");
+        SafeFile.Write(target, File.ReadAllBytes(file));
+        foreach (var old in Directory.GetFiles(dir).Order(StringComparer.Ordinal).SkipLast(PreviousKept))
+            SafeFile.TryDelete(old);
     }
 
     /// <summary>Variantes guardadas deste Pokemon (outros formatos que vieram dos jogos).</summary>
@@ -153,8 +210,7 @@ public static class BankLinks
         var ext = variant.Pk.Extension;
         if (!GetVariantFiles(original).Any(f => Path.GetExtension(f).Equals("." + ext, StringComparison.OrdinalIgnoreCase)))
         {
-            link.Variants.Remove(ext);
-            Save();
+            Change(list => list.Find(l => l.Id == link.Id)?.Variants.Remove(ext));
         }
     }
 
@@ -163,11 +219,11 @@ public static class BankLinks
     {
         if (Find(original) is not { } link)
             return;
-        link.SavePath = savePath;
-        link.SaveName = saveName;
-        link.Linked = DateTime.Now;
-        link.LastSync = null;
-        Save();
+        Change(list =>
+        {
+            link = list.First(l => l.Id == link.Id);
+            (link.SavePath, link.SaveName, link.Linked, link.LastSync) = (savePath, saveName, DateTime.Now, null);
+        });
     }
 
     private static string Clean(string id) => PathUtil.CleanFileName(id);
@@ -179,19 +235,19 @@ public static class BankLinks
     public static IReadOnlyList<BankLinkResult> Sync(string? openPath, SaveFile? openSav)
     {
         var results = new List<BankLinkResult>();
-        var list = Load();
+        var list = Load().Select(l => l.Copy()).ToList(); // trabalha numa copia: a lista so muda quando for gravada
         if (list.Count == 0)
             return results;
 
         // Onde esta cada Pokemon no bank (so nos bancos do app; pastas externas nao tem vinculo).
-        var inBank = new Dictionary<string, (BankBox Box, int Slot, PKM Pk)>();
+        var inBank = new Dictionary<string, (BankBox Box, int Slot, PKM Pk, BankSlotState State)>();
         foreach (var bank in BankStorage.GetBanks())
             foreach (var box in BankStorage.GetBoxes(bank))
             {
-                var data = BankStorage.ReadBox(box);
+                var data = BankStorage.ReadStates(box);
                 for (int i = 0; i < data.Length; i++)
-                    if (data[i] is { } pk && !CoreAdapter.IsEmpty(pk))
-                        inBank.TryAdd(IdOf(pk), (box, i, pk));
+                    if (data[i] is { IsReadable: true, Pkm: { } pk } state)
+                        inBank.TryAdd(IdOf(pk), (box, i, pk, state));
             }
 
         var saves = new Dictionary<string, SaveFile?>(StringComparer.OrdinalIgnoreCase);
@@ -204,7 +260,7 @@ public static class BankLinks
             return sav;
         }
 
-        foreach (var link in list.ToList())
+        foreach (var link in list)
         {
             if (!inBank.TryGetValue(link.Id, out var bankSlot))
             {
@@ -227,13 +283,19 @@ public static class BankLinks
             link.Name = found.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(found.Species);
             if (found.GetType() == bankPk.GetType())
             {
-                if (found.Data[..found.SIZE_STORED].SequenceEqual(bankPk.Data[..bankPk.SIZE_STORED]))
+                if (StoredPokemon.Equal(found, bankPk))
                 {
                     results.Add(new BankLinkResult(link, "já estava igual", false));
                 }
                 else
                 {
-                    BankStorage.WriteSlot(bankSlot.Box, bankSlot.Slot, found);
+                    if (BankStorage.Probe(bankSlot.Box, bankSlot.Slot).Stamp != bankSlot.State.Stamp)
+                    {
+                        results.Add(new BankLinkResult(link, "o arquivo do Bank mudou durante a atualização; tente de novo", false));
+                        continue;
+                    }
+                    KeepPrevious(link.Id, bankSlot.State.File!);
+                    BankStorage.WriteSlot(bankSlot.Box, bankSlot.Slot, found.Clone());
                     results.Add(new BankLinkResult(link, $"atualizado com a versão de {link.SaveName} (Nv. {found.CurrentLevel})", false));
                 }
             }
@@ -242,14 +304,21 @@ public static class BankLinks
                 // Outra geracao: guarda como variante, sem mexer no original do bank.
                 var dir = Path.Combine(VariantRoot, Clean(link.Id));
                 Directory.CreateDirectory(dir);
-                CoreAdapter.ExportEntity(found, Path.Combine(dir, $"{link.Name}.{found.Extension}"));
+                var file = Path.Combine(dir, $"{PathUtil.CleanFileName(link.Name)}.{found.Extension}");
+                if (File.Exists(file) && !File.ReadAllBytes(file).AsSpan().SequenceEqual(CoreAdapter.GetEntityBytes(found.Clone())))
+                    KeepPrevious(link.Id, file);
+                CoreAdapter.ExportEntity(found.Clone(), file);
                 if (!link.Variants.Contains(found.Extension))
                     link.Variants.Add(found.Extension);
                 results.Add(new BankLinkResult(link, $"variante {found.Extension.ToUpperInvariant()} guardada (Nv. {found.CurrentLevel}); o original {bankPk.Extension.ToUpperInvariant()} continua no bank", false));
             }
             link.LastSync = DateTime.Now;
         }
-        Save();
+        Change(all =>
+        {
+            foreach (var link in list)
+                if (all.FindIndex(l => l.Id == link.Id) is >= 0 and var i) all[i] = link;
+        });
         return results;
     }
 

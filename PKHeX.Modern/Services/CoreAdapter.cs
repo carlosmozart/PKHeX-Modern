@@ -147,16 +147,12 @@ public static class CoreAdapter
         SpriteService.Activate(sav);
     }
 
-    public static void ExportSave(SaveFile sav, string path)
-    {
-        if (ZipSaves.IsZipPath(path, out _, out _))
-        {
-            ZipSaves.Write(sav, path); // so a entrada do zip muda
-            return;
-        }
-        var data = sav.Write();
-        File.WriteAllBytes(path, data.Span);
-    }
+    public static void ExportSave(SaveFile sav, string path) => WriteSaveFile(path, BuildSaveFile(sav, path));
+
+    /// <summary>O conteudo do arquivo do save (num zip, o zip inteiro, onde so a entrada dele muda), sem gravar nada.</summary>
+    public static byte[] BuildSaveFile(SaveFile sav, string path) => ZipSaves.IsZipPath(path, out _, out _) ? ZipSaves.Build(sav, path) : sav.Write().ToArray();
+
+    public static void WriteSaveFile(string path, byte[] data) => SafeFile.Write(ZipSaves.FileOf(path), data, inPlace: !ZipSaves.IsZipPath(path, out _, out _));
 
     public static string GetGameName(SaveFile sav) => GetPairName(sav.Version) ?? GameInfo.GetVersionName(sav.Version);
 
@@ -633,12 +629,15 @@ public static class CoreAdapter
     public static string GetEntityFileName(PKM pk) => PathUtil.CleanFileName(pk.FileName);
 
     /// <summary>Grava o Pokemon num arquivo .pk* (dados decifrados, como o PKHeX original).</summary>
-    public static void ExportEntity(PKM pk, string path)
+    public static void ExportEntity(PKM pk, string path) => SafeFile.Write(path, GetEntityBytes(pk), inPlace: true);
+
+    /// <summary>Conteudo do arquivo .pk* do Pokemon.</summary>
+    public static byte[] GetEntityBytes(PKM pk)
     {
         pk.RefreshChecksum();
         var data = new byte[pk.SIZE_PARTY];
         pk.WriteDecryptedDataParty(data);
-        File.WriteAllBytes(path, data);
+        return data;
     }
 
     /// <summary>Extensoes .pk* aceitas pelo save (para o seletor de arquivos).</summary>

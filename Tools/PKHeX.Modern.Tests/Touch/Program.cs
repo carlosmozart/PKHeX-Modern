@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -18,7 +19,7 @@ using PKHeX.Modern.Views;
 AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var work = args[0]; int fails = 0;
 BankStorage.Root = Path.Combine(work, "bank"); SaveBackup.Folder = Path.Combine(work, "backups");
-void Check(string n, bool ok) { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n}"); if (!ok) fails++; }
+void Check(string n, bool ok, string detail = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {n}{(ok ? "" : " | " + detail)}"); if (!ok) fails++; }
 void Pump() { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
 void Wait(Func<bool> done) { var sw = Stopwatch.StartNew(); while (!done() && sw.ElapsedMilliseconds < 10000) { Pump(); System.Threading.Thread.Sleep(10); } Check("operação terminou", done()); Pump(); }
 var sav = BlankSaveFile.Get(GameVersion.B); sav.OT = "DEMO";
@@ -133,7 +134,24 @@ var next = phone.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Co
     var end = At(vm.Boxes.Slots[1]); phone.TouchMove(finger, end); Spin(20);
     phone.CaptureRenderedFrame()?.Save(Path.Combine(work, "touch-drag.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     phone.TouchEnd(finger, end); Spin(150);
-    Check("e solta na outra caixa", vm.Boxes.CurrentBox == 1 && Species(vm.Boxes.Slots[1]) == 504 && vm.ActiveTab!.Sav.PartyCount == 2);
+    Check("e solta na outra caixa", vm.Boxes.CurrentBox == 1 && Species(vm.Boxes.Slots[1]) == 504 && vm.ActiveTab!.Sav.PartyCount == 2, $"caixa {vm.Boxes.CurrentBox}, slots {string.Join(",", vm.Boxes.Slots.Where(s => !s.IsEmpty).Select(s => $"{s.Slot}:{Species(s)}"))}, equipe {vm.ActiveTab!.Sav.PartyCount}, aviso {vm.HasNotice}, {vm.Status}");
+}
+vm.Boxes.CurrentBox = 0; Spin(100);
+{
+    // Aparelho lento: desenhar a caixa nova demora mais que a espera da seta. A próxima troca só conta depois de ela aparecer.
+    var clock = Stopwatch.StartNew(); var drawn = new List<long>(); var waits = new List<long>();
+    void Slow(object? s, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(vm.Boxes.CurrentBox)) return;
+        if (drawn.Count > 0) waits.Add(clock.ElapsedMilliseconds - drawn[^1]);
+        Dispatcher.UIThread.Post(() => { System.Threading.Thread.Sleep(700); drawn.Add(clock.ElapsedMilliseconds); }, DispatcherPriority.Render);
+    }
+    vm.Boxes.PropertyChanged += Slow;
+    var start = At(vm.Party.Slots[0]); var arrowAt = Center(next); var finger = phone.TouchBegin(start); Hold();
+    for (int i = 1; i <= 10; i++) { phone.TouchMove(finger, start + (arrowAt - start) * (i / 10.0)); Spin(8); }
+    Hold(5000); vm.Boxes.PropertyChanged -= Slow;
+    phone.TouchMove(finger, new Point(5, 5)); phone.TouchEnd(finger, new Point(5, 5)); Spin(150);
+    Check("caixa lenta para desenhar: a seta espera ela aparecer antes de passar outra", waits.Count > 0 && waits.All(w => w >= 500), string.Join(", ", waits));
 }
 vm.Boxes.CurrentBox = 0; Spin(100);
 {

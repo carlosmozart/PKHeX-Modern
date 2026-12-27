@@ -16,13 +16,16 @@ public sealed class MobileDocuments
     public const int MaxBytes = 64 * 1024 * 1024;
     /// <param name="Relative">Saves da pasta de saves: caminho dentro da pasta escolhida (o acesso vem da pasta, nao do arquivo).</param>
     /// <param name="Stamp">Tamanho e data do original na ultima leitura (pula a releitura quando nada mudou).</param>
-    public sealed record Document(string Id, string Name, string Path, string? Bookmark, string Hash, string? Relative = null, string? Stamp = null);
+    /// <param name="Pending">Conteudo de uma gravacao que comecou e ainda nao terminou (fica se o app cair no meio dela).</param>
+    public sealed record Document(string Id, string Name, string Path, string? Bookmark, string Hash, string? Relative = null, string? Stamp = null, string? Pending = null);
 
     /// <summary>Acha o arquivo original de um save da pasta de saves depois de reabrir o app (definido pelo MobileSaveFolder).</summary>
     public Func<Document, IStorageProvider, Task<IStorageFile?>>? ResolveRelative { get; set; }
     private readonly string _root;
     private readonly Dictionary<string, IStorageFile> _handles = new();
     private readonly Dictionary<string, Document> _documents;
+    /// <summary>Entregues nesta sessao sem que a copia privada pudesse ser atualizada: o original tem este conteudo.</summary>
+    private readonly Dictionary<string, string> _delivered = new();
     public MobileDocuments(string root)
     {
         _root = root;
@@ -92,7 +95,36 @@ public sealed class MobileDocuments
         File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(_documents));
         File.Move(path + ".tmp", path, true);
     }
+    /// <summary>
+    /// Grava no documento original e confere; so depois a copia privada recebe o mesmo conteudo, e por isso ela serve de prova
+    /// de que a entrega aconteceu. Se lancar, a copia privada continua como era, e SafeFile.IsIntact diz se o original tambem.
+    /// </summary>
     public async Task SaveAsync(Document doc, byte[] bytes, IStorageProvider provider)
+    {
+        IStorageFile file;
+        byte[] original;
+        string folder;
+        try
+        {
+            (file, original, folder) = await PrepareAsync(doc, bytes, provider);
+            _documents[doc.Id] = _documents.GetValueOrDefault(doc.Id, doc) with { Pending = Hash(bytes) };
+            Persist();
+        }
+        catch (Exception ex) { SafeFile.MarkIntact(ex); throw; } // nada foi gravado ainda
+        await ReplaceAsync(file, original, bytes);
+        // Entregue: daqui em diante nada pode dizer que a gravacao falhou.
+        try
+        {
+            _delivered[doc.Id] = Hash(bytes);
+            await Task.Run(() => SafeFile.Write(doc.Path, bytes));
+            _documents[doc.Id] = _documents.GetValueOrDefault(doc.Id, doc) with { Hash = Hash(bytes), Pending = null };
+            Persist();
+            PruneBackups(folder);
+        }
+        catch (Exception ex) { CrashLog.Write(ex); }
+    }
+
+    private async Task<(IStorageFile File, byte[] Original, string Folder)> PrepareAsync(Document doc, byte[] bytes, IStorageProvider provider)
     {
         if (bytes.Length > MaxBytes) throw new IOException("Arquivo maior que 64 MiB.");
         if (!_handles.TryGetValue(doc.Id, out var file))
@@ -104,42 +136,82 @@ public sealed class MobileDocuments
         }
         byte[] original;
         await using (var input = await file.OpenReadAsync()) original = await ReadBoundedAsync(input);
-        if (Hash(original) != doc.Hash)
+        // A copia privada igual ao original tambem serve: o app caiu entre atualizar a copia e o registro dela.
+        var now = Hash(original);
+        if (now != doc.Hash && now != _delivered.GetValueOrDefault(doc.Id) && !(File.Exists(doc.Path) && now == Hash(await File.ReadAllBytesAsync(doc.Path)))
+            && !IsHalfWritten(doc, original))
             throw new IOException("O arquivo original mudou em outro app. Abra-o novamente ou use Salvar como para preservar as duas versões.");
         var folder = Path.Combine(_root, "document-backups", doc.Id);
         Directory.CreateDirectory(folder);
         var backup = Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Path.GetFileName(doc.Path)}");
-        await File.WriteAllBytesAsync(backup, original);
+        await Task.Run(() => SafeFile.Write(backup, original));
         SaveBackup.WriteMetadata(backup, "Salvar");
-        try { await WriteVerifiedAsync(file, bytes); }
-        catch
+        return (file, original, folder);
+    }
+
+    /// <summary>
+    /// O documento ficou pela metade (o app ou o provedor caiu no meio da gravacao): deixou de ser um save, e a copia privada
+    /// ainda e um. Ele nao substitui a copia, e pode ser gravado por cima (com o conteudo atual nos backups, como sempre).
+    /// </summary>
+    public bool IsHalfWritten(Document doc, byte[] content)
+    {
+        var now = Hash(content);
+        var pending = _documents.GetValueOrDefault(doc.Id, doc).Pending;
+        if (now == doc.Hash || now == pending || !File.Exists(doc.Path)) return false;
+        return !IsSave(content, checksums: pending is not null) && IsSave(File.ReadAllBytes(doc.Path), checksums: false);
+        bool IsSave(byte[] data, bool checksums)
         {
-            // Provedores SAF nao oferecem troca atomica. O backup completo existe antes de qualquer escrita.
-            try { await WriteVerifiedAsync(file, original); } catch { }
+            if (!Path.GetExtension(doc.Path).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                return PKHeX.Core.SaveUtil.TryGetSaveFile(data, out var sav) && (!checksums || sav.ChecksumsValid);
+            try { using var archive = new ZipArchive(new MemoryStream(data)); return archive.Entries.Count > 0; }
+            catch (InvalidDataException) { return false; }
+        }
+    }
+
+    /// <summary>
+    /// Provedores SAF nao oferecem troca atomica (o backup completo existe antes de qualquer escrita). Se a gravacao falhar, o
+    /// conteudo anterior volta; o erro sai marcado como intacto so quando o documento e relido e esta como era.
+    /// </summary>
+    private static async Task ReplaceAsync(IStorageFile file, byte[] original, byte[] bytes)
+    {
+        try { await WriteVerifiedAsync(file, bytes); }
+        catch (Exception ex)
+        {
+            try { await WriteVerifiedAsync(file, original); SafeFile.MarkIntact(ex); }
+            catch (Exception)
+            {
+                try
+                {
+                    await using var input = await file.OpenReadAsync();
+                    if (Hash(await ReadBoundedAsync(input)) == Hash(original)) SafeFile.MarkIntact(ex);
+                }
+                catch (Exception) { } // sem acesso: nao da para saber como ficou
+            }
             throw;
         }
-        _documents[doc.Id] = doc with { Hash = Hash(bytes) };
-        Persist();
-        PruneBackups(folder);
     }
+
     public async Task ExportCopyAsync(IStorageFile file, byte[] bytes)
     {
-        if (bytes.Length > MaxBytes) throw new IOException("Arquivo maior que 64 MiB.");
-        // Salvar como tambem pode selecionar um arquivo existente: preservar seu conteudo antes.
         byte[] previous;
-        await using (var input = await file.OpenReadAsync()) previous = await ReadBoundedAsync(input);
-        var folder = Path.Combine(_root, "document-backups", Path.GetFileName(Path.GetDirectoryName(PathFor(file)))!);
-        Directory.CreateDirectory(folder);
-        var backup = Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Path.GetFileName(file.Name)}");
-        await File.WriteAllBytesAsync(backup, previous);
-        SaveBackup.WriteMetadata(backup, "Salvar como");
-        try { await WriteVerifiedAsync(file, bytes); }
-        catch
+        string folder;
+        try
         {
-            try { await WriteVerifiedAsync(file, previous); } catch { }
-            throw;
+            if (bytes.Length > MaxBytes) throw new IOException("Arquivo maior que 64 MiB.");
+            // Salvar como tambem pode selecionar um arquivo existente: preservar seu conteudo antes.
+            await using (var input = await file.OpenReadAsync()) previous = await ReadBoundedAsync(input);
+            folder = Path.Combine(_root, "document-backups", Path.GetFileName(Path.GetDirectoryName(PathFor(file)))!);
+            if (previous.Length > 0)
+            {
+                Directory.CreateDirectory(folder);
+                var backup = Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}-{Path.GetFileName(file.Name)}");
+                await Task.Run(() => SafeFile.Write(backup, previous));
+                SaveBackup.WriteMetadata(backup, "Salvar como");
+            }
         }
-        PruneBackups(folder);
+        catch (Exception ex) { SafeFile.MarkIntact(ex); throw; }
+        await ReplaceAsync(file, previous, bytes);
+        try { if (Directory.Exists(folder)) PruneBackups(folder); } catch (Exception ex) { CrashLog.Write(ex); }
     }
     public static async Task WriteVerifiedAsync(IStorageFile file, byte[] bytes)
     {

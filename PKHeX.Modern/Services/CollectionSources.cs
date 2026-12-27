@@ -38,9 +38,16 @@ public sealed class CollectionSources
 
 public static class StoredPokemon
 {
-    public static byte[] Bytes(PKM pk) => pk.Data[..pk.SIZE_STORED].ToArray();
-    public static bool Equal(PKM a, PKM b) => a.GetType() == b.GetType() && a.Data[..a.SIZE_STORED].SequenceEqual(b.Data[..b.SIZE_STORED]);
-    public static string Index(PKM pk) => pk.GetType().FullName + ":" + Convert.ToHexString(SHA256.HashData(pk.Data[..pk.SIZE_STORED]));
+    /// <summary>Os dados guardados. Gen 1/2: o formato de arquivo (com apelido e treinador), que é maior que o buffer do Core.</summary>
+    public static byte[] Bytes(PKM pk)
+    {
+        if (pk.Data.Length >= pk.SIZE_STORED) return pk.Data[..pk.SIZE_STORED].ToArray();
+        var data = new byte[pk.SIZE_STORED];
+        pk.WriteDecryptedDataStored(data);
+        return data;
+    }
+    public static bool Equal(PKM a, PKM b) => a.GetType() == b.GetType() && Bytes(a).AsSpan().SequenceEqual(Bytes(b));
+    public static string Index(PKM pk) => pk.GetType().FullName + ":" + Convert.ToHexString(SHA256.HashData(Bytes(pk)));
     public static bool SameSource(string a, string b) => string.Equals(Normalize(a), Normalize(b), StringComparison.Ordinal);
     public static string Normalize(string path)
     {

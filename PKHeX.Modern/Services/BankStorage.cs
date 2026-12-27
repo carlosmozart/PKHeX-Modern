@@ -16,6 +16,20 @@ public sealed record BankBox(string Folder, string Name, int ExternalIndex = -1)
 }
 
 /// <summary>
+/// O que há num slot do Bank, no momento da leitura. <see cref="Pkm"/> null com <see cref="File"/> preenchido: há um arquivo
+/// que o app não entende; <see cref="Error"/>: não deu nem para ler. Nos dois casos o slot está ocupado.
+/// </summary>
+public sealed record BankSlotState(string? File, byte[]? Data, PKM? Pkm, Exception? Error = null)
+{
+    public static readonly BankSlotState Free = new(null, null, null);
+    public bool IsFree => File is null;
+    /// <summary>Há um Pokémon que dá para mostrar e mover.</summary>
+    public bool IsReadable => Pkm is not null && !CoreAdapter.IsEmpty(Pkm);
+    /// <summary>Identifica o conteúdo (nome e bytes); null = não deu para ler, e por isso não é igual a nada.</summary>
+    public string? Stamp => Error is not null ? null : File is null ? "" : Path.GetFileName(File) + "|" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Data!));
+}
+
+/// <summary>
 /// Bank local: armazenamento de Pokemon fora dos saves (como o Pokemon HOME, mas offline).
 /// Estrutura em disco, facil de copiar/sincronizar e de abrir no PKHeX:
 /// <code>
@@ -30,6 +44,8 @@ public static class BankStorage
 {
     public const int SlotsPerBox = 30;
     public const string DefaultBank = "Principal";
+    /// <summary>Aviso do slot ocupado por um arquivo que o app não entende.</summary>
+    public const string UnreadableSlot = "Este slot do Bank tem um arquivo que o app não conseguiu ler. Ele fica protegido: nada é gravado por cima.";
 
     public static string Root { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PKHeX.Modern", "bank");
@@ -112,6 +128,7 @@ public static class BankStorage
         if (Directory.Exists(target))
             return "Já existe um banco com esse nome.";
         Directory.Move(Path.Combine(Root, bank), target);
+        BankVault.FolderMoved(Path.Combine(Root, bank), target);
         return null;
     }
 
@@ -152,7 +169,8 @@ public static class BankStorage
             return "Nome inválido.";
         var dir = Path.Combine(Root, bank);
         Directory.CreateDirectory(dir);
-        var next = Directory.GetDirectories(dir).Length + 1;
+        // Depois da última, e não "quantas há + 1": com uma caixa apagada no meio, o número repetiria o de outra.
+        var next = Directory.GetDirectories(dir).Select(d => GetSlot(Path.GetFileName(d)) + 1).Append(0).Max() + 1;
         Directory.CreateDirectory(Path.Combine(dir, $"{next:00} {name}"));
         return null;
     }
@@ -167,128 +185,125 @@ public static class BankStorage
         var order = folder.Length >= 2 && char.IsDigit(folder[0]) && char.IsDigit(folder[1]) ? folder[..2] : "99";
         var target = Path.Combine(Path.GetDirectoryName(box.Folder)!, $"{order} {newName}");
         if (!string.Equals(target, box.Folder, StringComparison.OrdinalIgnoreCase))
+        {
             Directory.Move(box.Folder, target);
+            BankVault.FolderMoved(box.Folder, target);
+        }
         return null;
     }
 
     public static void DeleteBox(BankBox box) { Directory.Delete(box.Folder, recursive: true); NotifyCollectionChanged(); }
 
     // Slots
-    /// <summary>Le os 30 slots da caixa (null = vazio). Arquivos ilegiveis sao ignorados.</summary>
-    public static PKM?[] ReadBox(BankBox box)
+    /// <summary>Le os 30 slots da caixa (null = vazio ou ilegivel; <see cref="ReadStates"/> separa os dois).</summary>
+    public static PKM?[] ReadBox(BankBox box) => [.. ReadStates(box).Select(s => s.Pkm)];
+
+    /// <summary>Le os 30 slots com o arquivo de cada um.</summary>
+    public static BankSlotState[] ReadStates(BankBox box)
     {
-        var result = new PKM?[SlotsPerBox];
+        var files = new string?[SlotsPerBox];
         if (box.IsExternal)
         {
-            var files = GetExternalFiles(box.Folder).Skip(box.ExternalIndex * SlotsPerBox).Take(SlotsPerBox).ToList();
-            for (int i = 0; i < files.Count; i++)
-                result[i] = ReadEntity(files[i].FullName);
-            return result;
+            var list = GetExternalFiles(box.Folder).Skip(box.ExternalIndex * SlotsPerBox).Take(SlotsPerBox).ToList();
+            for (int i = 0; i < list.Count; i++)
+                files[i] = list[i].FullName;
         }
-        if (!Directory.Exists(box.Folder))
-            return result;
-        foreach (var file in Directory.GetFiles(box.Folder))
+        else if (Directory.Exists(box.Folder))
         {
-            var slot = GetSlot(Path.GetFileName(file));
-            if (slot is < 0 or >= SlotsPerBox || result[slot] is not null)
-                continue;
-            result[slot] = ReadEntity(file);
+            foreach (var file in Directory.GetFiles(box.Folder).Order(StringComparer.OrdinalIgnoreCase))
+                if (GetSlot(Path.GetFileName(file)) is >= 0 and < SlotsPerBox and var slot)
+                    files[slot] ??= file;
         }
-        return result;
+        return [.. files.Select(Read)];
     }
 
-    public static PKM? ReadSlot(BankBox box, int slot)
-        => box.IsExternal ? GetExternalFile(box, slot) is { } f ? ReadEntity(f.FullName) : null
-            : FindFile(box, slot) is { } file ? ReadEntity(file) : null;
+    /// <summary>O que ha no slot agora, direto do disco.</summary>
+    public static BankSlotState Probe(BankBox box, int slot)
+    {
+        try { return Read(GetSlotFile(box, slot)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new("", null, null, ex); } // nem a pasta abriu
+    }
+
+    private static BankSlotState Read(string? file)
+    {
+        if (file is null) return BankSlotState.Free;
+        try
+        {
+            var data = File.ReadAllBytes(file);
+            return new(file, data, Parse(data, Path.GetExtension(file)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new(file, null, null, ex); }
+    }
+
+    public static PKM? ReadSlot(BankBox box, int slot) => Probe(box, slot).Pkm;
 
     public static string? GetSlotFile(BankBox box, int slot)
         => box.IsExternal ? GetExternalFile(box, slot)?.FullName : FindFile(box, slot);
 
-    /// <summary>Grava o Pokemon no slot, no formato original dele (substitui o que houver).</summary>
-    public static void WriteSlot(BankBox box, int slot, PKM pk)
-    {
-        CollectionChanged?.Invoke();
-        if (box.IsExternal)
-        {
-            // Pasta externa: nome no padrao do PKHeX. Substituindo, o arquivo novo herda a posicao do antigo.
-            var old = GetExternalFile(box, slot);
-            var path = Path.Combine(box.Folder, CoreAdapter.GetEntityFileName(pk));
-            var stem = Path.GetFileNameWithoutExtension(path);
-            for (int i = 2; File.Exists(path) && !string.Equals(path, old?.FullName, StringComparison.OrdinalIgnoreCase); i++)
-                path = Path.Combine(box.Folder, $"{stem} ({i}){Path.GetExtension(path)}");
-            var created = old?.CreationTimeUtc;
-            old?.Delete();
-            CoreAdapter.ExportEntity(pk, path);
-            if (created is { } c)
-                File.SetCreationTimeUtc(path, c);
-            ExternalChanged?.Invoke(box.Folder);
-            return;
-        }
-        Directory.CreateDirectory(box.Folder);
-        DeleteSlot(box, slot);
-        var name = CoreAdapter.IsEmpty(pk) ? "Pokemon" : CleanName(pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(pk.Species));
-        CoreAdapter.ExportEntity(pk, Path.Combine(box.Folder, $"{slot + 1:00} {name}.{pk.Extension}"));
-    }
+    /// <summary>Grava o Pokemon no slot, no formato original dele. O que houver so sai depois que o novo estiver gravado.</summary>
+    public static void WriteSlot(BankBox box, int slot, PKM pk) => new BankTransaction("gravar").Write(box, slot, pk).Commit();
 
     /// <summary>Nao ha arquivo neste slot (um arquivo ilegivel tambem ocupa o slot).</summary>
-    public static bool IsSlotFree(BankBox box, int slot) => box.IsExternal ? GetExternalFile(box, slot) is null : FindFile(box, slot) is null;
+    public static bool IsSlotFree(BankBox box, int slot) => GetSlotFile(box, slot) is null;
 
     /// <summary>
-    /// Apaga o Pokemon do slot. Na pasta externa os arquivos seguintes sobem uma posicao: ao apagar varios,
-    /// apague do ultimo para o primeiro.
+    /// Apaga o Pokemon do slot. Na pasta externa os arquivos seguintes sobem uma posicao: para apagar varios, use uma
+    /// <see cref="BankTransaction"/> (que resolve os arquivos antes).
     /// </summary>
     public static void DeleteSlot(BankBox box, int slot)
     {
-        CollectionChanged?.Invoke();
-        if (box.IsExternal)
-        {
-            if (GetExternalFile(box, slot) is { } extFile)
-            {
-                extFile.Delete();
-                ExternalChanged?.Invoke(box.Folder);
-            }
-            return;
-        }
-        if (FindFile(box, slot) is { } file)
-            File.Delete(file);
+        var transaction = new BankTransaction("apagar").Remove(box, slot);
+        if (!transaction.IsEmpty) transaction.Commit();
     }
+
+    internal static void NotifyExternalChanged(string folder) => ExternalChanged?.Invoke(folder);
 
     /// <summary>Ordena a caixa do bank (os Pokemon ficam nos primeiros slots, sem espacos). Retorna quantos ha na caixa.</summary>
     public static int SortBox(BankBox box, CoreAdapter.BoxSortOption option)
     {
         if (box.IsExternal)
             throw new InvalidOperationException("pastas externas ficam na ordem dos arquivos; ordene num banco do app.");
-        var current = ReadBox(box).OfType<PKM>().ToList();
-        // Um arquivo que nao deu para ler seria apagado ao regravar a caixa: nesse caso nao mexe em nada.
+        // Um arquivo que nao deu para ler perderia o lugar: nesse caso nao mexe em nada.
+        var current = ReadStates(box).Where(s => !s.IsFree).ToList();
         var files = Directory.Exists(box.Folder) ? Directory.GetFiles(box.Folder).Count(f => GetSlot(Path.GetFileName(f)) is >= 0 and < SlotsPerBox) : 0;
-        if (files != current.Count)
+        if (files != current.Count || current.Any(s => !s.IsReadable))
             throw new InvalidOperationException("a caixa tem arquivos que não são Pokémon válidos (ou dois arquivos no mesmo slot). Confira a pasta.");
-        var sorted = CoreAdapter.Sort(current, option);
+        var sorted = CoreAdapter.Sort(current.Select(s => s.Pkm!), option);
+        var transaction = new BankTransaction("ordenar");
         for (int i = 0; i < SlotsPerBox; i++)
-            DeleteSlot(box, i);
+            transaction.Remove(box, i);
         for (int i = 0; i < sorted.Count; i++)
-            WriteSlot(box, i, sorted[i]);
+            transaction.Write(box, i, current.First(s => ReferenceEquals(s.Pkm, sorted[i])));
+        if (!transaction.IsEmpty) transaction.Commit();
         return sorted.Count;
     }
+
+    /// <summary>Tudo o que apagar esta pasta levaria junto (nome, tamanho e data): para perguntar antes e notar mudanca durante a pergunta.</summary>
+    public static IReadOnlyList<string> Contents(string folder) => !Directory.Exists(folder) ? []
+        : [.. new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Where(f => !f.Name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+            .Select(f => $"{f.FullName}|{f.Length}|{f.LastWriteTimeUtc.Ticks}").Order(StringComparer.Ordinal)];
+    public static string BankFolder(string bank) => Path.Combine(Root, bank);
+
+    /// <summary>Quantos arquivos ocupam slots da caixa, inclusive os que o app nao consegue ler.</summary>
+    public static int CountBox(BankBox box) => ReadStates(box).Count(s => !s.IsFree);
 
     /// <summary>Quantos Pokemon ha no banco inteiro (para o resumo).</summary>
     public static int CountBank(string bank)
         => IsExternalBank(bank) ? GetExternalFiles(GetExternalPath(bank) ?? "").Count : GetBoxes(bank).Sum(b => Directory.Exists(b.Folder) ? Directory.GetFiles(b.Folder).Count(f => GetSlot(Path.GetFileName(f)) is >= 0 and < SlotsPerBox) : 0);
 
     private static string? FindFile(BankBox box, int slot)
-        => Directory.Exists(box.Folder) ? Directory.GetFiles(box.Folder).FirstOrDefault(f => GetSlot(Path.GetFileName(f)) == slot) : null;
+        => Directory.Exists(box.Folder) ? Directory.GetFiles(box.Folder).Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault(f => GetSlot(Path.GetFileName(f)) == slot) : null;
 
     internal static PKM? ReadEntity(string file)
     {
-        try
-        {
-            var data = File.ReadAllBytes(file);
-            return EntityFormat.GetFromBytes(data, GetContextFromExtension(Path.GetExtension(file)));
-        }
-        catch
-        {
-            return null;
-        }
+        try { return Parse(File.ReadAllBytes(file), Path.GetExtension(file)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    internal static PKM? Parse(byte[] data, string extension)
+    {
+        try { return EntityFormat.GetFromBytes((byte[])data.Clone(), GetContextFromExtension(extension)); }
+        catch { return null; }
     }
 
     /// <summary>Ajuda o Core a decidir o formato (alguns tamanhos de arquivo valem para mais de um jogo).</summary>
@@ -301,21 +316,25 @@ public static class BankStorage
     };
 
     /// <summary>"05 Pikachu.pk3" → 4 (slot zero-based); -1 se o nome nao comeca com numero.</summary>
-    private static int GetSlot(string fileName)
+    internal static int GetSlot(string fileName)
     {
+        if (fileName.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) return -1; // copia passageira de outro programa (antivirus, sincronizacao): nao e o Pokemon
         int i = 0, value = 0;
         while (i < fileName.Length && char.IsDigit(fileName[i]))
             value = value * 10 + (fileName[i++] - '0');
         return i == 0 ? -1 : value - 1;
     }
 
-    private static string StripOrder(string folder)
+    internal static string StripOrder(string folder)
     {
         int i = 0;
         while (i < folder.Length && char.IsDigit(folder[i]))
             i++;
         return i > 0 && i < folder.Length ? folder[i..].Trim() : folder;
     }
+
+    /// <summary>Parte do nome do arquivo que diz qual e o Pokemon.</summary>
+    internal static string FileTitle(PKM pk) => CoreAdapter.IsEmpty(pk) ? "Pokemon" : CleanName(pk.IsEgg ? "Ovo" : CoreAdapter.GetSpeciesName(pk.Species));
 
     private static string CleanName(string name) => PathUtil.CleanFileName(name ?? "").Trim();
 }
