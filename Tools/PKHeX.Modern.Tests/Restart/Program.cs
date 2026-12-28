@@ -15,9 +15,13 @@ using PKHeX.Modern.Services;
 using PKHeX.Modern.ViewModels;
 using PKHeX.Modern.Views;
 
+if (args[0] == BankFolderCases.ChildArg) return await BankFolderCases.ChildAsync(args);
 AppBuilder.Configure<App>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).WithInterFont().SetupWithoutStarting();
 var dir = args[0];
 SaveBackup.Folder = Path.Combine(dir, "backups"); BankStorage.Root = Path.Combine(dir, "bank"); AppSettings.FilePath = Path.Combine(dir, "settings.json");
+ThreadPool.SetMinThreads(64, 64); // os casos da pasta externa esperam o provedor em várias threads ao mesmo tempo
+// Sem segundo argumento roda tudo; "bank", "guardas" ou "resto" roda só uma das partes (dá para rodar as três ao mesmo tempo).
+var part = args.Length > 1 ? args[1] : ""; bool only = part is "bank" or "guardas", rest = part == "resto";
 int fails = 0;
 void Check(string name, bool ok, string detail = "") { Console.WriteLine($"{(ok ? "OK" : "FAIL")} {name}{(ok || detail.Length == 0 ? "" : " | " + detail)}"); if (!ok) fails++; }
 void Pump() { for (int i = 0; i < 3; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); } }
@@ -66,6 +70,7 @@ void EndWindow(Window w) { w.Content = null; w.Close(); BankVault.CloseAll(); }
 const string Discard = "Descartar edição?", Unsaved = "Alterações não salvas";
 
 // ---- 1. Edição não aplicada
+if (!only)
 {
     var (m, w) = Phone();
     Wait(m.OpenAsync(one)); Edit(m); m.OpenGuide(); m.Guide!.Step = 1; m.Settings.GuideState = "offered"; Pump();
@@ -133,7 +138,7 @@ const string Discard = "Descartar edição?", Unsaved = "Alterações não salva
 // Gravação do save que não termina
 {
     var (m, w) = Phone(); Wait(m.OpenAsync(one)); m.CurrentPage = m.Boxes; m.MoveSlot(m.Boxes.Slots[1], m.Boxes.Slots[6], false);
-    var hold = new TaskCompletionSource(); m.DocumentFor = _ => _ => hold.Task; MainViewModel.LeaveTimeout = TimeSpan.FromMilliseconds(300);
+    var hold = new TaskCompletionSource(); m.DocumentFor = _ => _ => hold.Task; MainViewModel.LeaveTimeout = TimeSpan.FromSeconds(2); // folga para a máquina ocupada: desenhar a tela também leva tempo
     var saving = m.SaveToSourceAsync(one); Pump();
     var leave = m.ConfirmLeaveAsync(); Pump();
     Check("save no meio da gravação: a tela avisa que espera", m.IsWaiting && !leave.IsCompleted);
@@ -145,6 +150,7 @@ const string Discard = "Descartar edição?", Unsaved = "Alterações não salva
 }
 
 // ---- 2. Bank em pasta externa
+if (!only)
 {
     var s = BlankSaveFile.Get(GameVersion.B); CoreAdapter.Activate(s);
     var pk = Make(s, 25); var pkFile = Path.Combine(dir, "p.pk5"); CoreAdapter.ExportEntity(pk, pkFile); var pkBytes = File.ReadAllBytes(pkFile);
@@ -185,6 +191,57 @@ const string Discard = "Descartar edição?", Unsaved = "Alterações não salva
     Check("pasta que recusa: diz que falhou e guarda a cópia", Await(c.Folders.FlushAsync(TimeSpan.FromSeconds(10))) == BankFlush.Failed && File.ReadAllBytes(Path.Combine(c.Mirror, "a.pk5")).SequenceEqual(newBytes) && ro.Bytes.SequenceEqual(pkBytes));
     ro.ReadOnly = false; Check("a falha continua na fila e vai na próxima tentativa", Await(c.Folders.FlushAsync(TimeSpan.FromSeconds(10))) == BankFlush.Done && ro.Bytes.SequenceEqual(newBytes));
 
+    // Teste do Codex (REVISAO-ANDROID-a8c496e48.md): desfazer depois de uma escrita interrompida
+    {
+        var z = Setup();
+        var file = z.Remote.Get("a.pk5")!;
+        var localPath = Path.Combine(z.Mirror, "a.pk5");
+        file.DieAfter = 100;
+        File.WriteAllBytes(localPath, newBytes);
+        Check("falha parcial", !Await(z.Folders.PushAsync(z.Mirror, z.Provider)) && file.Bytes.Length == 100);
+        file.DieAfter = null;
+        File.WriteAllBytes(localPath, pkBytes);
+        z.Folders.QueuePush(z.Mirror);
+        var pending = Await(z.Folders.FlushAsync(TimeSpan.FromSeconds(10)));
+        Check("desfazer repara a pasta", pending == BankFlush.Done && file.Bytes.SequenceEqual(pkBytes));
+        Wait(new MobileBankFolders(z.Root, log.Add).SyncAllAsync(z.Provider));
+        Check("reabrir conserva os dois arquivos", File.ReadAllBytes(localPath).SequenceEqual(pkBytes)
+            && file.Bytes.SequenceEqual(pkBytes));
+    }
+
+    // Testes do Codex (REVISAO-CORRECAO-BANK.md): pasta privada ausente, corrompido do mesmo tamanho e saída com reparo pendente
+    {
+        var h = Setup();
+        Directory.Move(h.Mirror, h.Mirror + "-reservada");
+        Wait(h.Folders.SyncAllAsync(h.Provider));
+        Check("pasta privada ausente preserva a externa", h.Remote.Get("a.pk5")?.Bytes.SequenceEqual(pkBytes) == true);
+
+        var t = Setup();
+        var tf = t.Remote.Get("a.pk5")!;
+        tf.Bytes = [.. newBytes.AsSpan(0, 7), .. pkBytes.AsSpan(7)];
+        Check("cenário com checksum inválido", EntityFormat.GetFromBytes(tf.Bytes.ToArray()) is not { ChecksumValid: true });
+        Wait(t.Folders.SyncAllAsync(t.Provider));
+        Check("preserva a cópia válida", File.ReadAllBytes(Path.Combine(t.Mirror, "a.pk5")).SequenceEqual(pkBytes));
+
+        var u = Setup();
+        var uf = u.Remote.Get("a.pk5")!;
+        File.WriteAllBytes(Path.Combine(u.Mirror, "a.pk5"), newBytes);
+        var block = new TaskCompletionSource();
+        var started = new TaskCompletionSource();
+        u.Remote.Step = stage => {
+            if (!stage.EndsWith("ler")) return Task.CompletedTask;
+            started.TrySetResult();
+            return block.Task;
+        };
+        uf.DieAfter = 100;
+        var sync = u.Folders.SyncAllAsync(u.Provider);
+        Wait(started.Task);
+        var flush = u.Folders.FlushAsync(TimeSpan.FromSeconds(10));
+        block.SetResult();
+        Wait(sync);
+        Check("saída não declara sucesso com arquivo parcial", Await(flush) != BankFlush.Done || uf.Bytes.SequenceEqual(newBytes));
+    }
+
     // O processo morre no meio da escrita (o provedor fica com um pedaço); outra abertura do app sincroniza
     foreach (var cut in new[] { 0, 1, 100 })
     {
@@ -214,9 +271,39 @@ const string Discard = "Descartar edição?", Unsaved = "Alterações não salva
     Language(m, "en"); clock.Restart(); asked = Answer(m, null, true, true);
     Check("continuar mesmo assim reinicia, com a cópia guardada", restarts == 2 && clock.ElapsedMilliseconds < 4000 && File.ReadAllBytes(Path.Combine(g.Mirror, "a.pk5")).SequenceEqual(newBytes), $"{clock.ElapsedMilliseconds} ms");
     hold.SetResult(); Until(() => gf.Bytes.SequenceEqual(newBytes)); EndWindow(w); BankStorage.ExternalChanged -= g.Folders.QueuePush; MainView.BankFolders = null; BankStorage.ExternalFolders = [];
+
+    // Abertura depois de uma queda, com o original no cofre do Bank: a pasta externa não pode perder o arquivo
+    {
+        var h = Setup(); BankStorage.ExternalFolders = [h.Mirror]; var kept = File.ReadAllBytes(Path.Combine(h.Mirror, "a.pk5"));
+        var (hm, hw) = Phone(); Wait(hm.OpenAsync(one)); hm.Settings.ExternalBankFolders = [h.Mirror]; BankStorage.ExternalFolders = [h.Mirror]; hm.CurrentPage = hm.Bank; hm.Bank.Reload(); hm.Bank.SelectedBank = BankStorage.GetExternalBankName(h.Mirror); Pump();
+        int free = Enumerable.Range(0, hm.Boxes.Slots.Count).First(i => hm.Boxes.Slots[i].IsEmpty); Wait(hm.MoveSlotAsync(hm.Bank.Slots.First(x => !x.IsEmpty), hm.Boxes.Slots[free], false));
+        var held = Directory.GetDirectories(Path.Combine(BankStorage.Root, ".guardados")).First(d => Directory.GetDirectories(d).Length > 0); var copy = Path.Combine(dir, "cofre"); int away = Directory.GetFiles(h.Mirror).Length;
+        foreach (var f in Directory.GetFiles(held, "*", SearchOption.AllDirectories).Where(f => !f.EndsWith("sessao.lock"))) { var to = Path.Combine(copy, Path.GetRelativePath(held, f)); Directory.CreateDirectory(Path.GetDirectoryName(to)!); File.Copy(f, to); }
+        EndWindow(hw); foreach (var f in Directory.GetFiles(h.Mirror)) File.Delete(f); // o estado de quem caiu: arquivo só no cofre
+        Directory.CreateDirectory(Path.Combine(BankStorage.Root, ".guardados")); Directory.Move(copy, Path.Combine(BankStorage.Root, ".guardados", Guid.NewGuid().ToString("N")));
+        int deletions = 0; h.Remote.Step = x => { if (x.EndsWith("apagar")) deletions++; return Task.CompletedTask; }; MainView.BankFolders = h.Folders;
+        (hm, hw) = Phone(); Until(() => false, 1.5); Wait(h.Folders.FlushAsync(TimeSpan.FromSeconds(10)));
+        Check("abrir depois de uma queda: o Bank se recupera antes de sincronizar, e nada sai da pasta externa", away == 0 && deletions == 0 && Remote(h.Remote) == 1 && h.Remote.Get("a.pk5")!.Bytes.SequenceEqual(kept) && File.ReadAllBytes(Path.Combine(h.Mirror, "a.pk5")).SequenceEqual(kept), $"saiu {away == 0}, exclusões {deletions}, pasta {Remote(h.Remote)}");
+        MainView.BankFolders = null; EndWindow(hw); BankStorage.ExternalFolders = [];
+    }
+}
+
+// ---- 2b. Pasta externa: gravação interrompida, reparo, conflito e reabertura
+if (!rest)
+{
+    var s = BlankSaveFile.Get(GameVersion.B); CoreAdapter.Activate(s); int hp = 0;
+    byte[] File5(string name, int size)
+    {
+        var x = Make(s, 25); x.Nickname = name; x.IsNicknamed = true; x.RefreshChecksum(); x.ResetPartyStats(); x.Stat_HPCurrent = ++hp; // difere também na parte de equipe
+        var f = Path.Combine(dir, $"caso{hp}.pk5"); CoreAdapter.ExportEntity(x, f); return File.ReadAllBytes(f)[..size];
+    }
+    Check("cenário: .pk5 de 220 bytes, e os 136 primeiros ainda são um Pokémon válido", File5("X", 220).Length == 220 && EntityFormat.GetFromBytes(File5("X", 136)) is { ChecksumValid: true } && EntityFormat.GetFromBytes(File5("X", 100)) is not { ChecksumValid: true });
+    if (part != "guardas") BankFolderCases.Run(dir, File5, Check);
+    if (part != "bank") BankFolderCases.RunGuards(dir, File5, Check);
 }
 
 // ---- 3. Troca de Activity
+if (!only)
 {
     var panes = new Dictionary<TopLevel, FakePane>(); var old = MobileShell.PaneOf; MobileShell.PaneOf = t => panes.TryGetValue(t, out var p) ? p.Handle : (panes[t] = new FakePane()).Handle;
     var (m, first) = Phone(); var shell = (MobileShell)first.Content!; Wait(m.OpenAsync(one)); m.CurrentPage = m.Boxes; Pump();
@@ -255,11 +342,14 @@ const string Discard = "Descartar edição?", Unsaved = "Alterações não salva
     Check("destruir a última solta tudo", App.MobileRestart is null && App.MobileExit is null && AutoUpdater.InstallApk is null && DiagnosticReport.ShareText is null && EmulatorSaves.HasAccess is null && EmulatorSaves.RequestAccess is null);
 }
 // ---- 4. Avisos da pasta do Bank nos outros idiomas (vistos misturados no emulador)
-foreach (var code in new[] { "en", "es", "zh-Hans" })
+if (!only) foreach (var code in new[] { "en", "es", "zh-Hans" })
 {
     Loc.Load(code); const string queued = "As alterações continuam no app e vão na próxima sincronização.";
     string[] notices = [$"Não foi possível sincronizar a pasta pkbank: {FriendlyError.Text(new Exception("x"))}. {queued}", $"A pasta pkbank não respondeu. {queued}",
-        "Sem acesso à pasta pkbank. Remova e adicione a pasta de novo no Bank.", "2 arquivo(s) da pasta pkbank mudaram no app e fora dele; ficou a versão da pasta e a do app foi para os backups."];
+        "Sem acesso à pasta pkbank. Remova e adicione a pasta de novo no Bank.", "2 arquivo(s) da pasta pkbank mudaram no app e fora dele; ficou a versão da pasta e a do app foi para os backups.",
+        "2 arquivo(s) podem não estar na pasta pkbank; a versão do app foi para os backups.", "1 arquivo(s) da pasta pkbank parecem incompletos. A versão do app foi mantida; se continuarem assim na próxima sincronização, ela vai para a pasta.",
+        "A pasta pkbank apareceu vazia, e não deu para confirmar. Os Pokémon continuam no app. Se você a esvaziou de propósito, remova a pasta do Bank.", "A cópia da pasta pkbank no app estava incompleta e foi refeita. Nada foi apagado na pasta.", "2 arquivo(s) apagados na pasta pkbank saíram do Bank; a versão do app foi para os backups.", $"A pasta pkbank mudou durante a sincronização. {queued}",
+        "não foi possível apagar pkbank.pk5 na pasta", "não foi possível criar a.pk5 na pasta pkbank"];
     var left = notices.Select(t => Loc.T(t)).Where(t => !t.Contains("pkbank") || t.Contains(" pasta ") || t.Contains("As alterações") || t.Contains("não ")).ToList();
     Check($"avisos da pasta do Bank traduzidos ({code})", left.Count == 0, string.Join(" / ", left));
 }

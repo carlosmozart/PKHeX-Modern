@@ -102,9 +102,10 @@ Wait(bankFolders.SyncAllAsync(folderProvider));
 Check("mudanca feita fora do app chega na copia", File.ReadAllBytes(Path.Combine(mirror, "b.pk5")).SequenceEqual(changedPk) && File.Exists(Path.Combine(mirror, "c.pk5")));
 remoteFolder.Remove("c.pk5"); Wait(bankFolders.SyncAllAsync(folderProvider));
 Check("arquivo apagado fora do app sai da copia", !File.Exists(Path.Combine(mirror, "c.pk5")));
-File.WriteAllBytes(Path.Combine(mirror, "b.pk5"), pkBytes); remoteFolder.Get("b.pk5")!.Bytes = [.. changedPk.Reverse()];
+var outsidePk = changedPk.ToArray(); outsidePk[^2] ^= 0xFF; // um Pokemon valido: bytes sem sentido nao valem mais que a versao do app (REVISAO-CORRECAO-BANK.md)
+File.WriteAllBytes(Path.Combine(mirror, "b.pk5"), pkBytes); remoteFolder.Get("b.pk5")!.Bytes = outsidePk;
 Wait(bankFolders.SyncAllAsync(folderProvider));
-Check("conflito: vale a pasta e a versao do app vai para os backups", File.ReadAllBytes(Path.Combine(mirror, "b.pk5")).SequenceEqual(changedPk.Reverse()) && statusLog.Any(m => m.Contains("backups")));
+Check("conflito: vale a pasta e a versao do app vai para os backups", File.ReadAllBytes(Path.Combine(mirror, "b.pk5")).SequenceEqual(outsidePk) && statusLog.Any(m => m.Contains("backups")));
 Check("arquivos que nao sao Pokemon ficam fora", remoteFolder.Get("notas.txt") is not null && !File.Exists(Path.Combine(mirror, "notas.txt")));
 var reopened = new MobileBankFolders(Path.Combine(work, "private"), statusLog.Add);
 remoteFolder.Add("d.pk5", pkBytes); Wait(reopened.SyncAllAsync(folderProvider));

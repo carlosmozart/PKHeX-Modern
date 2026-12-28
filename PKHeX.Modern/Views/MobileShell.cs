@@ -117,6 +117,7 @@ public sealed class MobileShell : UserControl
 
     private static async System.Threading.Tasks.Task SyncBankAsync(Services.MobileBankFolders folders, Avalonia.Platform.Storage.IStorageProvider storage, MainViewModel vm)
     {
+        vm.RecoverBank();
         await folders.SyncAllAsync(storage);
         vm.Bank.Reload();
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
@@ -86,22 +87,49 @@ public sealed partial class MobileBankFolders
     public async Task<BankFlush> FlushAsync(TimeSpan timeout)
     {
         var clock = Stopwatch.StartNew();
+        TimeSpan Left() => timeout > clock.Elapsed ? timeout - clock.Elapsed : TimeSpan.Zero;
         _pushTimer?.Stop();
-        bool idle;
-        lock (_queued) idle = _queued.Count == 0;
-        bool ok = true;
-        if (!idle || !_pushing.IsCompleted)
+        while (true)
         {
-            var push = PushQueuedAsync();
-            if (await Task.WhenAny(push, Task.Delay(timeout)) != push)
+            // Uma sincronização fora da fila (ao abrir o app ou ao escolher a pasta) também pode estar gravando, e deixar algo
+            // para trás ao terminar. Só vale o que se vê com a vez na mão; ela é solta antes de levar qualquer coisa.
+            if (!await _lock.WaitAsync(Left()))
                 return BankFlush.TimedOut;
-            ok = await push;
+            bool idle;
+            try
+            {
+                var behind = _folders.Values.Where(IsBehind).Select(LocalPath).ToArray();
+                lock (_queued)
+                {
+                    _queued.UnionWith(behind);
+                    idle = _queued.Count == 0;
+                }
+            }
+            finally { _lock.Release(); }
+            if (idle && _pushing.IsCompleted)
+                return BankFlush.Done;
+            var push = PushQueuedAsync();
+            if (await Task.WhenAny(push, Task.Delay(Left())) != push)
+                return BankFlush.TimedOut;
+            if (!await push)
+                return BankFlush.Failed;
+            if (Left() == TimeSpan.Zero)
+                return BankFlush.TimedOut;
         }
-        // Uma sincronizacao fora da fila (ao abrir o app ou ao escolher a pasta) tambem pode estar gravando.
-        var left = timeout - clock.Elapsed;
-        if (!await _lock.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero))
-            return BankFlush.TimedOut;
-        _lock.Release();
-        return ok ? BankFlush.Done : BankFlush.Failed;
+    }
+
+    /// <summary>Há algo do app que a pasta pode não ter: um reparo, ou uma cópia diferente da última sincronização.</summary>
+    private bool IsBehind(Folder folder)
+    {
+        if (folder.NeedsRepair)
+            return true;
+        try
+        {
+            var local = LocalPath(folder);
+            var files = LocalFiles(local);
+            return files.Any(f => folder.Files.GetValueOrDefault(f.Key) != Hash(File.ReadAllBytes(f.Value.FullName)))
+                || File.Exists(MirrorMark(local)) && folder.Files.Keys.Any(n => !files.ContainsKey(n));
+        }
+        catch (Exception ex) { CrashLog.Write(ex); return true; } // sem conseguir comparar, nao da para dizer que chegou
     }
 }

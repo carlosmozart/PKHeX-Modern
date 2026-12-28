@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using PKHeX.Modern.Services;
 
@@ -7,13 +8,20 @@ namespace PKHeX.Modern.ViewModels;
 // entao abre o save da linha de comando ou o ultimo save, pelo caminho assincrono (a interface continua respondendo).
 public sealed partial class MainViewModel
 {
+    private IReadOnlyList<BankReturn>? _recovered;
+    /// <summary>
+    /// Devolve ao Bank o que a sessao anterior deixou no meio, uma vez por abertura. No Android a sincronizacao da pasta externa
+    /// tambem chama: antes disso, um arquivo guardado no cofre pareceria apagado no app e sairia da pasta.
+    /// </summary>
+    public IReadOnlyList<BankReturn> RecoverBank() => _recovered ??= BankVault.Recover();
+
     /// <param name="path">Save da linha de comando (null: nenhum).</param>
     /// <param name="leftover">Marcador que sobrou da ultima vez (OpenGuard.TakeLeftover).</param>
     /// <param name="openLast">Abrir o ultimo save se a preferencia estiver ligada (desktop).</param>
     public async Task StartupAsync(string? path, OpenMarker? leftover, bool openLast)
     {
         // O app fechou no meio (sistema, queda de energia): o que saiu do Bank e nao foi gravado num save volta para la.
-        var recovered = BankVault.Recover();
+        var recovered = RecoverBank();
         if (recovered.Count > 0) Bank.Reload();
         if (leftover is not null)
         {
