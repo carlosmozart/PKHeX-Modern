@@ -145,13 +145,13 @@
                 <Button Classes="homeTile" Command="{Binding Command}" ToolTip.Tip="{Binding Detail}" ToolTip.ShowOnDisabled="True">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                     <c:LineIcon Kind="{Binding Icon}" Width="30" Height="30" Margin="3,0" StrokeWidth="1.7" VerticalAlignment="Center"
-                                Foreground="{DynamicResource Accent}" />
+                                Foreground="{DynamicResource AccentText}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                       <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
                       <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <TextBlock Grid.Column="2" Text="{Binding Shortcut}" Classes="muted" FontSize="10" VerticalAlignment="Top" IsVisible="{Binding !IsEditing}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Star}" FontSize="18" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" IsVisible="{Binding IsEditing}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Star}" FontSize="18" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" IsVisible="{Binding IsEditing}" />
                   </Grid>
                 </Button>
               </DataTemplate>

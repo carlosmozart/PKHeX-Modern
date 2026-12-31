@@ -40,7 +40,7 @@
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="★" Foreground="#F5C542" IsVisible="{Binding IsShiny}" />
+              <TextBlock Text="★" Classes="shiny" IsVisible="{Binding IsShiny}" />
             </StackPanel>
             <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="12" />
             <TextBlock Text="{Binding Where}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
@@ -53,7 +53,7 @@
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="★" Foreground="#F5C542" IsVisible="{Binding IsShiny}" />
+              <TextBlock Text="★" Classes="shiny" IsVisible="{Binding IsShiny}" />
             </StackPanel>
             <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="12" />
             <TextBlock Text="{Binding Where}" Classes="muted" FontSize="12" TextWrapping="Wrap" />

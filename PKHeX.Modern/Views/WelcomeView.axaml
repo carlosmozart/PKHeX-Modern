@@ -7,16 +7,16 @@
              x:DataType="vm:MainViewModel">
   <StackPanel Spacing="12">
     <views:GuideInvite />
-    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-      <StackPanel Spacing="2" VerticalAlignment="Center">
-        <TextBlock Text="Abra um save para começar" Classes="title" />
+    <c:FlowPanel Spacing="12">
+      <StackPanel c:FlowPanel.Grow="1" c:FlowPanel.Basis="360" Spacing="2" VerticalAlignment="Center">
+        <TextBlock Text="Abra um save para começar" Classes="title" TextWrapping="Wrap" />
         <TextBlock Text="O save é o arquivo com o seu progresso. A ROM, que é o jogo em si, não abre aqui." Classes="muted" FontSize="13" TextWrapping="Wrap" />
       </StackPanel>
-      <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
-        <Button Classes="ghost" Content="🐞  Relatar erro ou sugerir melhoria" Command="{Binding OpenFeedbackCommand}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
+        <Button Classes="ghost" Command="{Binding OpenFeedbackCommand}"><TextBlock Text="🐞  Relatar erro ou sugerir melhoria" TextWrapping="Wrap" /></Button>
         <Button Classes="accent" Content="📂  Abrir save..." Command="{Binding PickSaveCommand}" IsVisible="{Binding !IsPhone}" />
       </WrapPanel>
-    </Grid>
+    </c:FlowPanel>
     <StackPanel Spacing="8" IsVisible="{Binding Shelf.HasItems}">
       <TextBlock Text="FAVORITOS E RECENTES" Classes="section" Margin="0" />
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">

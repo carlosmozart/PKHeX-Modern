@@ -569,7 +569,7 @@ public sealed class SaveEntryViewModel(SaveEntry entry) : ViewModelBase
     public bool HasLanguage => LanguageBadge.Length > 0;
     public string AdventureStart => Entry.AdventureStart is { } date ? $"Aventura iniciada em {date:dd/MM/yyyy}" : "";
     public bool HasAdventureStart => Entry.AdventureStart is not null;
-    public string LastWrite => $"Salvo em {Entry.LastWrite:dd/MM/yyyy HH:mm}";
+    public string LastWrite => $"Gravado em {Entry.LastWrite:dd/MM/yyyy HH:mm}";
     public string SearchText => $"{Entry.Game} {Entry.Trainer} {FileName} {Entry.Group}";
 
     private bool _isCurrent;

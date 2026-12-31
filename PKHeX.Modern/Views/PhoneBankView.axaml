@@ -96,10 +96,14 @@
         <!-- Save aberto -->
         <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" DataContext="{Binding Boxes}" x:DataType="vm:BoxesPageViewModel" IsVisible="{Binding $parent[views:PhoneBankView].((vm:MainViewModel)DataContext).ShowSavePane, FallbackValue=False}">
           <Button Classes="ghost bar boxArrow" Content="‹" FontSize="22" Command="{Binding PreviousBoxCommand}" ToolTip.Tip="Caixa anterior" AutomationProperties.Name="Caixa anterior" />
-          <Button x:Name="OverviewButton" Grid.Column="1" Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding RefreshOverviewCommand}" ToolTip.Tip="Ver todas as caixas" AutomationProperties.Name="{Binding BoxLabel}">
+          <Button x:Name="OverviewButton" Grid.Column="1" Classes="ghost" Padding="2,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding RefreshOverviewCommand}" ToolTip.Tip="Ver todas as caixas" AutomationProperties.Name="{Binding BoxLabel}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
-              <TextBlock Text="{Binding BoxName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="muted" FontSize="12" VerticalAlignment="Center"><Run Text="{Binding CountText}" /><Run Text="  ▾" /></TextBlock>
+              <!-- Em duas linhas, como nas Caixas: ao lado da contagem, o nome sumia em 800x360 -->
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding BoxName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+                <TextBlock Classes="muted" FontSize="11" TextAlignment="Center" Text="{Binding CountText}" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="▾" Classes="muted" VerticalAlignment="Center" />
             </Grid>
             <Button.Flyout><Flyout Placement="Bottom"><views:BoxOverviewView Width="456" /></Flyout></Button.Flyout>
           </Button>

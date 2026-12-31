@@ -1,3 +1,7 @@
 <Project>
   <Import Project="../../PKHeX.Modern.NativeSymbols.targets" />
+  <!-- Nenhuma suite escreve nos dados do app oficial de quem roda os testes (o SpriteParity nao usa o PKHeX.Modern). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'SpriteParity'">
+    <Compile Include="$(MSBuildThisFileDirectory)Isolation.cs" Link="Isolation.cs" />
+  </ItemGroup>
 </Project>

@@ -14,6 +14,8 @@ namespace PKHeX.Modern.ViewModels;
 public abstract class PageViewModel : ViewModelBase
 {
     public abstract string Title { get; }
+    /// <summary>Nome no trilho estreito, com o ícone em cima; o completo continua na dica e na acessibilidade.</summary>
+    public virtual string ShortTitle => Title;
     public abstract string Icon { get; }
     /// <summary>Atalho exibido na barra lateral (Ctrl+1, Ctrl+2...). Definido pelo MainViewModel.</summary>
     public string Shortcut { get; set; } = "";

@@ -20,6 +20,9 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         Settings = settings ?? new AppSettings();
         BoxLocks.Settings = Settings;
+        // A preferência de interface vale desde a partida, e não só depois do primeiro toque
+        _touchUi = !App.ShowShortcuts || InterfaceMode == InterfaceMode.Touch;
+        _layout = AdaptiveLayout.For(_area.Width, _area.Height, !App.ShowShortcuts, InterfaceMode, Settings.EditorWidth);
         AppTransfer.RestoreInterrupted(); // antes de qualquer leitura do Bank, que criaria um vazio no lugar
         BoxLocks.Report = message => Status = message;
         OpenLastCommand = new RelayCommand(() => { if (HasLastSave) _ = OpenAsync(Settings.LastSavePath!); });

@@ -8,7 +8,34 @@ namespace PKHeX.Modern.ViewModels;
 public sealed partial class MainViewModel
 {
     private bool _touchUi = !App.ShowShortcuts;
-    public bool IsTouchUI { get => _touchUi; set { if (Set(ref _touchUi, value)) { foreach (var p in (string[])[nameof(ShowTouchToolbar), nameof(HasDesktopMarks), nameof(ShowTouchDrop)]) Raise(p); } } }
+    /// <summary>
+    /// Controles de toque à vista: aparelho de toque, preferência "Tela sensível ao toque" ou um dedo já usado na tela. Continua
+    /// ligado se a pessoa volta ao mouse, para a barra não aparecer e sumir a cada clique; quem segue o mouse são as dicas.
+    /// </summary>
+    public bool IsTouchUI
+    {
+        get => _touchUi;
+        set
+        {
+            _mouseAgain = false;
+            if (Set(ref _touchUi, value))
+                foreach (var p in (string[])[nameof(ShowTouchToolbar), nameof(HasDesktopMarks), nameof(ShowTouchDrop)]) Raise(p);
+            RefreshHint();
+        }
+    }
+
+    /// <summary>Aparelho híbrido: a pessoa tocou na tela e voltou ao mouse.</summary>
+    private bool _mouseAgain;
+    private bool TeachesTouch => IsTouchUI && !_mouseAgain;
+    /// <summary>
+    /// A pessoa acabou de usar o dedo ou o mouse na tela. A MainView chama no fim da interação: a barra e as dicas mudam de
+    /// altura, e o que estava sob o dedo sairia do lugar antes de ele soltar.
+    /// </summary>
+    public void PointerUsed(bool touch)
+    {
+        if (touch) IsTouchUI = true;
+        else if (IsTouchUI && App.ShowShortcuts && InterfaceMode != InterfaceMode.Touch) { _mouseAgain = true; RefreshHint(); }
+    }
     /// <summary>Barra flutuante da seleção: no desktop e nas Caixas do tablet (no celular, ela fica no cabeçalho).</summary>
     public bool HasDesktopMarks => HasMarks && !IsPhone && (!IsTouchUI || IsTouchBoxes && CurrentPage == Boxes);
     public bool ShowTouchToolbar => IsTouchUI && !IsPhone && (CurrentPage == Bank || CurrentPage == Boxes && !IsTouchBoxes);

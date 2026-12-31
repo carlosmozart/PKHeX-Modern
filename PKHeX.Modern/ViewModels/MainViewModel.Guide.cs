@@ -1,7 +1,11 @@
+using System.Collections.Generic;
 using System.Linq;
 using PKHeX.Modern.Services;
 
 namespace PKHeX.Modern.ViewModels;
+
+/// <summary>Um gesto (ou uma ação) e o que ele faz, com um desenho de <see cref="Controls.LineIcon"/>.</summary>
+public sealed record GestureHint(string Icon, string Title, string Text);
 
 // Primeiros passos, ajuda da tela e dicas curtas.
 public sealed partial class MainViewModel
@@ -89,7 +93,8 @@ public sealed partial class MainViewModel
 
     private void RaiseGuide()
     {
-        foreach (var p in (string[])[nameof(HasGuide), nameof(ShowGuideHint), nameof(ShowGuideInvite), nameof(GuideInviteText), nameof(Hint), nameof(HasHint)]) Raise(p);
+        foreach (var p in (string[])[nameof(HasGuide), nameof(ShowGuideHint), nameof(ShowGuideInvite), nameof(GuideInviteText)]) Raise(p);
+        RefreshHint();
     }
 
     /// <summary>Vai para a lista de saves (sem save aberto, ela ja e a tela).</summary>
@@ -108,26 +113,53 @@ public sealed partial class MainViewModel
     private RelayCommand? _pageHelp;
 
     // Dicas curtas: uma por pagina, so para quem comecou com o guia; dispensar vale para sempre
-    private string HintId => HasSave && Settings.GuideState is not null && Guide is null && !IsHelpOpen ? ToolIds.Of(CurrentPage) switch
+    /// <summary>A dica que está na tela (vazio = nenhuma). "Entendi" registra esta, e não a que valeria no momento do clique.</summary>
+    public string HintId { get; private set; } = "";
+    private void RefreshHint()
     {
-        ToolIds.Boxes => IsTouchUI ? "boxes-touch" : "boxes-mouse",
-        ToolIds.Bank => "bank",
-        _ => "",
-    } : "";
-    public string Hint => HintId switch
+        var id = HasSave && Settings.GuideState is not null && Guide is null && !IsHelpOpen ? ToolIds.Of(CurrentPage) switch
+        {
+            ToolIds.Boxes => TeachesTouch ? "boxes-touch" : "boxes-mouse",
+            ToolIds.Bank => "bank",
+            _ => "",
+        } : "";
+        if (Settings.HintsSeen.Contains(id)) id = "";
+        if (id == HintId) return;
+        HintId = id;
+        foreach (var p in (string[])[nameof(HintId), nameof(Hints), nameof(HasHint)]) Raise(p);
+    }
+    /// <summary>Só os gestos que existem neste aparelho e nesta página. A lista completa fica em Ajuda › Gestos.</summary>
+    public IReadOnlyList<GestureHint> Hints => HintId switch
     {
-        var id when id.Length == 0 || Settings.HintsSeen.Contains(id) => "",
-        "boxes-touch" => "Deslize na grade para trocar de caixa. Segure um Pokémon para arrastar. “Selecionar” marca vários.",
-        "boxes-mouse" => "Arraste para mover, Ctrl+clique para marcar vários e clique no nome da caixa para ver todas.",
-        "bank" => "O Bank guarda Pokémon fora do save. Mover tira do save; Copiar deixa o original onde está.",
-        _ => "",
+        "boxes-touch" =>
+        [
+            new("tap", "Toque", "abre o Pokémon"),
+            new("drag", "Segure e arraste", "move o Pokémon"),
+            new("swipe", "Deslize na grade", "troca de caixa"),
+            new("multi", "Selecionar", "marca vários"),
+        ],
+        "boxes-mouse" =>
+        [
+            new("mouse", "Clique", "abre o Pokémon"),
+            new("drag", "Arraste", "move o Pokémon"),
+            new("multi", "Ctrl+clique", "marca vários"),
+            new("▦", "Nome da caixa", "mostra todas"),
+        ],
+        "bank" =>
+        [
+            new("🏦", "Bank", "guarda Pokémon fora do save"),
+            new("move", "Mover", "tira do lugar de origem"),
+            new("copy", "Copiar", "deixa o original onde está"),
+        ],
+        _ => [],
     };
-    public bool HasHint => Hint.Length > 0;
+    public bool HasHint => HintId.Length > 0;
     public RelayCommand DismissHintCommand => _dismissHint ??= new RelayCommand(() =>
     {
-        if (HintId is { Length: > 0 } id && !Settings.HintsSeen.Contains(id)) Settings.HintsSeen.Add(id);
+        if (!HasHint) return;
+        Settings.HintsSeen.Add(HintId);
         Settings.Save();
-        RaiseGuide();
+        RefreshHint();
     });
     private RelayCommand? _dismissHint;
 }

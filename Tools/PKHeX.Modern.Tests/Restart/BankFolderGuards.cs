@@ -25,7 +25,7 @@ static partial class BankFolderCases
     /// <summary>Exatamente estes arquivos nos dois lados, e mais três sincronizações (duas reabrindo) que não gravam nada.</summary>
     private static bool Stays(World w, params (string Name, byte[] Data)[] files)
     {
-        bool Right() => files.All(f => w.Both(f.Data, f.Name)) && w.Remote.Files.Count(f => f.Name.EndsWith(".pk5")) == files.Length && Directory.GetFiles(w.Mirror).Length == files.Length && w.Marks == 0;
+        bool Right() => files.All(f => w.Both(f.Data, f.Name)) && w.Remote.Files.Count(f => f.Name.EndsWith(".pk5")) == files.Length && Directory.GetFiles(w.Mirror).Count(f => !ForeignTemp.Is(f)) == files.Length && w.Marks == 0;
         if (!Right()) return false;
         int writes = Writes(w);
         return w.Push() && w.ReopenAndSync() && w.ReopenAndSync() && Right() && Writes(w) == writes;

@@ -9,7 +9,7 @@
        com DisplayMemberBinding a caixa fechada reaproveita o texto da lista aberta e fica em branco quando a lista muda. -->
   <UserControl.Resources>
     <DataTemplate x:Key="ComboItemTemplate" DataType="core:ComboItem">
-      <TextBlock Text="{Binding Text}" />
+      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
     </DataTemplate>
     <!-- Lista de bolas: o sprite de cada bola ao lado do nome (tambem na caixa fechada) -->
     <DataTemplate x:Key="BallItemTemplate" DataType="core:ComboItem">
@@ -102,7 +102,7 @@
               <TextBlock Text="{Binding CardTera.Name, StringFormat='Tera {0}'}" />
             </Border>
           </WrapPanel>
-          <TextBlock Text="{Binding CardLine}" FontSize="13" Classes="muted phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding CardLine}" FontSize="13" Classes="muted phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" TextWrapping="Wrap" />
           <WrapPanel Classes="phoneFold" Classes.open="{Binding #HeroMore.IsChecked}" ItemSpacing="10" LineSpacing="4">
             <!-- Clicar na bola leva para a aba Encontro, com a lista de bolas em foco -->
             <Button Classes="ghost cardBall" Padding="4,1" Margin="-4,-1" IsVisible="{Binding HasCardBall}" Click="OnBallClick"
@@ -117,17 +117,17 @@
             </Border>
           </WrapPanel>
           <DockPanel>
-            <Border DockPanel.Dock="Left" Margin="0,0,6,0" Classes="chip" Background="{DynamicResource Good}" IsVisible="{Binding ShowLegal}">
+            <Border DockPanel.Dock="Left" Margin="0,0,6,0" Classes="chip" Background="{DynamicResource GoodFill}" IsVisible="{Binding ShowLegal}">
               <TextBlock Text="✓ Legal" />
             </Border>
-            <Border DockPanel.Dock="Left" Margin="0,0,6,0" Classes="chip" Background="{DynamicResource Bad}" IsVisible="{Binding ShowIllegal}">
+            <Border DockPanel.Dock="Left" Margin="0,0,6,0" Classes="chip" Background="{DynamicResource BadFill}" IsVisible="{Binding ShowIllegal}">
               <TextBlock Text="✕ Ilegal" />
             </Border>
             <Border DockPanel.Dock="Left" Margin="0,0,6,0" Classes="chip" Background="{DynamicResource CardBorder}" IsVisible="{Binding LegalMode}"
                     ToolTip.Tip="Modo legal ligado: só opções legais; mudanças que deixariam o Pokémon ilegal são desfeitas">
               <TextBlock Text="🛡" />
             </Border>
-            <TextBlock Text="{Binding Location}" Classes="muted phoneHide" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Location}" Classes="muted phoneHide" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
           </DockPanel>
         </StackPanel>
       </Grid>
@@ -230,7 +230,7 @@
                 <ItemsControl ItemsSource="{Binding Evolutions}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:EvolutionRowViewModel">
-                      <Button Command="{Binding Command}" IsEnabled="{Binding !IsBlocked}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,6">
+                      <Button Classes="evolution" Command="{Binding Command}" IsEnabled="{Binding !IsBlocked}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,6">
                         <Grid ColumnDefinitions="56,*" ColumnSpacing="10" MinHeight="64">
                           <Image Source="{Binding Sprite}" Width="48" Height="48" />
                           <StackPanel Grid.Column="1" Spacing="3">
@@ -249,13 +249,13 @@
             <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="LEGALIDADE" Classes="section" Margin="0" />
-                <Border Grid.Column="1" Classes="chip" Background="{DynamicResource Good}" IsVisible="{Binding ShowLegal}"><TextBlock Text="✓ Legal" /></Border>
-                <Border Grid.Column="1" Classes="chip" Background="{DynamicResource Bad}" IsVisible="{Binding ShowIllegal}"><TextBlock Text="✕ Ilegal" /></Border>
+                <Border Grid.Column="1" Classes="chip" Background="{DynamicResource GoodFill}" IsVisible="{Binding ShowLegal}"><TextBlock Text="✓ Legal" /></Border>
+                <Border Grid.Column="1" Classes="chip" Background="{DynamicResource BadFill}" IsVisible="{Binding ShowIllegal}"><TextBlock Text="✕ Ilegal" /></Border>
               </Grid>
               <ItemsControl ItemsSource="{Binding LegalityGroups}" IsVisible="{Binding HasLegalityIssues}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:LegalityGroupViewModel">
-                    <Expander Header="{Binding Header}" IsExpanded="{Binding Expanded}" HorizontalAlignment="Stretch" Foreground="{Binding SeverityBrush}">
+                    <Expander Header="{Binding Header}" IsExpanded="{Binding Expanded}" HorizontalAlignment="Stretch" Classes="severity" Classes.invalid="{Binding Invalid}">
                       <StackPanel Spacing="6">
                         <ItemsControl ItemsSource="{Binding Issues}">
                           <ItemsControl.ItemTemplate>

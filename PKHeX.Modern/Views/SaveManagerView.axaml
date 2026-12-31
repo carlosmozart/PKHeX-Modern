@@ -99,11 +99,11 @@
                               </Viewbox>
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                              <TextBlock Text="{Binding Game}" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Game}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                               <TextBlock Text="{Binding Trainer}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                              <Border Classes="chip" Background="{DynamicResource Good}" IsVisible="{Binding IsCurrent}"><TextBlock Text="Aberto" /></Border>
+                              <Border Classes="chip" Background="{DynamicResource GoodFill}" IsVisible="{Binding IsCurrent}"><TextBlock Text="Aberto" /></Border>
                               <Border Classes="chip" Background="#6B5BD2" IsVisible="{Binding IsZipped}" ToolTip.Tip="Save dentro de um .zip (ex.: backup do JKSV). Salvar oferece gravar de volta no zip."><TextBlock Text="ZIP" /></Border>
                               <Border Classes="chip neutral"><TextBlock Text="{Binding GenerationBadge}" /></Border>
                             </StackPanel>
@@ -123,22 +123,23 @@
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>
-                          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
-                            <StackPanel VerticalAlignment="Center">
-                              <TextBlock Text="{Binding FileName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Text="{Binding LastWrite}" Classes="muted" FontSize="11" />
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="ghost small shelfStar" Classes.on="{Binding IsFavorite}" Content="{Binding Star}"
+                          <TextBlock Text="{Binding FileName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                          <!-- Data e hora inteiras: se não couberem ao lado dos botões, eles descem -->
+                          <c:FlowPanel Spacing="6" LineSpacing="6">
+                            <TextBlock c:FlowPanel.Grow="1" Text="{Binding LastWrite}" Classes="muted" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <StackPanel c:FlowPanel.Grow="0.001" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                            <Button Classes="ghost small shelfStar" Classes.on="{Binding IsFavorite}" Content="{Binding Star}"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).ToggleFavoriteCommand}"
                                     CommandParameter="{Binding}" ToolTip.Tip="{Binding StarTip}" AutomationProperties.Name="{Binding StarTip}" />
-                            <Button Grid.Column="2" Classes="small" Classes.accent="{Binding IsComparePin}" Content="⚖"
+                            <Button Classes="small" Classes.accent="{Binding IsComparePin}" Content="⚖" AutomationProperties.Name="Comparar"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).CompareSaveCommand}"
                                     CommandParameter="{Binding}"
                                     ToolTip.Tip="Comparar: guarda este save; depois clique em ⚖ em outro save" />
-                            <Button Grid.Column="3" Classes="accent small" Content="Abrir"
+                            <Button Classes="accent small" Content="Abrir"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).OpenCommand}"
                                     CommandParameter="{Binding}" />
-                          </Grid>
+                            </StackPanel>
+                          </c:FlowPanel>
                         </StackPanel>
                       </Border>
                     </DataTemplate>
@@ -191,9 +192,9 @@
                     <DataTemplate x:DataType="vm:BackupEntryViewModel">
                       <Border Classes="card saveCard" Width="330">
                         <StackPanel Spacing="6">
-                          <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="{Binding When}" FontWeight="SemiBold" FontSize="16" />
-                            <Button Grid.Column="1" Classes="ghost small danger" Content="🗑" ToolTip.Tip="Excluir este backup"
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{Binding When}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="ghost small danger" Content="🗑" VerticalAlignment="Top" ToolTip.Tip="Excluir este backup" AutomationProperties.Name="Excluir este backup"
                                     Command="{Binding $parent[UserControl].((vm:SaveManagerViewModel)DataContext).DeleteBackupCommand}"
                                     CommandParameter="{Binding}" />
                           </Grid>

@@ -26,7 +26,7 @@ Formato: "## versão — data", "### seção", "- item".
 - **Aviso de ROM modificada:** ao abrir um save da Gen 3 a 5 com espécies ou golpes que o jogo original não tem, o app avisa que a legalidade não vale e que é melhor usar uma cópia. O Início mostra “ROM modificada”, e tocar num Pokémon não oferece Legalizar.
 
 ### 🎨 Interface
-- **Interface própria para o celular:** em vez da tela do computador reduzida, o Android tem telas feitas para o toque: a caixa inteira de uma vez, a equipe ao lado, botões e letras maiores e um resumo do Pokémon antes do editor. Em ⚙ › Interface dá para escolher entre automática, compacta e por toque.
+- **Interface própria para o celular:** em vez da tela do computador reduzida, o Android tem telas feitas para o toque: a caixa inteira de uma vez, a equipe ao lado, botões e letras maiores e um resumo do Pokémon antes do editor. Em ⚙ › Interface dá para escolher entre Automático, Mouse e teclado e Tela sensível ao toque.
 - **Janelas menores no computador:** o menu vira uma barra de ícones quando falta espaço, e o editor pode ser recolhido ou ter a largura ajustada.
 - **Primeiros passos:** na primeira abertura, quatro cartões curtos mostram como abrir uma cópia do save, achar e editar um Pokémon e salvar. Dá para pular e rever pela Ajuda.
 - **Editor básico e avançado:** o Básico mostra só o essencial (apelido, nível, natureza, habilidade, item, golpes e legalidade). Quem já usava o app continua no Avançado, com tudo; trocar de um para o outro não perde a edição.
@@ -37,6 +37,11 @@ Formato: "## versão — data", "### seção", "- item".
 - **Ajuda em cada tela:** o botão ? abre a explicação da página em que você está, e as telas vazias dizem o que fazer.
 - **Relatar erro ou sugerir melhoria:** um atalho no Início e na Ajuda leva ao lugar certo no GitHub. O app não envia nada sozinho, e dá para copiar um modelo pronto.
 - **Avalonia 12:** a biblioteca que desenha a interface passou da versão 11.3 para a 12.2.2, no computador e no Android. Em listas e abas, a escolha por toque agora acontece ao soltar o dedo, e não ao encostar.
+- **Botões legíveis em qualquer cor:** o texto dos botões, abas e filtros coloridos fica claro ou escuro conforme a cor de destaque, em todos os temas e também com a cor do jogo do save. Antes, cores como lima, laranja e ciano ficavam com texto branco difícil de ler.
+- **Gestos na primeira visita:** ao abrir Caixas pela primeira vez, uma faixa curta mostra os gestos do jeito que você está usando o app, com mouse ou por toque, e muda se você trocar; no Bank, ela explica Mover e Copiar. “Entendi” dispensa de vez a dica que está na tela, e tudo continua na Ajuda.
+- **Como você prefere usar o app:** os primeiros passos trocaram a lista técnica por três opções explicadas: Automático, Mouse e teclado ou Tela sensível ao toque. Dá para mudar depois em ⚙ › Interface.
+- **Menu que mostra que continua:** quando o menu lateral não cabe na tela, uma setinha indica que há mais páginas abaixo ou acima.
+- **Ações do Pokémon mais claras:** no resumo do celular, a ação principal ocupa a linha de cima, e Excluir foi para o menu ⋯. No computador, Excluir ficou afastado dos outros botões, e a consulta do Bank reúne o que se usa menos em “⋯ Mais”.
 
 ### 🔧 Correções
 - **Arrastar com o dedo:** agora dá para segurar um Pokémon da equipe e levá-lo para a caixa; antes, o app tratava o movimento como rolagem. A lista também não rola mais no meio do arraste, e rolar devagar não liga mais a seleção sozinho.
@@ -58,6 +63,7 @@ Formato: "## versão — data", "### seção", "- item".
 - **Reiniciar sem perder a edição:** trocar o idioma, importar um backup do app, atualizar ou fechar a janela descartava sem aviso uma edição ainda não aplicada, e no computador também as alterações de outras abas. Agora o app pergunta antes, e voltar deixa a edição, a aba e o guia como estavam.
 - **Bank em pasta externa no Android:** antes de reiniciar, o app espera as mudanças chegarem à pasta. Se ela estiver lenta ou recusar, ele avisa sem travar, e as mudanças ficam guardadas para a próxima abertura. Uma gravação interrompida no meio não substitui mais o Pokémon do app, mesmo que você desfaça a mudança depois: o arquivo é refeito na sincronização seguinte. Um arquivo estragado na pasta também não substitui um Pokémon inteiro, uma pasta que aparece vazia por falta de acesso não apaga nada, e, se a cópia do app sumir, ela é refeita a partir da pasta. Remover a pasta da lista guarda nos backups o que ainda não tinha chegado lá.
 - **Teclado e Voltar no Android:** quando o sistema recria a tela do app, o teclado volta a ser acompanhado, a tela não fica deslocada e o botão Voltar age uma vez só.
+- **Textos cortados:** os filtros da Pokédex passam para a linha de baixo quando a janela é estreita, os cartões de saves e backups mostram a data e a hora inteiras, e os botões e o menu do celular não cortam mais os nomes. Com a fonte Pokémon GB, as reticências não viram mais um quadrado.
 
 ### 🔄 PKHeX atualizado
 - **PKHeX de 23/12/2026:** a legalidade passa a aceitar o Zekrom e o Kyurem dos encontros de compensação do Pokémon GO, capturados na Safari Ball (que vira Strange Ball ao sair do GO). Antes, essa bola só valia nas datas da GO Wild Area, e eles apareciam como ilegais.

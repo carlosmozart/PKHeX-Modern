@@ -19,17 +19,30 @@
       <Color x:Key="SystemAccentColorLight1">#F06A6E</Color>
       <Color x:Key="SystemAccentColorLight2">#F48A8D</Color>
       <SolidColorBrush x:Key="AccentSoft" Color="#3A1F24" />
+      <SolidColorBrush x:Key="AccentFill" Color="#D34247" />
+      <SolidColorBrush x:Key="AccentFillHover" Color="#BE3B40" />
+      <SolidColorBrush x:Key="AccentFillPressed" Color="#A93539" />
+      <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentText" Color="#EE8689" />
       <SolidColorBrush x:Key="Good" Color="#46A758" />
       <SolidColorBrush x:Key="Bad" Color="#E5484D" />
+      <!-- Selos com texto branco (Legal, Ilegal, Aberto): um pouco mais fechados que Good e Bad, para dar 4,5:1 -->
+      <SolidColorBrush x:Key="GoodFill" Color="#378446" />
+      <SolidColorBrush x:Key="BadFill" Color="#D04246" />
       <!-- Botoes da barra inferior: texto e fundo translucido por funcao -->
       <SolidColorBrush x:Key="TintGoodForeground" Color="#5FD068" />
       <SolidColorBrush x:Key="TintGoodBackground" Color="#2446A758" />
       <SolidColorBrush x:Key="TintInfoForeground" Color="#7FB2FF" />
       <SolidColorBrush x:Key="TintInfoBackground" Color="#244C8DF6" />
-      <SolidColorBrush x:Key="TintDangerForeground" Color="#FF7A80" />
+      <SolidColorBrush x:Key="TintDangerForeground" Color="#FF8A8F" />
       <SolidColorBrush x:Key="TintDangerBackground" Color="#24E5484D" />
       <SolidColorBrush x:Key="TintWarnForeground" Color="#F5B83D" />
       <SolidColorBrush x:Key="TintWarnBackground" Color="#24F5B83D" />
+      <!-- Textos com cor própria: shiny, aviso e sexo. No claro, fecham para dar leitura sobre qualquer fundo dos temas -->
+      <SolidColorBrush x:Key="TextShiny" Color="#F5B83D" />
+      <SolidColorBrush x:Key="TextWarn" Color="#F5A524" />
+      <SolidColorBrush x:Key="TextMale" Color="#4A90E2" />
+      <SolidColorBrush x:Key="TextFemale" Color="#E85D9A" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Light">
       <SolidColorBrush x:Key="AppBackground" Color="#F4F5F8" />
@@ -46,18 +59,33 @@
       <Color x:Key="SystemAccentColorDark2">#A8282D</Color>
       <Color x:Key="SystemAccentColorLight1">#E5484D</Color>
       <SolidColorBrush x:Key="AccentSoft" Color="#FCE8E9" />
+      <SolidColorBrush x:Key="AccentFill" Color="#D73C41" />
+      <SolidColorBrush x:Key="AccentFillHover" Color="#C2363B" />
+      <SolidColorBrush x:Key="AccentFillPressed" Color="#AC3034" />
+      <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentText" Color="#B83438" />
       <SolidColorBrush x:Key="Good" Color="#2F8A42" />
       <SolidColorBrush x:Key="Bad" Color="#D93D42" />
-      <SolidColorBrush x:Key="TintGoodForeground" Color="#237A35" />
+      <!-- Selos com texto branco (Legal, Ilegal, Aberto): um pouco mais fechados que Good e Bad, para dar 4,5:1 -->
+      <SolidColorBrush x:Key="GoodFill" Color="#2E8640" />
+      <SolidColorBrush x:Key="BadFill" Color="#D73C41" />
+      <SolidColorBrush x:Key="TintGoodForeground" Color="#1A6329" />
       <SolidColorBrush x:Key="TintGoodBackground" Color="#1F2F8A42" />
-      <SolidColorBrush x:Key="TintInfoForeground" Color="#1D4ED8" />
+      <SolidColorBrush x:Key="TintInfoForeground" Color="#1A46C2" />
       <SolidColorBrush x:Key="TintInfoBackground" Color="#1F2563EB" />
-      <SolidColorBrush x:Key="TintDangerForeground" Color="#B42328" />
+      <SolidColorBrush x:Key="TintDangerForeground" Color="#A31F24" />
       <SolidColorBrush x:Key="TintDangerBackground" Color="#1FD93D42" />
-      <SolidColorBrush x:Key="TintWarnForeground" Color="#A15C00" />
+      <SolidColorBrush x:Key="TintWarnForeground" Color="#874D00" />
       <SolidColorBrush x:Key="TintWarnBackground" Color="#24E89B0C" />
+      <!-- Textos com cor própria: shiny, aviso e sexo. No claro, fecham para dar leitura sobre qualquer fundo dos temas -->
+      <SolidColorBrush x:Key="TextShiny" Color="#8F5200" />
+      <SolidColorBrush x:Key="TextWarn" Color="#8F5200" />
+      <SolidColorBrush x:Key="TextMale" Color="#2158D1" />
+      <SolidColorBrush x:Key="TextFemale" Color="#B42564" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
+  <!-- O texto de espera usa TextMuted (Theme/Styles.axaml), que já tem o contraste certo: sem o apagado de 50% do Fluent -->
+  <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
   <!-- Lado mínimo dos alvos no toque (Views/MainView aumenta dentro das páginas reduzidas) -->
   <x:Double x:Key="TouchTarget">48</x:Double>
   <CornerRadius x:Key="CardRadius">12</CornerRadius>

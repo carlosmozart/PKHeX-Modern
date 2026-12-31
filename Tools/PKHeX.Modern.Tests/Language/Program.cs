@@ -107,6 +107,10 @@ void Scan(string page, Control? popup = null)
         if (v is Control c && ToolTip.GetTip(c) is string tip) texts.Add(tip);
         if (v is TextBox box) texts.Add(box.PlaceholderText);
         if (v is ComboBox cb) texts.Add(cb.PlaceholderText);
+        // Trechos (Run) ligados a dados: a tradução automática não os alcança
+        if (v is TextBlock { IsEffectivelyVisible: true, Inlines: { Count: > 0 } runs })
+            foreach (var t in runs.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text))
+                if (!string.IsNullOrWhiteSpace(t) && IsPortuguese(t) && !Path.IsPathRooted(t)) missing.TryAdd(t, page); // caminho de pasta e dado
         foreach (var t in texts)
         {
             if (!string.IsNullOrWhiteSpace(t) && IsPortuguese(t) && !missing.ContainsKey(t) && !t.Contains("Português") && !t.StartsWith("¡") && !t.StartsWith("http")) missing[t] = page;

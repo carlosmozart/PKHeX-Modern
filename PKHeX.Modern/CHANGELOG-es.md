@@ -24,7 +24,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Aviso de ROM modificada:** al abrir una partida de la Gen 3 a 5 con especies o movimientos que el juego original no tiene, la app avisa de que la legalidad no vale y de que es mejor usar una copia. El Inicio muestra “ROM modificada”, y tocar un Pokémon no ofrece Legalizar.
 
 ### 🎨 Interfaz
-- **Interfaz propia para el móvil:** en lugar de la pantalla del ordenador reducida, Android tiene pantallas hechas para el uso táctil: la caja entera de una vez, el equipo al lado, botones y letras más grandes y un resumen del Pokémon antes del editor. En ⚙ › Interfaz puedes elegir entre automática, compacta y táctil.
+- **Interfaz propia para el móvil:** en lugar de la pantalla del ordenador reducida, Android tiene pantallas hechas para el uso táctil: la caja entera de una vez, el equipo al lado, botones y letras más grandes y un resumen del Pokémon antes del editor. En ⚙ › Interfaz puedes elegir entre Automático, Ratón y teclado y Pantalla táctil.
 - **Ventanas más pequeñas en el ordenador:** el menú se convierte en una barra de iconos cuando falta espacio, y el editor se puede contraer o cambiar de ancho.
 - **Primeros pasos:** la primera vez, cuatro tarjetas cortas muestran cómo abrir una copia de la partida, encontrar y editar un Pokémon y guardar. Puedes omitirlas y volver a verlas desde la Ayuda.
 - **Editor básico y avanzado:** el Básico muestra solo lo esencial (mote, nivel, naturaleza, habilidad, objeto, movimientos y legalidad). Quien ya usaba la app sigue en el Avanzado, con todo; cambiar de uno a otro no pierde la edición.
@@ -35,6 +35,11 @@ Formato: "## versao — data", "### secao", "- item".
 - **Ayuda en cada pantalla:** el botón ? abre la explicación de la página en la que estás, y las pantallas vacías dicen qué hacer.
 - **Informar de un error o sugerir una mejora:** un atajo en el Inicio y en la Ayuda lleva al lugar correcto en GitHub. La app no envía nada por su cuenta, y puedes copiar una plantilla lista.
 - **Avalonia 12:** la biblioteca que dibuja la interfaz pasó de la versión 11.3 a la 12.2.2, en el ordenador y en Android. En listas y pestañas, la opción ahora se elige al levantar el dedo, y no al tocar.
+- **Botones legibles en cualquier color:** el texto de los botones, pestañas y filtros de color queda claro u oscuro según el color de acento, en todos los temas y también con el color del juego de la partida. Antes, colores como lima, naranja y cian tenían texto blanco difícil de leer.
+- **Gestos en la primera visita:** al abrir Cajas por primera vez, una franja corta muestra los gestos según cómo estás usando la app, con el ratón o con el dedo, y cambia si cambias tú; en el Bank, explica Mover y Copiar. “Entendido” quita para siempre el consejo que está en pantalla, y todo sigue en la Ayuda.
+- **Cómo prefieres usar la app:** los primeros pasos cambiaron la lista técnica por tres opciones explicadas: Automático, Ratón y teclado o Pantalla táctil. Puedes cambiarlo después en ⚙ › Interfaz.
+- **Un menú que muestra que continúa:** cuando el menú lateral no cabe en la pantalla, una flechita indica que hay más páginas abajo o arriba.
+- **Acciones del Pokémon más claras:** en el resumen del móvil, la acción principal ocupa la línea de arriba, y Eliminar pasó al menú ⋯. En el ordenador, Eliminar quedó separado de los demás botones, y la consulta del Bank reúne lo que se usa menos en “⋯ Más”.
 
 ### 🔧 Correcciones
 - **Arrastrar con el dedo:** ahora puedes mantener pulsado un Pokémon del equipo y llevarlo a la caja; antes, la app trataba el movimiento como desplazamiento. La lista tampoco se desplaza ya en medio del arrastre, y desplazarse despacio ya no activa la selección por sí solo.
@@ -56,6 +61,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Reiniciar sin perder la edición:** cambiar el idioma, importar una copia de la app, actualizar o cerrar la ventana descartaba sin avisar una edición que aún no se había aplicado, y en el ordenador también los cambios de otras pestañas. Ahora la app pregunta antes, y volver deja la edición, la pestaña y la guía como estaban.
 - **Bank en una carpeta externa en Android:** antes de reiniciar, la app espera a que los cambios lleguen a la carpeta. Si la carpeta va lenta o los rechaza, avisa sin bloquearse, y los cambios quedan guardados para la próxima vez que se abra. Una escritura interrumpida a medias ya no reemplaza al Pokémon de la app, aunque después deshagas el cambio: el archivo se vuelve a escribir en la siguiente sincronización. Un archivo dañado en la carpeta tampoco reemplaza a un Pokémon en buen estado, una carpeta que aparece vacía por falta de acceso no borra nada, y si la copia de la app desaparece, se rehace a partir de la carpeta. Al quitar la carpeta de la lista, lo que aún no había llegado allí se guarda en las copias de seguridad.
 - **Teclado y Atrás en Android:** cuando el sistema vuelve a crear la pantalla de la app, el teclado se detecta de nuevo, la pantalla no queda desplazada y el botón Atrás actúa una sola vez.
+- **Textos cortados:** los filtros de la Pokédex pasan a la línea de abajo cuando la ventana es estrecha, las tarjetas de partidas y copias muestran la fecha y la hora enteras, y los botones y el menú del móvil ya no cortan los nombres. Con la fuente Pokémon GB, los puntos suspensivos ya no se convierten en un cuadrado.
 
 ### 🔄 PKHeX actualizado
 - **PKHeX del 23/12/2026:** la legalidad pasa a aceptar el Zekrom y el Kyurem de los encuentros de compensación de Pokémon GO, capturados con la Safari Ball (que se convierte en Extraña Ball al salir de GO). Antes, esa bola solo valía en las fechas de la GO Wild Area, y aparecían como ilegales.

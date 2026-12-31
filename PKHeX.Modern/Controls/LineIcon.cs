@@ -33,6 +33,18 @@ public sealed class LineIcon : Avalonia.Controls.Control
     /// <summary>Desenhos proprios com traco de jogo (Pokebola, Pokedex, PC, mochila...), pelo emoji que cada pagina ja usa.</summary>
     private static readonly Dictionary<string, Glyph> Paths = new()
     {
+        // Gestos das dicas (MainViewModel.Guide.cs)
+        ["tap"] = new("M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12Z M9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12Z"),
+        ["drag"] = new("M3 17A4 4 0 1 0 11 17A4 4 0 1 0 3 17Z M11 13L20 4 M14 4H20V10"),
+        ["swipe"] = new("M3 12H21 M7 8L3 12L7 16 M17 8L21 12L17 16"),
+        ["multi"] = new("M3 3H15V15H3Z M6 9L8.5 11.5L12 6.5 M19 9V20H8"),
+        ["mouse"] = new("M7 8A5 5 0 0 1 17 8V16A5 5 0 0 1 7 16Z M12 3V10 M7 10H17"),
+        ["move"] = new("M3 12H16 M11.5 7.5L16 12L11.5 16.5 M20.5 4V20"),
+        ["copy"] = new("M9 9H20V20H9Z M15 9V4H4V15H9"),
+        // Escolha da interface nos primeiros passos: monitor e celular, janela com menu estreito, blocos grandes
+        ["ui-auto"] = new("M2 5H15V14H2Z M5.5 18H11.5 M8.5 14V18 M18 9H22V20H18Z"),
+        ["ui-mouse"] = new("M3 4H21V20H3Z M7 4V20 M10 8.5H18 M10 12H18 M10 15.5H15"),
+        ["ui-touch"] = new("M3 4H21V20H3Z M6.5 7.5H10.8V16.5H6.5Z M13.2 7.5H17.5V16.5H13.2Z"),
         // Inicio: casa com o telhado do Centro Pokemon
         ["⌂"] = new("M3.5 11L12 4L20.5 11 M6 9.5V20H18V9.5 M10 20V15.5A2 2 0 0 1 14 15.5V20", "M3.5 11L12 4L20.5 11L18 11V9.5L6 9.5V11Z", 0xE5484D),
         // Caixas: caixa do PC (tampa e corpo, com a alca)

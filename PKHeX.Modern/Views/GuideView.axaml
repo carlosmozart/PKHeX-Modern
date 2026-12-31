@@ -14,11 +14,11 @@
       <Button Grid.Column="1" x:Name="Skip" Classes="ghost" Content="Pular" Command="{Binding SkipCommand}" VerticalAlignment="Top" ToolTip.Tip="Fecha o guia. Ele continua em Ajuda › Primeiros passos (Esc)" />
     </Grid>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" Margin="0,0,14,0">
         <c:EmptyArt Kind="{Binding Art}" Width="120" Height="100" VerticalAlignment="Top" />
         <StackPanel Grid.Column="1" Spacing="12">
           <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" FontSize="15" LineHeight="22" />
-          <Grid IsVisible="{Binding IsWelcome}" ColumnDefinitions="*,*" ColumnSpacing="12">
+          <StackPanel IsVisible="{Binding IsWelcome}" Spacing="12">
             <StackPanel Spacing="4">
               <TextBlock Text="Idioma" Classes="muted" FontSize="12" />
               <ItemsControl ItemsSource="{Binding App.LanguageOptions}">
@@ -30,12 +30,32 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="4">
-              <TextBlock Text="Interface" Classes="muted" FontSize="12" />
-              <ComboBox ItemsSource="{Binding App.InterfaceModeOptions}" SelectedIndex="{Binding App.InterfaceModeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Interface" />
-              <TextBlock Text="A automática se ajusta ao tamanho da tela." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            <!-- No celular não há o que escolher: as três opções dão a mesma tela -->
+            <StackPanel x:Name="InterfaceQuestion" Spacing="6" IsVisible="{Binding App.IsNotPhone}">
+              <TextBlock Text="Como você prefere usar o PKHeX Modern?" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding App.InterfaceChoices}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:InterfaceChoice">
+                    <Button Classes="choice" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Text}">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <c:LineIcon Kind="{Binding Icon}" Width="34" Height="34" StrokeWidth="1.5" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                          <WrapPanel ItemSpacing="8">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Classes="chip neutral" IsVisible="{Binding IsRecommended}"><TextBlock Text="Recomendado" /></Border>
+                          </WrapPanel>
+                          <TextBlock Text="{Binding Text}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="✓" Classes="choiceCheck" IsVisible="{Binding IsSelected}" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Dá para mudar depois em ⚙ › Interface." Classes="muted" FontSize="12" TextWrapping="Wrap" />
             </StackPanel>
-          </Grid>
+          </StackPanel>
           <ItemsControl ItemsSource="{Binding Points}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GuidePoint">

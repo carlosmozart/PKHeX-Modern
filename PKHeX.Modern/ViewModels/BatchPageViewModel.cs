@@ -45,6 +45,7 @@ public sealed class BatchPageViewModel : PageViewModel
     }
 
     public override string Title => "Edição em lote";
+    public override string ShortTitle => "Em lote";
     public override string Icon => "⚙";
     public override void Load(SaveFile sav) => Invalidate();
 

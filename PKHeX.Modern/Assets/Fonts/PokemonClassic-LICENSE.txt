@@ -7,6 +7,7 @@ Cyrillic alphabet and others for the Greek alphabet.
 Licensed under the Creative Commons Attribution-ShareAlike 3.0 license:
 https://creativecommons.org/licenses/by-sa/3.0/
 
-The font file is distributed unmodified (renamed from "Pokemon Classic.ttf"). Built with FontStruct; FontStruct is a
+Changes made for PKHeX Modern: the file was renamed from "Pokemon Classic.ttf" and one glyph was added, the ellipsis
+(U+2026), made of three copies of the period. The modified font keeps the same license. Built with FontStruct; FontStruct is a
 trademark of FSI FontShop International GmbH. Pokémon is a trademark of Nintendo, Creatures Inc. and GAME FREAK inc.;
 this is a fan recreation of the Game Boy font, not an official asset.

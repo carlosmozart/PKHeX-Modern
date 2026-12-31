@@ -93,7 +93,7 @@ public sealed class ShelfSaveViewModel
     public GameArt? Art => Entry is { } e ? GameArt.Get(e.Version) : null;
     public string Game => Entry?.Game ?? FileName;
     public string Detail => HasProblem ? FileName : Entry is { } e ? $"{e.Trainer} · {e.PlayTime} · {FileName}" : "";
-    public string When => Entry is { } e ? string.Format(Loc.T("Salvo em {0}"), e.LastWrite.ToString("dd/MM/yyyy HH:mm")) : "";
+    public string When => Entry is { } e ? string.Format(Loc.T("Gravado em {0}"), e.LastWrite.ToString("dd/MM/yyyy HH:mm")) : "";
     public string Problem => IsMissing ? Loc.T("Arquivo não encontrado ou sem acesso. Ele pode ter sido movido ou renomeado.")
         : IsUnreadable ? Loc.T("O arquivo existe, mas não foi lido como save.") : "";
     public string Star => IsFavorite ? "★" : "☆";

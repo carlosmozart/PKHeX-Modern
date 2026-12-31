@@ -78,7 +78,15 @@ vm.SetAccentCommand.Execute(gameOption); Pump();
 var expected=AccentTheme.ForGame(GameArt.Get(GameVersion.B).Color1);
 Avalonia.Media.Color AccentNow(){ Application.Current!.TryGetResource("Accent",Application.Current.ActualThemeVariant,out var v); return ((Avalonia.Media.ISolidColorBrush)v!).Color; }
 var variantDark=Application.Current!.ActualThemeVariant==Avalonia.Styling.ThemeVariant.Dark;
-Check("cor do jogo vira o destaque",gameOption.IsSelected && settings.AccentColor=="game" && AccentNow()==(variantDark?expected.Dark:expected.Light));
+Check("cor do jogo vira o destaque",gameOption.IsSelected && settings.AccentColor=="game" && AccentNow()==GameMark());
+// A cor do jogo só se afasta do original o necessário para aparecer sobre os painéis (3:1), e o texto dos botões se lê nela (4,5:1)
+Avalonia.Media.Color GameMark()=>((Avalonia.Media.ISolidColorBrush)AccentTheme.Resources(expected,AppTheme.Current,variantDark)["Accent"]!).Color;
+{
+    var gameRaw=variantDark?expected.Dark:expected.Light; var gamePalette=variantDark?AppTheme.Current.Dark:AppTheme.Current.Light; var gameCard=Avalonia.Media.Color.Parse(gamePalette.Card);
+    var gameShades=AccentTheme.Shades(gameRaw,gamePalette,0.12,variantDark?Avalonia.Media.Colors.White:Avalonia.Media.Colors.Black);
+    Check("cor do jogo aparece sobre o painel e muda só o necessário",ColorContrast.Ratio(AccentNow(),gameCard)>=3 && (AccentNow()==gameRaw || ColorContrast.Ratio(gameRaw,gameCard)<3 || new[]{gamePalette.Background,gamePalette.Sidebar,gamePalette.Slot}.Any(b=>ColorContrast.Ratio(gameRaw,Avalonia.Media.Color.Parse(b))<3)));
+    Check("texto do botão se lê na cor do jogo",new[]{gameShades.Fill,gameShades.Hover,gameShades.Pressed}.All(f=>ColorContrast.Ratio(gameShades.OnFill,f)>=4.5));
+}
 Check("brilho do jogo no alto",Application.Current.Resources["GameTint"] is Avalonia.Media.LinearGradientBrush);
 var white=AccentTheme.ForGame(0xFFF2F4F7); double L(Avalonia.Media.Color c)=>(0.2126*c.R+0.7152*c.G+0.0722*c.B)/255;
 Check("cor clara escurece para dar leitura",L(white.Dark)<0.72 && L(white.Light)<0.5);

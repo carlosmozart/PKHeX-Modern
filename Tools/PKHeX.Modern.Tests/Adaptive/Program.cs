@@ -62,6 +62,12 @@ for (double w = 480; w <= 2600; w += 1)
             }
 Check("em toda largura sobra o minimo da pagina", sane, bad);
 
+// Conteudo mais alto que a area rolavel: a pessoa nao alcanca o que ficou embaixo (o trilho do celular ja parou de rolar assim).
+static string Stale(Visual root) => string.Join("; ", root.GetVisualDescendants().OfType<ScrollViewer>().Where(v => v.IsEffectivelyVisible)
+    .Select(v => (v, child: v.GetVisualDescendants().OfType<ScrollContentPresenter>().FirstOrDefault()?.Child))
+    .Where(t => t.child is not null && t.child.DesiredSize.Height > t.v.Extent.Height + 1 && t.v.VerticalScrollBarVisibility != Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled)
+    .Select(t => $"{t.v.Name}/{t.v.TemplatedParent?.GetType().Name} pede {t.child!.DesiredSize.Height:0}, rola {t.v.Extent.Height:0}"));
+
 // ---- 2. Telas
 var sav = (SAV5BW)BlankSaveFile.Get(GameVersion.B, "DEMO");
 PK5 Make(ushort species, byte level)
@@ -77,14 +83,17 @@ File.WriteAllBytes(file, sav.Write().ToArray());
 
 var vm = new MainViewModel { AskLegalizeOnClick = false };
 vm.Settings.InterfaceMode = 0; vm.Settings.EditorWidth = 0; vm.Settings.EditorCollapsed = false;
-var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show();
-vm.Open(file); Pump();
+var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show(); Pump();
+Wait(vm.OpenAsync(file)); Pump();
 vm.CurrentPage = vm.Boxes; Pump();
 void Size(double w, double h) { win.Width = w; win.Height = h; Pump(); Pump(); }
 T Named<T>(Visual root, string name) where T : Control => root.GetVisualDescendants().OfType<T>().Single(c => c.Name == name);
 bool Shown(Visual root, string name) => root.GetVisualDescendants().OfType<Control>().Any(c => c.Name == name && c.IsEffectivelyVisible);
 SlotViewModel Slot(int i) => vm.Boxes.Slots[i];
 
+// O topo do menu cresce ao abrir o save (cartao e busca) e a grade precisa acompanhar
+var top = Named<ScrollViewer>(win, "SideTop"); var search = Named<TextBox>(win, "SearchBox");
+Check("abrir o save mostra o cartao e a busca no menu", top.Bounds.Height >= top.Extent.Height - 1 && search.TranslatePoint(new Point(0, search.Bounds.Height), top) is { } foot && foot.Y <= top.Bounds.Height + 1, $"visor {top.Bounds.Height:0} x conteudo {top.Extent.Height:0}");
 Check("1440: menu inteiro, sem trilho", vm.ShowSidebar && !vm.IsRail && !Shown(win, "Rail"));
 Wait(vm.SelectSlotAsync(Slot(1))); Pump();
 Check("1440: editor completo ao lado", vm.ShowFullEditor && !vm.ShowSummary);
@@ -97,6 +106,17 @@ foreach (var (w, h) in new[] { (1024.0, 600.0), (900, 700), (892, 412), (700, 50
     Size(w, h);
     Check($"{w}x{h}: mesma edicao, caixa e pagina", ReferenceEquals(vm.Editor, editor) && editor.IsModified && editor.Nickname == "Teste" && vm.CurrentPage == vm.Boxes && Slot(1).IsSelected);
     Check($"{w}x{h}: resumo ou editor, nunca os dois", vm.ShowFullEditor != vm.ShowSummary);
+    Check($"{w}x{h}: todo conteudo que rola tem a altura inteira", Stale(win) is "", Stale(win));
+}
+// Abrir o save ja no tamanho do celular: o trilho precisa rolar ate a ultima pagina
+{
+    var cell = new MainViewModel { AskLegalizeOnClick = false };
+    var tiny = new MainWindow { DataContext = cell, Width = 892, Height = 412 }; tiny.Show(); Pump();
+    Wait(cell.OpenAsync(file)); Pump();
+    var rail = Named<Border>(tiny, "Rail").GetVisualDescendants().OfType<ScrollViewer>().First(); rail.Offset = new Vector(0, 10000); Pump();
+    var last = Named<Border>(tiny, "Rail").GetVisualDescendants().OfType<ListBoxItem>().Last();
+    Check("celular: o trilho rola ate a ultima pagina", cell.IsRail && last.TranslatePoint(new Point(0, last.Bounds.Height), rail) is { } low && low.Y <= rail.Bounds.Height + 1, $"visor {rail.Bounds.Height:0}, rola {rail.Extent.Height:0}, {Stale(tiny)}");
+    tiny.DataContext = null; tiny.Close(); Pump();
 }
 // Voltar e Esc: do mais de cima para baixo.
 Size(900, 700);
@@ -162,27 +182,6 @@ Check("Pokedex: conta os filtros avancados", vm.Pokedex is { AdvancedFilterCount
 vm.Pokedex.Search = "zzzz"; Pump(); Check("Pokedex: filtro sem resultado", vm.Pokedex.VisibleCards.Count == 0);
 vm.Pokedex.ClearFiltersCommand.Execute(null); Pump(); Check("Pokedex: Limpar filtros devolve a lista", !vm.Pokedex.HasFilters && vm.Pokedex.VisibleCards.Count == dexCount, $"{vm.Pokedex.VisibleCards.Count} x {dexCount}");
 
-// Contraste (WCAG) dos textos e avisos em todos os temas, claro e escuro
-var app = Application.Current!; var weak = new List<string>();
-foreach (var preset in PKHeX.Modern.Theme.AppTheme.Presets)
-{
-    PKHeX.Modern.Theme.AppTheme.Apply(preset);
-    foreach (var variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
-    {
-        app.RequestedThemeVariant = variant; Pump();
-        Color Of(string key) => app.TryGetResource(key, variant, out var v) && v is ISolidColorBrush b ? b.Color : throw new InvalidOperationException(key);
-        void Pair(string fg, string bg, double min, string? under = null)
-        {
-            var back = under is null ? Of(bg) : Over(Of(bg), Of(under)); var ratio = Contrast(Of(fg), back);
-            if (ratio < min) weak.Add($"{preset.Key}/{variant}: {fg} em {bg} {ratio:0.0}");
-        }
-        foreach (var bg in new[] { "CardBackground", "AppBackground", "SlotBackground" }) Pair("TextMuted", bg, 4.5, bg == "SlotBackground" ? "CardBackground" : null);
-        foreach (var tint in new[] { "Good", "Info", "Warn", "Danger" }) Pair($"Tint{tint}Foreground", $"Tint{tint}Background", 4.5, "CardBackground");
-    }
-}
-foreach (var w in weak) Console.WriteLine("   contraste: " + w);
-Check("contraste de 3:1 ou mais em todos os temas", weak.All(w => double.Parse(w[(w.LastIndexOf(' ') + 1)..]) >= 3), string.Join("; ", weak));
-PKHeX.Modern.Theme.AppTheme.Apply(PKHeX.Modern.Theme.AppTheme.Presets[0]); app.RequestedThemeVariant = ThemeVariant.Dark; Pump();
 // Teclado: Tab percorre controles visiveis sem prender o foco; Shift+Tab volta; Enter escolhe o slot; Esc fecha.
 if (vm.Dialog is null)
 {
@@ -275,15 +274,21 @@ vm.Back(); Pump(); Check("celular: Voltar fecha o editor primeiro", !vm.IsEditor
 phone.Width = 800; phone.Height = 360; Pump(); Pump();
 Check("800x360: caixa inteira", phone.GetVisualDescendants().OfType<Button>().Count(b => b.DataContext is SlotViewModel { IsParty: false } && b.IsEffectivelyVisible && Inside(b)) == 30);
 phone.Close();
+
+// ---- 4. Menus com continuação, filtros que quebram e botões que não cobrem textos (LayoutChecks.cs)
+{
+    LayoutChecks.Run(file, dir, Check, Pump, done => { var end = DateTime.UtcNow.AddSeconds(15); while (!done() && DateTime.UtcNow < end) { Pump(); System.Threading.Thread.Sleep(5); } });
+}
+
+// ---- 5. Contraste (WCAG), com o valor exato, sem arredondar (ContrastChecks.cs)
+{
+    var (count, weak, worst) = ContrastChecks.Resources(Pump); foreach (var w in weak.Take(40)) Console.WriteLine("   contraste: " + w);
+    Check($"textos com 4,5:1 e marcas com 3:1 em todos os temas, destaques e cores de jogo ({count} pares, pior texto {worst:0.000})", weak.Count == 0, $"{weak.Count} abaixo");
+    (count, weak) = ContrastChecks.Controls(Pump); foreach (var w in weak.Take(40)) Console.WriteLine("   contraste: " + w);
+    Check($"controles normais, com o ponteiro em cima, apertados e selecionados ({count} medidas)", weak.Count == 0, $"{weak.Count} abaixo");
+}
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS");
 return fails == 0 ? 0 : 1;
-
-static Color Over(Color top, Color under) { double a = top.A / 255.0; byte M(byte x, byte y) => (byte)Math.Round(x * a + y * (1 - a)); return Color.FromRgb(M(top.R, under.R), M(top.G, under.G), M(top.B, under.B)); }
-static double Contrast(Color a, Color b)
-{
-    static double L(Color c) { static double F(byte v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); } return 0.2126 * F(c.R) + 0.7152 * F(c.G) + 0.0722 * F(c.B); }
-    var (x, y) = (L(a), L(b)); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
-}
 
 // Controles acionaveis, sem as pecas internas de outros controles.
 static IEnumerable<Control> Targets(Visual root) => root.GetVisualDescendants().OfType<Control>()

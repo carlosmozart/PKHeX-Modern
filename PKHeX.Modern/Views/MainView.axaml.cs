@@ -30,6 +30,15 @@ public sealed partial class MainView : UserControl
     /// <summary>Pastas externas do Bank no Android (copia privada sincronizada com a pasta do seletor). Nulo no desktop.</summary>
     public static MobileBankFolders? BankFolders { get; set; }
 
+    /// <summary>Interação em andamento: true = dedo, false = mouse ou caneta, nulo = nenhuma.</summary>
+    private bool? _pointerTouch;
+    private void PointerDone()
+    {
+        if (_pointerTouch is not { } touch) return;
+        _pointerTouch = null;
+        (DataContext as MainViewModel)?.PointerUsed(touch);
+    }
+
     // Varias gravacoes seguidas (mover varios Pokemon) viram uma sincronizacao so, meio segundo depois da ultima.
 
     public MainView()
@@ -39,10 +48,12 @@ public sealed partial class MainView : UserControl
         Controls.TouchHelp.Initialize();
         AddHandler(PointerPressedEvent, (_, e) =>
         {
-            if (e.Pointer.Type != PointerType.Touch) return;
-            VM.IsTouchUI = true;
-            Controls.TouchHelp.ObserveTouch(this);
+            _pointerTouch = e.Pointer.Type == PointerType.Touch;
+            if (_pointerTouch == true) Controls.TouchHelp.ObserveTouch(this);
         }, RoutingStrategies.Tunnel);
+        // Soltar vem antes do clique do botão, e a rolagem fica com o dedo e não avisa o "soltar": por isso o Post e o segundo evento.
+        AddHandler(PointerReleasedEvent, (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(PointerDone), RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(ScrollGestureEndedEvent, (_, _) => PointerDone(), RoutingStrategies.Bubble, handledEventsToo: true);
         _drag = new SlotDragController(this, () => VM, () => Peek);
         // Clicar fora da paleta fecha
         PaletteBackdrop.PointerPressed += (_, e) => { if (e.Source == PaletteBackdrop) VM.ClosePalette(); };

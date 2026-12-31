@@ -83,9 +83,9 @@ preview.End();
 // Desligar as animações
 var main = win.GetVisualDescendants().OfType<MainView>().Single();
 vm.Animations = false; Pump();
-Check("desligar: classe noMotion e Motion.Enabled", main.Classes.Contains("noMotion") && !PKHeX.Modern.Theme.Motion.Enabled);
+Check("desligar: a tela inteira e Motion.Enabled", win.GetVisualDescendants().OfType<Avalonia.Controls.Button>().All(b => !PKHeX.Modern.Controls.Adaptive.GetMotion(b)) && !PKHeX.Modern.Theme.Motion.Enabled);
 vm.Animations = true; Pump();
-Check("religar", !main.Classes.Contains("noMotion") && PKHeX.Modern.Theme.Motion.Enabled);
+Check("religar", PKHeX.Modern.Controls.Adaptive.GetMotion(main) && win.GetVisualDescendants().OfType<Avalonia.Controls.Button>().All(b => PKHeX.Modern.Controls.Adaptive.GetMotion(b)) && PKHeX.Modern.Theme.Motion.Enabled);
 
 win.Close();
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHAS"); return fails == 0 ? 0 : 1;

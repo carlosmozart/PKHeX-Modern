@@ -47,11 +47,11 @@ public static class AccentTheme
     {
         var c = Color.FromUInt32(argb | 0xFF000000);
         double lum = ((0.2126 * c.R) + (0.7152 * c.G) + (0.0722 * c.B)) / 255;
-        // Os botões de destaque têm texto branco. Mistura o bastante para chegar ao brilho-alvo (misturar com preto
+        // O texto dos botões sai do ColorContrast; aqui é só o brilho. Mistura o bastante para chegar ao brilho-alvo (misturar com preto
         // multiplica o brilho; com branco, aproxima de 1): no escuro, entre 0,42 e 0,62; no claro, até 0,46.
-        var dark = lum < 0.38 ? Mix(c, Colors.White, Math.Max(0.18, (0.42 - lum) / (1 - lum)))
-            : lum > 0.72 ? Mix(c, Colors.Black, 1 - (0.62 / lum)) : c;
-        var light = lum > 0.5 ? Mix(c, Colors.Black, 1 - (0.46 / lum)) : c;
+        var dark = lum < 0.38 ? ColorContrast.Mix(c, Colors.White, Math.Max(0.18, (0.42 - lum) / (1 - lum)))
+            : lum > 0.72 ? ColorContrast.Mix(c, Colors.Black, 1 - (0.62 / lum)) : c;
+        var light = lum > 0.5 ? ColorContrast.Mix(c, Colors.Black, 1 - (0.46 / lum)) : c;
         return new(GameKey, GameOption.Name, dark, light);
     }
 
@@ -84,13 +84,43 @@ public static class AccentTheme
             return;
         _opacity ??= ReadOpacities(app);
         // O fundo suave do destaque mistura a cor com o cartao do tema atual.
-        Fill(GetThemeDictionary(app, ThemeVariant.Dark), preset.Dark, Color.Parse(AppTheme.Current.Dark.Card), 0.22);
-        var light = GetThemeDictionary(app, ThemeVariant.Light);
-        Fill(light, preset.Light, Color.Parse(AppTheme.Current.Light.Card), 0.12);
-        foreach (var key in AccentHoverKeys)
-            light[key] = new SolidColorBrush(Mix(preset.Light, Colors.White, 0.15));
-        foreach (var key in AccentPressedKeys)
-            light[key] = new SolidColorBrush(Mix(preset.Light, Colors.Black, 0.12));
+        // SetItems avisa a janela uma vez só por tema (eram mais de cem avisos, um por pincel).
+        GetThemeDictionary(app, ThemeVariant.Dark).SetItems(Resources(preset, AppTheme.Current, dark: true));
+        GetThemeDictionary(app, ThemeVariant.Light).SetItems(Resources(preset, AppTheme.Current, dark: false));
+    }
+
+    /// <summary>Todos os recursos que mudam com a cor de destaque, para uma das variantes do tema.</summary>
+    public static Dictionary<object, object?> Resources(AccentPreset preset, AppThemePreset theme, bool dark)
+    {
+        var d = new Dictionary<object, object?>();
+        if (dark) Fill(d, preset.Dark, theme.Dark, 0.22, Colors.White);
+        else Fill(d, preset.Light, theme.Light, 0.12, Colors.Black);
+        return d;
+    }
+
+    /// <summary>As cores de um destaque num tema. Tudo sai de uma cor só, já com o contraste conferido.</summary>
+    /// <param name="Accent">Bordas, marcas de seleção e gráficos: 3:1 ou mais sobre os fundos do tema.</param>
+    /// <param name="Fill">Fundo dos botões de destaque; Hover e Pressed só se afastam da cor do texto.</param>
+    /// <param name="OnFill">Texto e ícones sobre Fill, Hover e Pressed: 4,5:1 ou mais.</param>
+    /// <param name="Soft">Fundo suave de item selecionado.</param>
+    /// <param name="Text">Destaque usado como texto: 4,5:1 ou mais sobre os fundos do tema e sobre Soft.</param>
+    public sealed record AccentShades(Color Accent, Color Fill, Color Hover, Color Pressed, Color OnFill, Color Soft, Color Text);
+
+    /// <param name="away">Para onde a cor vai quando falta contraste: branco no tema escuro, preto no claro.</param>
+    public static AccentShades Shades(Color accent, ThemePalette theme, double softAmount, Color away)
+    {
+        var card = Color.Parse(theme.Card);
+        Color[] backs = [card, Color.Parse(theme.Background), Color.Parse(theme.Sidebar), Color.Parse(theme.Slot)];
+        var mark = ColorContrast.Toward(accent, away, c => backs.All(b => ColorContrast.Ratio(c, b) >= ColorContrast.Mark));
+        var (fill, onFill) = ColorContrast.Button(accent);
+        var step = onFill == Colors.White ? Colors.Black : Colors.White;
+        // O texto secundário também aparece sobre o fundo suave: a mistura para antes de atrapalhar a leitura dele.
+        var muted = Color.Parse(theme.Muted);
+        var soft = ColorContrast.Mix(card, accent, softAmount);
+        while (softAmount > 0.08 && ColorContrast.Ratio(muted, soft) < ColorContrast.Text)
+            soft = ColorContrast.Mix(card, accent, softAmount -= 0.01);
+        var text = ColorContrast.Toward(accent, away, c => backs.Append(soft).All(b => ColorContrast.Ratio(c, b) >= ColorContrast.Text));
+        return new(mark, fill, ColorContrast.Mix(fill, step, 0.10), ColorContrast.Mix(fill, step, 0.20), onFill, soft, text);
     }
 
     /// <summary>
@@ -152,26 +182,36 @@ public static class AccentTheme
         "CalendarDatePickerBackgroundFocused",
     ];
 
-    /// <summary>
-    /// No tema claro, os pinceis de "ponteiro em cima" e "apertado" tambem guardam o azul do sistema: recebem os tons
-    /// que o Fluent usa (Light1 e Dark1). No escuro eles ja seguem a cor escolhida.
-    /// </summary>
-    private static readonly string[] AccentHoverKeys =
+    /// <summary>Fundos com texto ou marca por cima (normal, ponteiro em cima e apertado), nos dois temas.</summary>
+    private static readonly string[] FillKeys =
     [
-        "AccentButtonBackgroundPointerOver", "ToggleButtonBackgroundCheckedPointerOver", "SplitButtonBackgroundCheckedPointerOver",
-        "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillIndeterminatePointerOver",
-        "CheckBoxCheckBackgroundStrokeCheckedPointerOver", "CheckBoxCheckBackgroundStrokeIndeterminatePointerOver",
-        "RadioButtonOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedStrokePointerOver",
-        "SliderThumbBackgroundPointerOver", "ToggleSwitchFillOnPointerOver",
+        "AccentButtonBackground", "ToggleButtonBackgroundChecked", "SplitButtonBackgroundChecked", "ComboBoxItemBackgroundSelected",
+        "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillIndeterminate", "RadioButtonOuterEllipseCheckedFill",
+        "ToggleSwitchFillOn", "TextControlButtonBackgroundPressed",
     ];
 
-    private static readonly string[] AccentPressedKeys =
+    /// <summary>O que vai por cima dos <see cref="FillKeys"/>: texto do botão, ✓ da caixa, bolinha da chave.</summary>
+    private static readonly string[] OnFillKeys =
     [
-        "AccentButtonBackgroundPressed", "SplitButtonBackgroundCheckedPressed", "HyperlinkButtonForegroundPressed",
-        "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundFillIndeterminatePressed",
-        "CheckBoxCheckBackgroundStrokeIndeterminatePressed",
-        "RadioButtonOuterEllipseCheckedFillPressed", "RadioButtonOuterEllipseCheckedStrokePressed",
-        "SliderThumbBackgroundPressed", "ToggleSwitchFillOnPressed",
+        "AccentButtonForeground", "ToggleButtonForegroundChecked", "SplitButtonForegroundChecked", "ComboBoxItemForegroundSelected",
+        "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundIndeterminate", "RadioButtonCheckGlyphFill",
+        "ToggleSwitchKnobFillOn", "TextControlButtonForegroundPressed",
+    ];
+
+    /// <summary>Destaque usado como texto.</summary>
+    private static readonly string[] TextKeys =
+    [
+        "SystemControlForegroundAccentBrush", "SystemControlHyperlinkTextBrush", "HyperlinkButtonForeground", "HyperlinkButtonForegroundPointerOver",
+        "HyperlinkButtonForegroundPressed", "TextControlButtonForegroundPointerOver",
+    ];
+
+    /// <summary>
+    /// No tema claro, os pinceis de "ponteiro em cima" e "apertado" tambem guardam o azul do sistema: recebem a cor
+    /// escolhida. No escuro eles seguiriam SystemAccentColor, mas com os mesmos tons o app fica igual nos dois.
+    /// </summary>
+    private static readonly string[] MarkKeys =
+    [
+        "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeIndeterminate", "RadioButtonOuterEllipseCheckedStroke", "SliderThumbBackground",
     ];
 
     // Opacidade original de cada pincel (as variantes Low/Medium sao translucidas).
@@ -194,25 +234,40 @@ public static class AccentTheme
         return created;
     }
 
-    private static void Fill(ResourceDictionary d, Color accent, Color card, double softAmount)
+    private static void Fill(Dictionary<object, object?> d, Color preset, ThemePalette theme, double softAmount, Color away)
     {
+        var s = Shades(preset, theme, softAmount, away);
+        var accent = s.Accent;
         foreach (var key in AccentBrushKeys)
-            d[key] = new SolidColorBrush(accent, _opacity!.GetValueOrDefault(key, 1));
+            d[key] = new SolidColorBrush(accent, _opacity?.GetValueOrDefault(key, 1) ?? 1);
+        States(FillKeys, s.Fill, s.Hover, s.Pressed);
+        States(OnFillKeys, s.OnFill, s.OnFill, s.OnFill);
+        States(MarkKeys, accent, accent, accent);
+        foreach (var key in TextKeys)
+            d[key] = new SolidColorBrush(s.Text);
         d["Accent"] = new SolidColorBrush(accent);
-        d["AccentSoft"] = new SolidColorBrush(Mix(card, accent, softAmount));
+        d["AccentFill"] = new SolidColorBrush(s.Fill);
+        d["AccentFillHover"] = new SolidColorBrush(s.Hover);
+        d["AccentFillPressed"] = new SolidColorBrush(s.Pressed);
+        d["OnAccent"] = new SolidColorBrush(s.OnFill);
+        d["AccentText"] = new SolidColorBrush(s.Text);
+        d["AccentSoft"] = new SolidColorBrush(s.Soft);
         d["SystemAccentColor"] = accent;
-        d["SystemAccentColorDark1"] = Mix(accent, Colors.Black, 0.12);
-        d["SystemAccentColorDark2"] = Mix(accent, Colors.Black, 0.25);
-        d["SystemAccentColorDark3"] = Mix(accent, Colors.Black, 0.38);
-        d["SystemAccentColorLight1"] = Mix(accent, Colors.White, 0.15);
-        d["SystemAccentColorLight2"] = Mix(accent, Colors.White, 0.30);
-        d["SystemAccentColorLight3"] = Mix(accent, Colors.White, 0.45);
-    }
+        d["SystemAccentColorDark1"] = ColorContrast.Mix(accent, Colors.Black, 0.12);
+        d["SystemAccentColorDark2"] = ColorContrast.Mix(accent, Colors.Black, 0.25);
+        d["SystemAccentColorDark3"] = ColorContrast.Mix(accent, Colors.Black, 0.38);
+        d["SystemAccentColorLight1"] = ColorContrast.Mix(accent, Colors.White, 0.15);
+        d["SystemAccentColorLight2"] = ColorContrast.Mix(accent, Colors.White, 0.30);
+        d["SystemAccentColorLight3"] = ColorContrast.Mix(accent, Colors.White, 0.45);
 
-    /// <summary>Mistura <paramref name="a"/> com <paramref name="b"/> (amount = quanto de b).</summary>
-    private static Color Mix(Color a, Color b, double amount)
-    {
-        byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * amount);
-        return Color.FromRgb(M(a.R, b.R), M(a.G, b.G), M(a.B, b.B));
+        void States(string[] keys, Color normal, Color hover, Color pressed)
+        {
+            foreach (var key in keys)
+            {
+                d[key] = new SolidColorBrush(normal);
+                d[key + "PointerOver"] = new SolidColorBrush(hover);
+                d[key + "Pressed"] = new SolidColorBrush(pressed);
+            }
+        }
     }
 }

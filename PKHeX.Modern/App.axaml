@@ -297,7 +297,7 @@
                       <Image Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource CompactSpriteSize}" Margin="2" />
                       <Image Source="{Binding BallSprite}" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
                     </Panel>
-                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" IsVisible="{Binding HasLabel}">
+                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="-4,0" IsVisible="{Binding HasLabel}">
                       <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
                     </StackPanel>
@@ -372,7 +372,7 @@
                       <Image Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource CompactSpriteSize}" Margin="2" />
                       <Image Source="{Binding BallSprite}" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
                     </Panel>
-                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" IsVisible="{Binding HasLabel}">
+                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="-4,0" IsVisible="{Binding HasLabel}">
                       <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
                     </StackPanel>
@@ -438,7 +438,7 @@
                       <Image Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource CompactSpriteSize}" Margin="2" />
                       <Image Source="{Binding BallSprite}" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
                     </Panel>
-                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" IsVisible="{Binding HasLabel}">
+                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="-4,0" IsVisible="{Binding HasLabel}">
                       <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
                     </StackPanel>
@@ -479,7 +479,7 @@
                       <Image Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource CompactSpriteSize}" Margin="2" />
                       <Image Source="{Binding BallSprite}" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
                     </Panel>
-                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" IsVisible="{Binding HasLabel}">
+                    <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="-4,0" IsVisible="{Binding HasLabel}">
                       <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
                     </StackPanel>
@@ -510,10 +510,16 @@
               <Button Content="Mover para a caixa aberta" Classes="small accent" Command="{Binding MoveCommand}" IsVisible="{Binding CanMove}" ToolTip.Tip="Vai para o primeiro slot vazio da caixa aberta do save, à direita. O original sai do Bank (com Anexar ligado, fica)." />
               <Button Content="Copiar para a caixa aberta" Classes="small" Command="{Binding CopyToSaveCommand}" IsVisible="{Binding CanCopyToSave}" ToolTip.Tip="Vai uma cópia para o primeiro slot vazio da caixa aberta do save; o original continua no Bank" />
               <Button Content="Abrir no editor" Classes="small" Command="{Binding OpenCommand}" IsEnabled="{Binding CanOpen}" />
-              <Button Content="Exportar .pk*" Classes="small" Command="{Binding ExportCommand}" />
-              <Button Content="Ver variantes" Classes="small" Command="{Binding VariantsCommand}" IsVisible="{Binding HasVariants}" />
-              <Button Content="Copiar Showdown" Classes="small" Command="{Binding CopyCommand}" />
               <Button Content="⚖ Comparar" Classes="small" Command="{Binding CompareCommand}" IsVisible="{Binding CanCompare}" ToolTip.Tip="{Binding CompareTip}" />
+              <Button Content="⋯  Mais" Classes="small" ToolTip.Tip="Exportar, copiar Showdown e ver variantes">
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <MenuItem Header="Exportar .pk*" Command="{Binding ExportCommand}" />
+                    <MenuItem Header="Copiar Showdown" Command="{Binding CopyCommand}" />
+                    <MenuItem Header="Ver variantes" Command="{Binding VariantsCommand}" IsVisible="{Binding HasVariants}" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
             </WrapPanel>
             <Grid ColumnDefinitions="70,*" ColumnSpacing="8">
               <Image Source="{Binding Sprite}" Height="64" Stretch="Uniform" />
@@ -692,10 +698,11 @@
               <StackPanel Spacing="10">
                 <TextBlock Text="{Binding CountText}" FontSize="64" FontWeight="Bold" HorizontalAlignment="Center" />
                 <TextBlock Text="encontros nesta caçada" Classes="muted" HorizontalAlignment="Center" FontSize="12" />
-                <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="8">
+                <!-- Os dois da direita têm a largura do próprio texto (“Poner a cero”); o +1 fica com o resto -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                   <Button Classes="accent" Content="+1" FontSize="22" Height="56" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                           VerticalContentAlignment="Center" Command="{Binding AddOneCommand}" ToolTip.Tip="Conta um encontro (Espaço ou +)" />
-                  <Button Grid.Column="1" Content="↶" FontSize="20" Height="56" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  <Button Grid.Column="1" Content="↶" FontSize="20" Height="56" MinWidth="64" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                           VerticalContentAlignment="Center" Command="{Binding UndoCommand}" ToolTip.Tip="Desfaz a última contagem (−)" />
                   <Button Grid.Column="2" Classes="danger" Content="Zerar" Height="56" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                           VerticalContentAlignment="Center" Command="{Binding ResetCommand}" ToolTip.Tip="Volta o contador a zero (dá para desfazer)" />
@@ -768,7 +775,7 @@
                             <TextBlock Text="{Binding Levels}" Classes="muted" FontSize="11" />
                           </StackPanel>
                         </StackPanel>
-                        <Border Grid.Column="1" Classes="chip" Background="{DynamicResource Bad}" IsVisible="{Binding ShinyLocked}" VerticalAlignment="Top"
+                        <Border Grid.Column="1" Classes="chip" Background="{DynamicResource BadFill}" IsVisible="{Binding ShinyLocked}" VerticalAlignment="Top"
                                 ToolTip.Tip="Este encontro nunca é shiny">
                           <TextBlock Text="🔒 Shiny lock" />
                         </Border>
@@ -933,7 +940,7 @@
       <ContentControl Grid.Row="1" Content="{Binding LivingDex}" IsVisible="{Binding ShowLivingDex}" />
       <ContentControl Grid.Row="1" Content="{Binding Nuzlocke}" IsVisible="{Binding ShowNuzlocke}" />
     <Grid Grid.Row="1" ColumnDefinitions="*,16,Auto" IsVisible="{Binding ShowCollection}">
-      <DockPanel c:PhoneScroll.Host="{Binding #DexHeader}">
+      <DockPanel c:PhoneScroll.Host="{Binding #DexHeader}" c:PhoneScroll.ShortHeight="620">
         <!-- Celular: a busca numa linha só; resumo, ações e filtros abrem nos botões ao lado, e os Pokémon já aparecem ao abrir -->
         <Grid DockPanel.Dock="Top" Classes="phoneOnly" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,8">
           <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
@@ -980,20 +987,19 @@
             </Button>
           </WrapPanel>
         </StackPanel>
-        <Grid DockPanel.Dock="Top" Classes="phoneHide" ColumnDefinitions="3*,2*,2*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-          <TextBox Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="0"
+        <!-- Filtros: uma linha na janela larga; na estreita descem inteiros para a de baixo, com a opção escolhida sempre legível -->
+        <c:FlowPanel x:Name="DexFilters" DockPanel.Dock="Top" Classes="phoneHide" Margin="0,0,0,8">
+          <TextBox c:FlowPanel.Grow="3" c:FlowPanel.Basis="250" Text="{Binding Search}" PlaceholderText="Buscar por nome ou número (ex.: pika, 25)" MinWidth="0" />
+          <ComboBox c:FlowPanel.Grow="1" ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="150" AutomationProperties.Name="Situação"
                     ToolTip.Tip="Situação: possuída (está numa caixa, equipe ou no bank), capturada/vista (pela Pokédex dos saves)" />
-          <ComboBox Grid.Column="2" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" HorizontalAlignment="Stretch" MinWidth="0"
+          <ComboBox c:FlowPanel.Grow="1" ItemsSource="{Binding SourceOptions}" SelectedIndex="{Binding SourceIndex}" HorizontalAlignment="Stretch" MinWidth="150" AutomationProperties.Name="Origem"
                     ToolTip.Tip="Contar tudo junto ou só um save (ou só o bank)" />
-          <ToggleButton Grid.Column="3" Content="◉  Só o save aberto" IsChecked="{Binding OnlyOpenSave}" IsEnabled="{Binding HasOpenSave}" Padding="10,4" FontSize="12"
+          <ToggleButton Content="◉  Só o save aberto" IsChecked="{Binding OnlyOpenSave}" IsEnabled="{Binding HasOpenSave}" Padding="10,4" FontSize="12"
                         ToolTip.Tip="Mostra só a Pokédex do save aberto: o que ele viu, capturou e tem guardado, sem misturar com os outros saves nem com o bank" />
-        </Grid>
-        <Grid DockPanel.Dock="Top" Classes="phoneHide" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="0,0,0,8">
           <ToggleButton x:Name="DexAdvanced" Content="{Binding AdvancedFilterText}" IsChecked="{Binding ShowAdvancedFilters}" Padding="10,4" FontSize="12" ToolTip.Tip="Tipo, geração, Origin Dex, formas e gêneros" />
-          <Button Grid.Column="1" Classes="small" Content="✕  Limpar filtros" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" />
-          <TextBlock Grid.Column="2" Text="{Binding VisibleCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
-        </Grid>
+          <Button Classes="small" Content="✕  Limpar filtros" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" />
+          <TextBlock c:FlowPanel.Grow="0.001" Text="{Binding VisibleCount}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" />
+        </c:FlowPanel>
         <StackPanel DockPanel.Dock="Top" IsVisible="{Binding ShowAdvancedFilters}">
         <Grid Classes="phoneOnly" ColumnDefinitions="*,*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
           <ComboBox ItemsSource="{Binding StatusOptions}" SelectedIndex="{Binding StatusIndex}" HorizontalAlignment="Stretch" MinWidth="0" AutomationProperties.Name="Situação" />
@@ -1120,7 +1126,7 @@
         <Panel>
           <!-- Sem especie escolhida: resumo da colecao, o que falta por geracao e "proxima que falta" -->
           <ScrollViewer IsVisible="{Binding !HasSelection}">
-            <StackPanel Spacing="14">
+            <StackPanel Spacing="14" Margin="0,0,14,0">
               <TextBlock Text="RESUMO" Classes="section" Margin="0" FontSize="10" />
               <ItemsControl ItemsSource="{Binding Progress}">
                 <ItemsControl.ItemsPanel>
@@ -2262,7 +2268,7 @@
           <Image Source="{Binding Sprite}" Stretch="Uniform" Height="{DynamicResource SlotSpriteSize}" Margin="{DynamicResource SlotSpriteMargin}" />
           <Image Source="{Binding BallSprite}" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Bottom" ToolTip.Tip="Bola" />
         </Panel>
-        <StackPanel Grid.Row="2" HorizontalAlignment="Center" IsVisible="{Binding HasLabel}">
+        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="-4,0" IsVisible="{Binding HasLabel}">
           <TextBlock Text="{Binding Title}" Classes="slotName" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
             <TextBlock Text="{Binding Subtitle}" Classes="slotLevel" />
@@ -2344,7 +2350,11 @@
           <TextBlock Text="🔒" Classes="title" VerticalAlignment="Center" IsVisible="{Binding IsLocked}" ToolTip.Tip="Caixa travada: destrave em “⋯ Caixa”" />
           <TextBlock Text="{Binding BoxName}" Classes="title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           <Button Classes="ghost small" Command="{Binding RefreshOverviewCommand}" VerticalAlignment="Center" ToolTip.Tip="Ver todas as caixas" AutomationProperties.Name="Ver todas as caixas">
-            <TextBlock Classes="muted"><Run Text="{Binding BoxLabel}" /><Run Text="  ▾" /></TextBlock>
+            <StackPanel Orientation="Horizontal">
+              <!-- Dois textos, e não dois Run: a tradução automática (Loc) vale para TextBlock.Text -->
+              <TextBlock Classes="muted" Text="{Binding BoxLabel}" />
+              <TextBlock Classes="muted" Text="  ▾" />
+            </StackPanel>
             <Button.Flyout><Flyout Placement="Bottom"><views:BoxOverviewView Width="604" /></Flyout></Button.Flyout>
           </Button>
         </WrapPanel>
@@ -2375,15 +2385,17 @@
                   <Panel>
                   <c:TypeGlow />
                   <Grid ColumnDefinitions="Auto,*">
-                    <Image Source="{Binding Sprite}" Stretch="Uniform" Width="44" Height="40" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0"
+                    <Panel>
+                      <Image Source="{Binding Sprite}" Stretch="Uniform" Width="44" Height="40" />
+                      <TextBlock Text="⚠" Classes="legalBad" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsLegalBad}" />
+                    </Panel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="3,0,-4,0"
                                 IsVisible="{Binding $parent[ItemsControl].Bounds.Width, Converter={x:Static c:WidthAtLeastConverter.Instance}, ConverterParameter=640}">
                       <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <StackPanel Orientation="Horizontal" Spacing="3">
                         <TextBlock Text="{Binding Subtitle}" Classes="muted" FontSize="11" />
                         <TextBlock Text="♂" Classes="male" FontSize="11" IsVisible="{Binding IsMale}" />
                         <TextBlock Text="♀" Classes="female" FontSize="11" IsVisible="{Binding IsFemale}" />
-                        <TextBlock Text="⚠" Classes="legalBad" FontSize="11" IsVisible="{Binding IsLegalBad}" />
                       </StackPanel>
                     </StackPanel>
                   </Grid>
@@ -2810,7 +2822,7 @@
                     <Border Classes="card" Margin="0,0,0,12">
                       <StackPanel Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="10">
-                          <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Accent}" />
+                          <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AccentText}" />
                           <TextBlock Text="{Binding Date}" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,2" />
                         </StackPanel>
                         <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" IsVisible="{Binding Intro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

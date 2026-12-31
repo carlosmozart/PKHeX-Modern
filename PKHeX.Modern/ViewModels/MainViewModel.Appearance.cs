@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
     /// <summary>Sobe a cada save aberto numa aba nova: a Pokébola abre no centro da tela.</summary>
     public int OpenToken { get; private set; }
 
-    /// <summary>Animações curtas (Theme/Motion.cs); a View põe a classe noMotion quando desligadas.</summary>
+    /// <summary>Animações curtas (Theme/Motion.cs); a View desliga Adaptive.Motion quando desligadas.</summary>
     public bool Animations
     {
         get => Settings.Animations;

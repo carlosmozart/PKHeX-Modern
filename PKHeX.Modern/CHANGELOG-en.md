@@ -24,7 +24,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Modified ROM warning:** when opening a Gen 3 to 5 save with species or moves that the original game does not have, the app warns that legality does not apply and that a copy is safer. Home shows “Modified ROM”, and tapping a Pokémon does not offer Legalize.
 
 ### 🎨 Interface
-- **An interface made for phones:** instead of a shrunken desktop screen, Android has screens made for touch: the whole box at once, the party beside it, bigger buttons and text, and a Pokémon summary before the editor. In ⚙ › Interface you can choose between automatic, compact and touch.
+- **An interface made for phones:** instead of a shrunken desktop screen, Android has screens made for touch: the whole box at once, the party beside it, bigger buttons and text, and a Pokémon summary before the editor. In ⚙ › Interface you can choose between Automatic, Mouse and keyboard and Touch screen.
 - **Smaller windows on desktop:** the menu becomes an icon bar when space is short, and the editor can be collapsed or resized.
 - **First steps:** the first time you open the app, four short cards show how to open a copy of your save, find and edit a Pokémon, and save. You can skip them and see them again from Help.
 - **Basic and advanced editor:** Basic shows only the essentials (nickname, level, nature, ability, item, moves and legality). If you already used the app, you stay in Advanced, with everything; switching does not lose your edit.
@@ -35,6 +35,11 @@ Formato: "## versao — data", "### secao", "- item".
 - **Help on every screen:** the ? button opens the explanation of the page you are on, and empty screens tell you what to do.
 - **Report a bug or suggest an improvement:** a shortcut on Home and in Help takes you to the right place on GitHub. The app never sends anything by itself, and you can copy a ready-made template.
 - **Avalonia 12:** the library that draws the interface moved from version 11.3 to 12.2.2, on desktop and Android. In lists and tabs, a touch now chooses an option when you lift your finger, not when you touch it.
+- **Readable buttons in any color:** the text on colored buttons, tabs and filters turns light or dark depending on the accent color, in every theme and also with the save's game color. Before, colors such as lime, orange and cyan had white text that was hard to read.
+- **Gestures on the first visit:** the first time you open Boxes, a short strip shows the gestures for the way you are using the app, by mouse or by touch, and changes when you switch; in the Bank, it explains Move and Copy. “Got it” dismisses the tip on the screen for good, and everything stays in Help.
+- **How you prefer to use the app:** First steps replaced the technical list with three explained options: Automatic, Mouse and keyboard or Touch screen. You can change it later in ⚙ › Interface.
+- **A menu that shows there is more:** when the side menu does not fit on the screen, a small arrow shows there are more pages below or above.
+- **Clearer Pokémon actions:** in the phone summary, the main action takes the top row, and Delete moved to the ⋯ menu. On a computer, Delete is set apart from the other buttons, and the Bank details gather what you use less under “⋯ More”.
 
 ### 🔧 Fixes
 - **Dragging with your finger:** you can now hold a party Pokémon and take it to the box; before, the app treated the movement as scrolling. The list also no longer scrolls in the middle of a drag, and slow scrolling no longer turns selection on by itself.
@@ -56,6 +61,7 @@ Formato: "## versao — data", "### secao", "- item".
 - **Restarting without losing the edit:** changing the language, importing an app backup, updating or closing the window discarded an edit that was not applied yet without asking, and on the computer also the changes in other tabs. The app now asks first, and going back leaves the edit, the tab and the guide as they were.
 - **Bank in an external folder on Android:** before restarting, the app waits for the changes to reach the folder. If the folder is slow or refuses, the app tells you without freezing, and the changes are kept for the next time it opens. A write interrupted halfway no longer replaces the Pokémon in the app, even if you undo the change afterwards: the file is written again on the next sync. A damaged file in the folder does not replace a good Pokémon either, a folder that looks empty because access was lost deletes nothing, and if the app’s copy disappears it is rebuilt from the folder. Removing the folder from the list keeps in the backups anything that had not reached it yet.
 - **Keyboard and Back on Android:** when the system recreates the app screen, the keyboard is tracked again, the screen does not stay shifted and the Back button acts only once.
+- **Cut-off texts:** the Pokédex filters move to the next line when the window is narrow, save and backup cards show the whole date and time, and the phone's buttons and menu no longer cut names. With the Pokémon GB font, the ellipsis no longer turns into a square.
 
 ### 🔄 PKHeX updated
 - **PKHeX of 12/23/2026:** legality now accepts the Zekrom and Kyurem from Pokémon GO makeup encounters, caught in the Safari Ball (which becomes Strange Ball when leaving GO). Before, that ball was only valid on GO Wild Area dates, and they showed as illegal.

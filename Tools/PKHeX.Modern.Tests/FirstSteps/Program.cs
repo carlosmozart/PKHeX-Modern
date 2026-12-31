@@ -74,6 +74,147 @@ bool Click(Window w, Button? b)
 }
 void Key(Window w, PhysicalKey k) { w.KeyPressQwerty(k, RawInputModifiers.None); w.KeyReleaseQwerty(k, RawInputModifiers.None); Pump(); }
 
+// ---- 0. Dicas de gestos: só na primeira visita, só as do aparelho, e a página continua utilizável
+foreach (var phone in new[] { false, true })
+{
+    var on = phone ? "celular" : "desktop"; File.Delete(AppSettings.FilePath);
+    var s = AppSettings.Load(); s.GuideState = AppSettings.GuideDone;
+    var (m, w) = Start(s, phone, path); Until(() => m.HasSave); m.CurrentPage = m.Boxes; Pump();
+    string[] expected = phone ? ["Toque", "Segure e arraste", "Deslize na grade", "Selecionar"] : ["Clique", "Arraste", "Ctrl+clique", "Nome da caixa"];
+    Check($"{on}: Caixas ensina os gestos deste aparelho", m.HasHint && m.Hints.Select(h => h.Title).SequenceEqual(expected) && expected.All(e => Shows(w, e)));
+    Check($"{on}: com a dica na tela dá para abrir um Pokémon", Click(w, Seen<Button>(w).First(b => b.Classes.Contains("slot") && b.DataContext is SlotViewModel { IsParty: false, Pkm.Species: 25 }))); Until(() => m.Editor is not null);
+    m.CloseEditorCommand.Execute(null); Until(() => m.Editor is null);
+    Check($"{on}: Entendi dispensa e grava", Click(w, ButtonOf(w, "Entendi")) && !m.HasHint && AppSettings.Load().HintsSeen.Count == 1);
+    m.CurrentPage = m.Bank; Pump();
+    Check($"{on}: o Bank explica Mover e Copiar", m.HasHint && Shows(w, "tira do lugar de origem") && Shows(w, "deixa o original onde está"));
+    Click(w, ButtonOf(w, "Entendi")); m.CurrentPage = m.Boxes; Pump(); Check($"{on}: dispensada não volta", !m.HasHint); w.Close();
+    (m, w) = Start(AppSettings.Load(), phone, path); Until(() => m.HasSave); m.CurrentPage = m.Boxes; Pump(); bool boxes = m.HasHint; m.CurrentPage = m.Bank; Pump();
+    Check($"{on}: nem ao abrir o app de novo", !boxes && !m.HasHint); w.Close();
+}
+{
+    File.Delete(AppSettings.FilePath); var s = AppSettings.Load(); s.GuideState = null;
+    var (m, w) = Start(s, true, path); Until(() => m.HasSave); m.CurrentPage = m.Boxes; Pump();
+    Check("quem já usava o app não recebe dicas", !m.HasHint); w.Close();
+    Check("os gestos continuam na Ajuda", HelpContent.Sections.SelectMany(x => x.Items).Any(x => x.Title == "Gestos"));
+    File.Delete(AppSettings.FilePath);
+}
+
+Action languages;
+// ---- 0b. A faixa mostra os gestos do jeito que a pessoa está usando agora, e "Entendi" dispensa só o que ela leu.
+// Tudo é conferido no texto desenhado na HintStrip, e não só no modelo.
+{
+    string[] mouse = ["Clique", "Arraste", "Ctrl+clique", "Nome da caixa"], touch = ["Toque", "Segure e arraste", "Deslize na grade", "Selecionar"], bank = ["Bank", "Mover", "Copiar"], none = [];
+    // Os títulos à vista na faixa (cada dica tem título e texto); vazio = faixa escondida
+    string[] Strip(Window w) => w.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "HintStrip") is { IsEffectivelyVisible: true } strip
+        ? [.. strip.GetVisualDescendants().OfType<ItemsControl>().Single().GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Bounds.Height > 0).Select(t => t.Text ?? "").Where((_, i) => i % 2 == 0)] : [];
+    void Same(string name, Window w, MainViewModel m, string[] want)
+    {
+        var got = Strip(w);
+        Check(name, got.SequenceEqual(want) && m.HasHint == want.Length > 0 && m.Hints.Select(h => h.Title).SequenceEqual(want), $"na tela [{string.Join(", ", got)}], no modelo [{string.Join(", ", m.Hints.Select(h => h.Title))}], esperado [{string.Join(", ", want)}]");
+    }
+    string Seen0() => string.Join(",", AppSettings.Load().HintsSeen.Order());
+    (MainViewModel, Window) Fresh(int mode = 0, string[]? seen = null, string? guide = AppSettings.GuideDone, bool phone = false)
+    {
+        File.Delete(AppSettings.FilePath); var s = AppSettings.Load();
+        s.InterfaceMode = mode; s.GuideState = guide; s.HintsSeen = [.. seen ?? []]; s.AskLegalizeOnClick = false; s.Save();
+        return Again(phone);
+    }
+    (MainViewModel, Window) Again(bool phone = false) { var (m, w) = Start(AppSettings.Load(), phone, path); Until(() => m.HasSave && !m.IsOpening); m.CurrentPage = m.Boxes; Pump(); return (m, w); }
+    Point Mid(Window w, Visual v) => v.TranslatePoint(new Point(v.Bounds.Width / 2, v.Bounds.Height / 2), w)!.Value;
+    void Tap(Window w, Visual v) { var at = Mid(w, v); var f = w.TouchBegin(at); Pump(); w.TouchEnd(f, at); Pump(); }
+    Button Slot(Window w, ushort species) => Seen<Button>(w).First(b => b.Classes.Contains("slot") && b.DataContext is SlotViewModel { IsParty: false, IsBank: false } s && s.Pkm?.Species == species);
+    Button Ok(Window w) => ButtonOf(w, "Entendi")!;
+    SlotViewModel? Chosen(MainViewModel m) => m.Boxes.Slots.SingleOrDefault(s => s.IsSelected);
+    Visual Page(Window w) => w.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "PageHost").Presenter!.Child!;
+
+    { // Mouse → toque → mouse, sem sair de Caixas
+        var (m, w) = Fresh(); Same("mouse → toque: começa com as dicas de mouse", w, m, mouse);
+        m.InterfaceModeIndex = 2; Pump(); Same("mouse → toque: a faixa troca na hora", w, m, touch);
+        Check("mouse → toque: Entendi dispensa só a de toque", Click(w, Ok(w)) && Seen0() == "boxes-touch", Seen0()); Same("mouse → toque: dispensada some", w, m, none);
+        m.InterfaceModeIndex = 0; Pump(); Same("toque → mouse: a de mouse, ainda não lida, aparece na hora", w, m, mouse);
+        m.InterfaceModeIndex = 2; Pump(); Same("a de toque dispensada não volta", w, m, none);
+        m.InterfaceModeIndex = 1; Pump(); Same("“Mouse e teclado” também mostra as de mouse", w, m, mouse);
+        Check("toque → mouse: Entendi dispensa a de mouse", Click(w, Ok(w)) && Seen0() == "boxes-mouse,boxes-touch", Seen0()); w.Close();
+        foreach (var mode in new[] { 0, 1, 2 }) { var s = AppSettings.Load(); s.InterfaceMode = mode; s.Save(); (m, w) = Again(); Same($"reabrir com as duas dispensadas (modo {mode})", w, m, none); w.Close(); }
+    }
+    { // Partida com a preferência salva
+        var (m, w) = Fresh(2); Same("toque salvo: já abre com as dicas de toque", w, m, touch); Check("toque salvo: modelo e arranjo concordam", m.IsTouchUI && m.IsTouchLayout, $"{m.IsTouchUI} {m.IsTouchLayout}");
+        Check("toque salvo: um clique não muda a escolha", Click(w, Slot(w, 25)) && m.IsTouchUI); Same("toque salvo: nem as dicas", w, m, touch);
+        Check("toque salvo: Entendi registra a de toque", Click(w, Ok(w)) && Seen0() == "boxes-touch", Seen0()); m.InterfaceModeIndex = 0; Pump(); Same("toque salvo → automático", w, m, mouse); w.Close();
+        var before = new MainViewModel(new AppSettings { CheckForUpdates = false, InterfaceMode = 2 }); Check("toque salvo: vale antes mesmo de a tela existir", before.IsTouchUI && before.IsTouchLayout);
+        foreach (var mode in new[] { 0, 1 }) { (m, w) = Fresh(mode); Same($"modo {mode} salvo: abre com as dicas de mouse", w, m, mouse); Check($"modo {mode} salvo: modelo e arranjo concordam", !m.IsTouchUI && !m.IsTouchLayout); w.Close(); }
+    }
+    { // O primeiro toque da vida do app é no próprio Entendi
+        var (m, w) = Fresh(); var at = Mid(w, Ok(w)); var f = w.TouchBegin(at); Pump(); Same("primeiro toque em Entendi: a faixa não muda sob o dedo", w, m, mouse);
+        w.TouchEnd(f, at); Pump(); Check("primeiro toque em Entendi: dispensa a de mouse, que estava na tela", Seen0() == "boxes-mouse", Seen0());
+        Same("primeiro toque em Entendi: agora ensina o toque", w, m, touch); Check("primeiro toque: a interface passou a ser de toque", m.IsTouchUI);
+        Tap(w, Ok(w)); Check("segundo toque em Entendi: dispensa a de toque", Seen0() == "boxes-mouse,boxes-touch", Seen0()); Same("as duas dispensadas", w, m, none); w.Close();
+    }
+    { // Aparelho híbrido: a faixa acompanha o último jeito usado
+        var (m, w) = Fresh(); Tap(w, Slot(w, 25)); Until(() => m.Editor is not null);
+        Check("híbrido: o primeiro toque num Pokémon não se perde", m.Editor is not null && Chosen(m)?.Pkm?.Species == 25); Same("híbrido: tocou, ensina o toque", w, m, touch);
+        Click(w, Slot(w, 133)); Same("híbrido: clicou, ensina o mouse", w, m, mouse);
+        Tap(w, Slot(w, 25)); Same("híbrido: tocou de novo", w, m, touch);
+        Click(w, Ok(w)); Check("híbrido: clicar em Entendi dispensa a de toque, que estava na tela", Seen0() == "boxes-touch", Seen0()); Same("híbrido: e o clique traz a de mouse", w, m, mouse);
+        Tap(w, Slot(w, 25)); Same("híbrido: a de toque não volta", w, m, none);
+        Click(w, Slot(w, 133)); Same("híbrido: a de mouse ainda não foi lida", w, m, mouse);
+        Click(w, Ok(w)); Tap(w, Slot(w, 25)); Click(w, Slot(w, 133)); Same("híbrido: depois de dispensar as duas, nenhuma volta", w, m, none); Check("híbrido: histórico separado", Seen0() == "boxes-mouse,boxes-touch", Seen0()); w.Close();
+    }
+    { // O primeiro toque rola a página em vez de tocar
+        var (m, w) = Fresh(); w.Height = 640; Pump(); var from = Mid(w, Slot(w, 133)); var f = w.TouchBegin(from); Pump();
+        for (int i = 1; i <= 12; i++) { w.TouchMove(f, from - new Point(0, i * 12)); Pump(); }
+        w.TouchEnd(f, from - new Point(0, 144)); Until(() => m.IsTouchUI); Same("o primeiro toque foi uma rolagem: ensina o toque", w, m, touch); w.Close();
+    }
+    { // Caixas, Bank e Início; o Bank tem a dica dele em qualquer modalidade
+        var (m, w) = Fresh(); m.CurrentPage = m.Bank; Pump(); Same("Bank com mouse", w, m, bank); m.InterfaceModeIndex = 2; Pump(); Same("Bank com toque: a mesma dica", w, m, bank);
+        m.CurrentPage = m.Home; Pump(); Same("Início não tem dica", w, m, none); m.CurrentPage = m.Boxes; Pump(); Same("de volta às Caixas, no toque", w, m, touch);
+        m.CurrentPage = m.Bank; Pump(); Check("Bank: Entendi dispensa só a do Bank", Click(w, Ok(w)) && Seen0() == "bank", Seen0()); Same("Bank dispensado", w, m, none);
+        m.InterfaceModeIndex = 0; Pump(); Same("Bank dispensado vale para o mouse também", w, m, none); m.CurrentPage = m.Boxes; Pump(); Same("Caixas continua com a dela", w, m, mouse);
+        m.IsHelpOpen = true; Pump(); Same("com a Ajuda aberta a faixa sai", w, m, none); m.IsHelpOpen = false; Pump(); Same("e volta", w, m, mouse);
+        _ = m.CloseTabAsync(m.ActiveTab!); Until(() => !m.HasSave); Pump(); Same("sem save aberto não há dica", w, m, none); w.Close();
+    }
+    { // Edição pendente e grade rolada: nem as dicas nem a troca de modo mexem nelas
+        var (m, w) = Fresh(); w.Height = 640; Pump(); Click(w, Slot(w, 25)); Until(() => m.Editor is not null); m.Editor!.Nickname = "Faisca"; Pump();
+        var page = Page(w); var editor = m.Editor; var slot = Chosen(m); var scroll = Seen<ScrollViewer>(page).OrderByDescending(s => s.Extent.Height - s.Viewport.Height).First();
+        scroll.Offset = new Vector(0, 60); Pump(); var offset = scroll.Offset.Y; Visual Faixa() => w.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "HintStrip");
+        string Lost() => string.Join(", ", new[] { (m.Editor == editor && editor.IsModified && editor.Nickname == "Faisca", "edição"), (slot is not null && Chosen(m) == slot, "seleção"), (m.CurrentPage == m.Boxes, "página") }.Where(x => !x.Item1).Select(x => x.Item2));
+        string LostView() => Lost() + (Page(w) == page ? "" : " tela refeita") + (offset > 0 && Math.Abs(scroll.Offset.Y - offset) < 1 ? "" : $" rolagem {offset} → {scroll.Offset.Y}");
+        Tap(w, Faixa()); Same("edição pendente: tocou, ensina o toque", w, m, touch); Check("edição pendente: o toque não refaz a tela nem perde nada", LostView() == "", LostView());
+        var at = Mid(w, Faixa()); w.MouseDown(at, MouseButton.Left); w.MouseUp(at, MouseButton.Left); Pump(); Same("edição pendente: voltou ao mouse", w, m, mouse); Check("edição pendente: voltar ao mouse também não", LostView() == "", LostView());
+        Click(w, Ok(w)); Same("edição pendente: dispensada", w, m, none); Check("edição pendente: Entendi não mexe em nada", LostView() == "", LostView());
+        foreach (var mode in new[] { 2, 0, 1, 0 }) { m.InterfaceModeIndex = mode; Pump(); Same($"edição pendente: modo {mode}", w, m, mode == 2 ? touch : none); Check($"edição pendente: o modo {mode} mantém edição, seleção e página", Lost() == "", Lost()); }
+        w.Close();
+    }
+    { // Quem já usava o app
+        foreach (var (who, seen, guide) in new[] { ("usava antes do guia", none, (string?)null), ("já dispensou tudo", ["boxes-touch", "boxes-mouse", "bank"], AppSettings.GuideDone) })
+        {
+            var (m, w) = Fresh(0, seen, guide); bool any = Strip(w).Length > 0;
+            foreach (var mode in new[] { 2, 1, 0 }) { m.InterfaceModeIndex = mode; Pump(); any |= Strip(w).Length > 0; }
+            Tap(w, Slot(w, 25)); any |= Strip(w).Length > 0; m.CurrentPage = m.Bank; Pump(); Check($"{who}: nenhuma dica, em modo nenhum", !any && Strip(w).Length == 0); w.Close();
+        }
+        var (o, x) = Fresh(0, ["boxes-mouse"]); Same("dispensou só a de mouse: não volta", x, o, none); o.InterfaceModeIndex = 2; Pump(); Same("dispensou só a de mouse: a de toque é nova", x, o, touch); x.Close();
+    }
+    { // Celular: um mouse ligado ao aparelho não troca as dicas
+        var (m, w) = Fresh(phone: true); Same("celular: dicas de toque", w, m, touch); Click(w, Slot(w, 25)); Until(() => m.Editor is not null); m.CloseEditorCommand.Execute(null); Until(() => m.Editor is null); Pump(); Same("celular: continuam de toque", w, m, touch);
+        Tap(w, Ok(w)); Check("celular: Entendi com o dedo", Seen0() == "boxes-touch", Seen0()); w.Close(); (m, w) = Again(true); Same("celular: não volta ao reabrir", w, m, none); w.Close();
+    }
+
+    void Languages()
+    {
+        foreach (var code in new[] { Loc.Portuguese, Loc.English, Loc.Spanish, Loc.ChineseSimplified })
+        {
+            Loc.Load(code); Loc.Hook(); var (m, w) = Fresh();
+            bool Told(string[] titles) { var got = Strip(w); return got.SequenceEqual(titles.Select(Loc.T)) && (code == Loc.Portuguese || titles.Where(t => t is not ("Bank" or "Copiar" or "Mover")).All(t => !got.Contains(t) || code == Loc.Spanish && Loc.T(t) == t)); }
+            var log = string.Join(", ", Strip(w)); bool ok = Told(mouse); m.InterfaceModeIndex = 2; Pump(); log += " | " + string.Join(", ", Strip(w)); ok &= Told(touch);
+            ok &= Click(w, ButtonOf(w, Loc.T("Entendi"))) && Seen0() == "boxes-touch"; m.InterfaceModeIndex = 0; Pump(); ok &= Told(mouse); m.CurrentPage = m.Bank; Pump(); log += " | " + string.Join(", ", Strip(w)); ok &= Told(bank);
+            Check($"{code}: as dicas trocam no idioma da interface", ok, log); Console.WriteLine($"   {code}: {log}"); w.Close();
+        }
+        Loc.Load(Loc.Portuguese);
+    }
+    languages = Languages; // no fim da suíte: a tradução da tela não se desliga e deixaria o resto mais lento
+    File.Delete(AppSettings.FilePath);
+}
+
 // ---- 1. Guia
 Check("instalação nova: guia pendente e editor básico", AppSettings.Load() is { Origin: AppSettings.Source.NewInstall, GuideState: AppSettings.GuidePending, AdvancedEditor: false });
 foreach (var phone in new[] { false, true })
@@ -83,6 +224,16 @@ foreach (var phone in new[] { false, true })
     Check($"{on}: o guia aparece na primeira abertura, sem abrir seletor nem navegador", m.HasGuide && m.Guide!.Step == 0 && opened.Count == 0 && !m.HasSave);
     var view = Seen<GuideView>(w).Single();
     Check($"{on}: o foco entra no guia", TopLevel.GetTopLevel(w)!.FocusManager!.GetFocusedElement() is Visual f && (f.IsVisualAncestorOf(view) && f is Border { Classes: var c } && c.Contains("dialogBackdrop") || view.IsVisualAncestorOf(f)), $"{TopLevel.GetTopLevel(w)!.FocusManager!.GetFocusedElement()}");
+    // A pergunta da interface: visível onde faz diferença, com a automática marcada, e vale na hora
+    var choices = Seen<Button>(view).Where(b => b.Classes.Contains("choice")).ToList();
+    if (phone) Check("celular: sem pergunta de interface (as opções dariam a mesma tela)", choices.Count == 0 && !Shows(view, "Como você prefere"));
+    else
+    {
+        Check("desktop: três opções explicadas, com a automática marcada e recomendada", choices.Count == 3 && Shows(view, "Como você prefere usar o PKHeX Modern?") && choices[0].Classes.Contains("on") && Texts(choices[0]).Contains("Recomendado") && choices.Count(c => c.Classes.Contains("on")) == 1);
+        Check("desktop: escolher muda na hora e fica gravado", Click(w, choices[1]) && m.InterfaceMode == InterfaceMode.Compact && m.IsRail && choices[1].Classes.Contains("on") && !choices[0].Classes.Contains("on") && AppSettings.Load().InterfaceMode == 1 && m.HasGuide && m.Guide!.Step == 0);
+        Check("desktop: tela sensível ao toque liga os botões grandes", Click(w, choices[2]) && m.IsTouchUI && m.IsTouchLayout);
+        Check("desktop: a automática volta ao de antes", Click(w, choices[0]) && m.InterfaceMode == InterfaceMode.Auto && !m.IsTouchUI && !m.IsRail);
+    }
     bool all = true;
     for (int i = 0; i < 3; i++) all &= Click(w, ButtonOf(view, "Avançar")) && m.Guide?.Step == i + 1;
     Check($"{on}: Avançar percorre os quatro cartões", all && m.Guide!.IsLast);
@@ -296,6 +447,7 @@ foreach (var phone in new[] { false, true })
     Check($"{on}: o arquivo tem o apelido novo", !m.HasNotice && CoreAdapter.LoadSave(copy)!.GetBoxSlotAtIndex(0, 3).Nickname == "Volt");
     w.Close();
 }
+languages();
 Links.Opener = previousOpener;
 Check("nenhuma exceção no caminho", unhandled.Count == 0, unhandled.FirstOrDefault() ?? "");
 Console.WriteLine(fails == 0 ? "TUDO OK" : $"{fails} FALHA(S)");

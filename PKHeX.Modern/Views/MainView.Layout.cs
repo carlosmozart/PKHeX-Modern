@@ -71,6 +71,8 @@ public sealed partial class MainView
             _layoutVm.EditorPanelChanged += ApplyEditor;
             ApplyLayout();
         };
+        EditorPanel.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty || e.Property == WidthProperty) ApplyColumns(); };
+        EditorStrip.PropertyChanged += (_, e) => { if (e.Property == IsVisibleProperty || e.Property == WidthProperty) ApplyColumns(); };
         MenuScrim.PointerPressed += (_, e) => { VM.IsMenuOpen = false; e.Handled = true; };
         // Um botão do menu que leva a outro lugar fecha o menu; preferências e listas (flyout) o mantêm aberto.
         Sidebar.AddHandler(Button.ClickEvent, (_, e) =>
@@ -127,6 +129,24 @@ public sealed partial class MainView
         ApplyEditor();
     }
 
+    /// <summary>
+    /// Larguras do menu (ou trilho) e do editor na grade raiz, em pixels. Com colunas Auto, a grade mede cada painel duas
+    /// vezes com alturas diferentes, e o Avalonia não rearranja quem foi medido de novo só por isso: o trilho do celular não
+    /// rolava, e o topo da barra lateral escondia o cartão do save e a busca.
+    /// </summary>
+    private void ApplyColumns()
+    {
+        if (_layoutVm is not { } vm) return;
+        // NaN: expandido (cobre a página, sem coluna) ou estilo ainda não aplicado
+        var editor = EditorPanel.IsVisible ? EditorPanel.Width : EditorStrip.IsVisible ? EditorStrip.Width : 0;
+        Set(0, vm.Layout.NavigationWidth);
+        Set(2, double.IsNaN(editor) ? 0 : editor);
+        void Set(int column, double width)
+        {
+            if (Root.ColumnDefinitions[column] is { } c && c.Width != new GridLength(width)) c.Width = new GridLength(width);
+        }
+    }
+
     private void ApplyMargin(AdaptiveLayout layout) =>
         PageArea.Margin = layout.Phone ? new Thickness(8, 4, 8, 4) : layout.Navigation == NavigationMode.Rail ? new Thickness(14) : new Thickness(24);
 
@@ -157,6 +177,7 @@ public sealed partial class MainView
         Grid.SetColumn(EditorPanel, expanded ? 1 : 2);
         Grid.SetColumnSpan(EditorPanel, expanded ? 2 : 1);
         EditorPanel.ZIndex = expanded ? 10 : 0;
+        ApplyColumns();
         // A página mudou de lugar no espaço: a escala dela pode ser outra
         var scale = PageScale(vm);
         if (_pageScale.ScaleX != scale)

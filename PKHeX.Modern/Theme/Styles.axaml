@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="using:PKHeX.Modern.Controls"
+        xmlns:theme="using:PKHeX.Modern.Theme"
         xmlns:views="using:PKHeX.Modern.Views">
 
   <!-- Desenhos das telas vazias (Controls/EmptyState.cs): cores do tema -->
@@ -66,16 +67,19 @@
     <Setter Property="Padding" Value="14,7" />
   </Style>
   <Style Selector="Button.accent /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
   </Style>
   <Style Selector="Button.accent">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="Opacity" Value="0.9" />
+    <Setter Property="Background" Value="{DynamicResource AccentFillHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+  </Style>
+  <Style Selector="Button.accent:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentFillPressed}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
   </Style>
   <!-- Botoes coloridos por funcao (barra inferior, correcoes sugeridas): good = verde, info = azul, danger = vermelho, warn = ambar, soft = destaque suave -->
   <Style Selector="Button.good, Button.info, Button.danger, Button.warn, Button.soft">
@@ -106,9 +110,11 @@
     <Setter Property="Foreground" Value="{DynamicResource TintWarnForeground}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TintWarnBackground}" />
   </Style>
+  <!-- Opção de evolução: tem texto secundário dentro, que some no cinza dos botões comuns -->
+  <Style Selector="Button.evolution"><Setter Property="Background" Value="{DynamicResource SlotBackground}" /></Style>
   <Style Selector="Button.soft /template/ ContentPresenter, Button.soft:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
-    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="Button.good:pointerover /template/ ContentPresenter, Button.info:pointerover /template/ ContentPresenter, Button.danger:pointerover /template/ ContentPresenter, Button.warn:pointerover /template/ ContentPresenter, Button.soft:pointerover /template/ ContentPresenter">
@@ -156,8 +162,8 @@
       </Transitions>
     </Setter>
   </Style>
-  <!-- ★ dos shiny nas caixas: piscada discreta de vez em quando (sem animacoes, a MainView ganha a classe noMotion) -->
-  <Style Selector="views|MainView:not(.noMotion) Button.slot TextBlock.shiny">
+  <!-- ★ dos shiny nas caixas: piscada discreta de vez em quando (so com as animacoes ligadas: Adaptive.Motion) -->
+  <Style Selector="Button.slot[(c|Adaptive.Motion)=True] TextBlock.shiny">
     <Setter Property="RenderTransformOrigin" Value="50%,50%" />
     <Setter Property="RenderTransform">
       <ScaleTransform />
@@ -215,7 +221,7 @@
     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
   </Style>
   <Style Selector="TextBlock.alpha">
-    <Setter Property="Foreground" Value="#E5484D" />
+    <Setter Property="Foreground" Value="{DynamicResource TintDangerForeground}" />
   </Style>
   <Style Selector="TextBlock.dexOwned">
     <Setter Property="Foreground" Value="{DynamicResource TintGoodForeground}" />
@@ -230,8 +236,8 @@
     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
   </Style>
   <Style Selector="TextBlock.markCheck">
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Padding" Value="5,1" />
@@ -263,7 +269,7 @@
 
   <!-- Busca global -->
   <Style Selector="Button.slot.match /template/ ContentPresenter, Button.partyCard.match /template/ ContentPresenter">
-    <Setter Property="BorderBrush" Value="#F5B83D" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextShiny}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
   <Style Selector="Button.slot.dimmed, Button.partyCard.dimmed">
@@ -290,24 +296,24 @@
     <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
   </Style>
   <Style Selector="TextBlock.shiny">
-    <Setter Property="Foreground" Value="#F5B83D" />
+    <Setter Property="Foreground" Value="{DynamicResource TextShiny}" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.male">
-    <Setter Property="Foreground" Value="#4A90E2" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMale}" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.female">
-    <Setter Property="Foreground" Value="#E85D9A" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFemale}" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.legalOk">
-    <Setter Property="Foreground" Value="{DynamicResource Good}" />
+    <Setter Property="Foreground" Value="{DynamicResource TintGoodForeground}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="FontSize" Value="11" />
   </Style>
   <Style Selector="TextBlock.legalBad">
-    <Setter Property="Foreground" Value="#F5A524" />
+    <Setter Property="Foreground" Value="{DynamicResource TextWarn}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="FontSize" Value="12" />
   </Style>
@@ -328,7 +334,7 @@
     <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
   </Style>
   <Style Selector="TabControl.editorTabs TabItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
   </Style>
   <Style Selector="Border.saveCard">
     <Setter Property="Cursor" Value="Hand" />
@@ -356,17 +362,17 @@
     <Setter Property="Padding" Value="12,8" />
   </Style>
   <Style Selector="TextBlock.good">
-    <Setter Property="Foreground" Value="{DynamicResource Good}" />
+    <Setter Property="Foreground" Value="{DynamicResource TintGoodForeground}" />
   </Style>
   <Style Selector="TextBlock.bad">
-    <Setter Property="Foreground" Value="#F5A524" />
+    <Setter Property="Foreground" Value="{DynamicResource TextWarn}" />
   </Style>
   <Style Selector="Button.unsavedLink">
     <Setter Property="Padding" Value="8,2" />
     <Setter Property="MinHeight" Value="0" />
   </Style>
   <Style Selector="TextBlock.unsaved">
-    <Setter Property="Foreground" Value="#F5A524" />
+    <Setter Property="Foreground" Value="{DynamicResource TextWarn}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Border.encCard">
@@ -427,7 +433,7 @@
     <Setter Property="Background" Value="#2E46A758" />
   </Style>
   <Style Selector="Border.moveOption.learnable TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource Good}" />
+    <Setter Property="Foreground" Value="{DynamicResource TintGoodForeground}" />
   </Style>
   <!-- Bank: cartoes compactos para caber duas telas lado a lado -->
   <Style Selector="Border.bankPane">
@@ -449,8 +455,16 @@
     <Setter Property="MinWidth" Value="0" />
   </Style>
   <Style Selector="Button.boxTab.current /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+  </Style>
+  <Style Selector="Button.boxTab.current:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentFillHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+  </Style>
+  <Style Selector="Button.boxTab.current:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentFillPressed}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
   </Style>
   <Style Selector="Button.boxTab.current">
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -461,13 +475,16 @@
     <Setter Property="Padding" Value="6" />
   </Style>
 
-  <!-- Texto de espera: no Avalonia 12 o tema usa uma cor mais escura por cima dos 50% de opacidade, e ele quase sumia.
-       Volta a cor do texto (com a mesma opacidade), como era na 11. -->
+  <!-- Texto de espera: no Avalonia 12 o tema usa uma cor mais escura, e ele quase sumia. Usa a cor do texto secundário,
+       que tem 4,5:1 sobre os campos em todos os temas (suítes Symbols e Adaptive). -->
   <Style Selector="TextBox">
-    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMuted}" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMuted}" />
   </Style>
   <Style Selector="AutoCompleteBox">
-    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMuted}" />
   </Style>
   <Style Selector="NumericUpDown">
     <Setter Property="PlaceholderForeground" Value="{DynamicResource TextControlForeground}" />
@@ -509,7 +526,7 @@
     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
   </Style>
   <Style Selector="ListBox.nav ListBoxItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <!-- Atalhos da barra lateral so ao passar o mouse ou na pagina atual (menos ruido na lista) -->
@@ -527,11 +544,14 @@
     <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     <Setter Property="FontWeight" Value="Normal" />
   </Style>
+  <!-- Computador em modo de toque: cinco botões de 48 não cabem na largura do menu; “Ajuda” fica com uma linha só dela -->
+  <Style Selector="Button.helpNav.withKeys[(c|Adaptive.Touch)=True]"><Setter Property="c:FlowPanel.Basis" Value="200" /></Style>
+  <Style Selector="Button.helpNav.withKeys[(c|Adaptive.Phone)=True]"><Setter Property="c:FlowPanel.Basis" Value="NaN" /></Style>
   <Style Selector="Button.helpNav.selected /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
   </Style>
   <Style Selector="Button.helpNav.selected">
-    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
@@ -543,10 +563,11 @@
     <Setter Property="Background" Value="{DynamicResource SlotBackground}" />
   </Style>
   <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
   </Style>
   <Style Selector="ListBox.tabs ListBoxItem:selected">
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
   </Style>
 
   <!-- Cartao da equipe -->
@@ -632,12 +653,13 @@
     <Setter Property="BorderBrush" Value="{DynamicResource Bad}" />
     <Setter Property="Background" Value="#22E5484D" />
   </Style>
+  <!-- O texto do selo acompanha o fundo (Theme/ColorContrast.cs): amarelo pede letra escura, roxo pede branca -->
   <Style Selector="Border.chip">
+    <Setter Property="theme:ColorContrast.AutoText" Value="True" />
     <Setter Property="CornerRadius" Value="{DynamicResource Radius10}" />
     <Setter Property="Padding" Value="9,2" />
   </Style>
   <Style Selector="Border.chip > TextBlock">
-    <Setter Property="Foreground" Value="White" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
@@ -660,23 +682,23 @@
     <Setter Property="Opacity" Value="0.94" />
   </Style>
   <Style Selector="Border.dragCount">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
     <Setter Property="CornerRadius" Value="9" />
     <Setter Property="Padding" Value="6,0" />
     <Setter Property="Margin" Value="0,-6,-10,0" />
   </Style>
   <Style Selector="Border.dragCount TextBlock">
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="Border.dragAction">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
     <Setter Property="CornerRadius" Value="{DynamicResource Radius6}" />
     <Setter Property="Padding" Value="7,1" />
   </Style>
   <Style Selector="Border.dragAction TextBlock">
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
@@ -755,20 +777,23 @@
     <Setter Property="Margin" Value="0,0,8,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
+  <!-- Grupos da análise de legalidade: âmbar no aviso, vermelho no que torna ilegal -->
+  <Style Selector="Expander.severity"><Setter Property="Foreground" Value="{DynamicResource TextWarn}" /></Style>
+  <Style Selector="Expander.severity.invalid"><Setter Property="Foreground" Value="{DynamicResource TintDangerForeground}" /></Style>
   <Style Selector="TextBlock.warning">
-    <Setter Property="Foreground" Value="#F5A524" />
+    <Setter Property="Foreground" Value="{DynamicResource TextWarn}" />
   </Style>
   <Style Selector="Button.homeStatus.warning">
-    <Setter Property="BorderBrush" Value="#F5A524" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextWarn}" />
   </Style>
   <Style Selector="Button.homeStatus.warning:pointerover /template/ ContentPresenter">
-    <Setter Property="BorderBrush" Value="#F5A524" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextWarn}" />
   </Style>
   <Style Selector="Border.homeStatus.warning">
-    <Setter Property="BorderBrush" Value="#F5A524" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextWarn}" />
   </Style>
   <Style Selector="Button.homeStatus.warning TextBlock, Border.homeStatus.warning TextBlock">
-    <Setter Property="Foreground" Value="#F5A524" />
+    <Setter Property="Foreground" Value="{DynamicResource TextWarn}" />
   </Style>
   <Style Selector="Button.homeStatus:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource CardBorder}" />
@@ -781,10 +806,10 @@
     <Setter Property="Background" Value="{DynamicResource CardBorder}" />
   </Style>
   <Style Selector="Border.nuzStatus.party">
-    <Setter Property="Background" Value="{DynamicResource Good}" />
+    <Setter Property="Background" Value="{DynamicResource GoodFill}" />
   </Style>
   <Style Selector="Border.nuzStatus.dead">
-    <Setter Property="Background" Value="{DynamicResource Bad}" />
+    <Setter Property="Background" Value="{DynamicResource BadFill}" />
   </Style>
   <!-- Resumo da Pokedex: barra fina na cor de destaque -->
   <Style Selector="ProgressBar.dexProgress">
@@ -989,7 +1014,7 @@
     <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
   </Style>
   <Style Selector="Button.shinyStar.on /template/ ContentPresenter">
-    <Setter Property="Foreground" Value="#F5B83D" />
+    <Setter Property="Foreground" Value="{DynamicResource TextShiny}" />
   </Style>
   <Style Selector="Button.shinyStar:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SlotHover}" />
@@ -1065,8 +1090,26 @@
     <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
   </Style>
   <Style Selector="Button.shelfStar.on">
-    <Setter Property="Foreground" Value="#F5B83D" />
+    <Setter Property="Foreground" Value="{DynamicResource TextShiny}" />
   </Style>
+  <!-- Pergunta da interface nos primeiros passos -->
+  <Style Selector="Button.choice">
+    <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="12,7" /><Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Background" Value="{DynamicResource CardBackground}" /><Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+  </Style>
+  <Style Selector="Button.choice:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource SlotHover}" /></Style>
+  <Style Selector="Button.choice.on"><Setter Property="BorderBrush" Value="{DynamicResource Accent}" /><Setter Property="Background" Value="{DynamicResource AccentSoft}" /></Style>
+  <Style Selector="Button.choice.on:pointerover /template/ ContentPresenter, Button.choice.on:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" /><Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+  </Style>
+  <Style Selector="TextBlock.choiceCheck"><Setter Property="Foreground" Value="{DynamicResource AccentText}" /><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="Bold" /></Style>
+  <Style Selector="MenuItem.danger"><Setter Property="Foreground" Value="{DynamicResource TintDangerForeground}" /></Style>
+  <!-- A dica diz por que o botão está apagado -->
+  <Style Selector="Button, ToggleButton"><Setter Property="ToolTip.ShowOnDisabled" Value="True" /></Style>
+  <Style Selector="c|TouchHint"><Setter Property="MinWidth" Value="32" /><Setter Property="MinHeight" Value="30" /></Style>
+  <Style Selector="c|TouchHint[(c|Adaptive.Touch)=True]"><Setter Property="MinWidth" Value="{DynamicResource TouchTarget}" /><Setter Property="MinHeight" Value="{DynamicResource TouchTarget}" /></Style>
+  <Style Selector="ToggleSwitch[(c|Adaptive.Touch)=True], MenuItem[(c|Adaptive.Touch)=True]"><Setter Property="MinHeight" Value="{DynamicResource TouchTarget}" /></Style>
   <Style Selector="Border.guideDot">
     <Setter Property="Width" Value="9" /><Setter Property="Height" Value="9" /><Setter Property="CornerRadius" Value="5" />
     <Setter Property="Background" Value="{DynamicResource CardBorder}" />
@@ -1105,9 +1148,9 @@
   <Style Selector="Border.dialogBackdrop"><Setter Property="ZIndex" Value="50" /></Style>
   <Style Selector="Border.dialog.roomy"><Setter Property="Margin" Value="24" /></Style>
   <Style Selector="Border.dialog.palette"><Setter Property="Margin" Value="16,72,16,16" /></Style>
-  <Style Selector="views|MainView.phone Border.dialog.roomy"><Setter Property="Margin" Value="8" /></Style>
-  <Style Selector="views|MainView.phone Border.dialog.palette"><Setter Property="Margin" Value="8" /></Style>
-  <Style Selector="views|MainView.phone Border.dialog"><Setter Property="Padding" Value="14,12" /></Style>
+  <Style Selector="Border.dialog.roomy[(c|Adaptive.Phone)=True]"><Setter Property="Margin" Value="8" /></Style>
+  <Style Selector="Border.dialog.palette[(c|Adaptive.Phone)=True]"><Setter Property="Margin" Value="8" /></Style>
+  <Style Selector="Border.dialog[(c|Adaptive.Phone)=True]"><Setter Property="Padding" Value="14,12" /></Style>
   <Style Selector="Border.railBar">
     <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
@@ -1118,14 +1161,15 @@
     <Setter Property="ZIndex" Value="20" />
   </Style>
   <Style Selector="Button.railMenu">
-    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Background" Value="{DynamicResource AccentFill}" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Height" Value="48" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Button.railMenu:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Accent}" /></Style>
-  <Style Selector="Path.menuLines"><Setter Property="Stroke" Value="White" /></Style>
+  <Style Selector="Button.railMenu:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentFillHover}" /></Style>
+  <Style Selector="Button.railMenu:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentFillPressed}" /></Style>
+  <Style Selector="Path.menuLines"><Setter Property="Stroke" Value="{DynamicResource OnAccent}" /></Style>
   <Style Selector="ListBox.railNav ListBoxItem">
     <Setter Property="Padding" Value="2,0" />
     <Setter Property="MinHeight" Value="0" />
@@ -1136,18 +1180,18 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="ListBox.railNav ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentSoft}" /></Style>
-  <Style Selector="ListBox.railNav ListBoxItem:selected"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+  <Style Selector="ListBox.railNav ListBoxItem:selected"><Setter Property="Foreground" Value="{DynamicResource AccentText}" /></Style>
   <Style Selector="TextBlock.railLabel">
     <Setter Property="FontSize" Value="11" />
     <Setter Property="IsVisible" Value="False" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
-  <Style Selector="views|MainView.touch ListBox.railNav ListBoxItem, views|MainView.phone ListBox.railNav ListBoxItem">
+  <Style Selector="ListBox.railNav[(c|Adaptive.Touch)=True] ListBoxItem, ListBox.railNav[(c|Adaptive.Phone)=True] ListBoxItem">
     <Setter Property="Height" Value="48" />
     <Setter Property="Margin" Value="3,1" />
   </Style>
-  <Style Selector="views|MainView.touch TextBlock.railLabel, views|MainView.phone TextBlock.railLabel"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector="TextBlock.railLabel[(c|Adaptive.Touch)=True], TextBlock.railLabel[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="True" /></Style>
 
   <Style Selector="Border.phoneBar">
     <Setter Property="Background" Value="{DynamicResource SidebarBackground}" />
@@ -1201,8 +1245,8 @@
     <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
   </Style>
-  <Style Selector="views|MainView.phone Grid.editorHead"><Setter Property="Margin" Value="4,0" /></Style>
-  <Style Selector="views|MainView.phone Border.editorFoot"><Setter Property="Padding" Value="10,4" /></Style>
+  <Style Selector="Grid.editorHead[(c|Adaptive.Phone)=True]"><Setter Property="Margin" Value="4,0" /></Style>
+  <Style Selector="Border.editorFoot[(c|Adaptive.Phone)=True]"><Setter Property="Padding" Value="10,4" /></Style>
   <Style Selector="Thumb.editorGrip">
     <Setter Property="Width" Value="10" />
     <Setter Property="Margin" Value="-5,0,0,0" />
@@ -1230,26 +1274,26 @@
   </Style>
 
   <!-- Toque: todo comando com pelo menos 48 × 48 (TouchTarget compensa a redução das páginas). Slots e cartões têm tamanho próprio. -->
-  <Style Selector="views|MainView.touch Button, views|MainView.touch ToggleButton, views|MainView.touch ComboBox, views|MainView.touch TextBox, views|MainView.touch NumericUpDown, views|MainView.touch AutoCompleteBox, views|MainView.touch CheckBox, views|MainView.touch RadioButton, views|MainView.touch TabItem, views|MainView.touch ComboBoxItem, views|MainView.touch MenuItem">
+  <Style Selector="Button[(c|Adaptive.Touch)=True], ToggleButton[(c|Adaptive.Touch)=True], ComboBox[(c|Adaptive.Touch)=True], TextBox[(c|Adaptive.Touch)=True], NumericUpDown[(c|Adaptive.Touch)=True], AutoCompleteBox[(c|Adaptive.Touch)=True], CheckBox[(c|Adaptive.Touch)=True], RadioButton[(c|Adaptive.Touch)=True], TabItem[(c|Adaptive.Touch)=True], ComboBoxItem[(c|Adaptive.Touch)=True], MenuItem[(c|Adaptive.Touch)=True]">
     <Setter Property="MinHeight" Value="{DynamicResource TouchTarget}" />
   </Style>
-  <Style Selector="views|MainView.touch Button, views|MainView.touch ToggleButton, views|MainView.touch CheckBox, views|MainView.touch RadioButton"><Setter Property="MinWidth" Value="{DynamicResource TouchTarget}" /></Style>
+  <Style Selector="Button[(c|Adaptive.Touch)=True], ToggleButton[(c|Adaptive.Touch)=True], CheckBox[(c|Adaptive.Touch)=True], RadioButton[(c|Adaptive.Touch)=True]"><Setter Property="MinWidth" Value="{DynamicResource TouchTarget}" /></Style>
   <Style Selector="CheckBox.bare"><Setter Property="MinWidth" Value="0" /></Style>
-  <Style Selector="views|MainView.touch CheckBox.bare"><Setter Property="MinWidth" Value="{DynamicResource TouchTarget}" /></Style>
-  <Style Selector="views|MainView.touch Button"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-  <Style Selector="views|MainView.touch ToggleButton"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-  <Style Selector="views|MainView.touch TextBox"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-  <Style Selector="views|MainView.touch AutoCompleteBox /template/ TextBox"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-  <Style Selector="views|MainView.touch ListBox.tabs ListBoxItem"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-  <Style Selector="views|MainView.touch ListBox.nav ListBoxItem"><Setter Property="Height" Value="46" /></Style>
-  <Style Selector="views|MainView.touch ListBox.tabs ListBoxItem"><Setter Property="MinHeight" Value="{DynamicResource TouchTarget}" /></Style>
+  <Style Selector="CheckBox.bare[(c|Adaptive.Touch)=True]"><Setter Property="MinWidth" Value="{DynamicResource TouchTarget}" /></Style>
+  <Style Selector="Button[(c|Adaptive.Touch)=True]"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="ToggleButton[(c|Adaptive.Touch)=True]"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="TextBox[(c|Adaptive.Touch)=True]"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="AutoCompleteBox[(c|Adaptive.Touch)=True] /template/ TextBox"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="ListBox.tabs[(c|Adaptive.Touch)=True] ListBoxItem"><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+  <Style Selector="ListBox.nav[(c|Adaptive.Touch)=True] ListBoxItem"><Setter Property="Height" Value="46" /></Style>
+  <Style Selector="ListBox.tabs[(c|Adaptive.Touch)=True] ListBoxItem"><Setter Property="MinHeight" Value="{DynamicResource TouchTarget}" /></Style>
   <!-- Partes de outros controles e grades densas: ficam com o tamanho delas -->
-  <Style Selector="views|MainView.touch :is(TemplatedControl) /template/ Button, views|MainView.touch :is(TemplatedControl) /template/ ToggleButton, views|MainView.touch :is(TemplatedControl) /template/ TextBox">
+  <Style Selector=":is(TemplatedControl)[(c|Adaptive.Touch)=True] /template/ Button, :is(TemplatedControl)[(c|Adaptive.Touch)=True] /template/ ToggleButton, :is(TemplatedControl)[(c|Adaptive.Touch)=True] /template/ TextBox">
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="MinWidth" Value="0" />
   </Style>
-  <Style Selector="views|MainView.touch Button.slot"><Setter Property="MinWidth" Value="0" /></Style>
-  <Style Selector="views|MainView.touch Button.accentDot">
+  <Style Selector="Button.slot[(c|Adaptive.Touch)=True]"><Setter Property="MinWidth" Value="0" /></Style>
+  <Style Selector="Button.accentDot[(c|Adaptive.Touch)=True]">
     <Setter Property="MinHeight" Value="0" /><Setter Property="MinWidth" Value="0" />
     <Setter Property="Width" Value="40" /><Setter Property="Height" Value="40" />
   </Style>
@@ -1279,29 +1323,29 @@
 
   <!-- Editor: ficha menor no celular, para os campos aparecerem antes -->
   <Style Selector="Border.heroWell"><Setter Property="Width" Value="112" /><Setter Property="Height" Value="100" /></Style>
-  <Style Selector="views|MainView.phone Border.heroWell"><Setter Property="Width" Value="64" /><Setter Property="Height" Value="58" /></Style>
-  <Style Selector="views|MainView.phone Border.hero"><Setter Property="Padding" Value="10,4" /></Style>
+  <Style Selector="Border.heroWell[(c|Adaptive.Phone)=True]"><Setter Property="Width" Value="64" /><Setter Property="Height" Value="58" /></Style>
+  <Style Selector="Border.hero[(c|Adaptive.Phone)=True]"><Setter Property="Padding" Value="10,4" /></Style>
   <Style Selector="StackPanel.heroText"><Setter Property="Spacing" Value="6" /></Style>
-  <Style Selector="views|MainView.phone StackPanel.heroText"><Setter Property="Spacing" Value="2" /></Style>
+  <Style Selector="StackPanel.heroText[(c|Adaptive.Phone)=True]"><Setter Property="Spacing" Value="2" /></Style>
   <Style Selector="ContentControl.editorHost"><Setter Property="Margin" Value="16,4,16,16" /></Style>
-  <Style Selector="views|MainView.phone ContentControl.editorHost"><Setter Property="Margin" Value="12,0,12,12" /></Style>
+  <Style Selector="ContentControl.editorHost[(c|Adaptive.Phone)=True]"><Setter Property="Margin" Value="12,0,12,12" /></Style>
   <Style Selector="StackPanel.editorBody"><Setter Property="Spacing" Value="12" /></Style>
-  <Style Selector="views|MainView.phone StackPanel.editorBody"><Setter Property="Spacing" Value="2" /></Style>
+  <Style Selector="StackPanel.editorBody[(c|Adaptive.Phone)=True]"><Setter Property="Spacing" Value="2" /></Style>
   <Style Selector="StackPanel.editorFirst"><Setter Property="Margin" Value="0,12,0,0" /></Style>
-  <Style Selector="views|MainView.phone StackPanel.editorFirst"><Setter Property="Margin" Value="0,2,0,0" /></Style>
-  <Style Selector="views|MainView.phone Border.editorGeneral"><Setter Property="Padding" Value="10,6" /></Style>
+  <Style Selector="StackPanel.editorFirst[(c|Adaptive.Phone)=True]"><Setter Property="Margin" Value="0,2,0,0" /></Style>
+  <Style Selector="Border.editorGeneral[(c|Adaptive.Phone)=True]"><Setter Property="Padding" Value="10,6" /></Style>
   <!-- Só no celular, ou recolhido no celular até abrir (.open). Quem tem IsVisible próprio vai dentro de um painel com a classe. -->
   <Style Selector=":is(Control).phoneOnly"><Setter Property="IsVisible" Value="False" /></Style>
-  <Style Selector="views|MainView.phone :is(Control).phoneOnly"><Setter Property="IsVisible" Value="True" /></Style>
-  <Style Selector="views|MainView.phone :is(Control).phoneFold"><Setter Property="IsVisible" Value="False" /></Style>
-  <Style Selector="views|MainView.phone :is(Control).phoneFold.open"><Setter Property="IsVisible" Value="True" /></Style>
-  <Style Selector="views|MainView.phone :is(Control).phoneHide"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector=":is(Control).phoneOnly[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector=":is(Control).phoneFold[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector=":is(Control).phoneFold.open[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector=":is(Control).phoneHide[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="False" /></Style>
   <!-- Toque: caixa de marcar na altura do texto e ícone no meio do botão -->
-  <Style Selector="views|MainView.touch CheckBox /template/ Grid#RootGrid > Grid"><Setter Property="VerticalAlignment" Value="Center" /></Style>
-  <Style Selector="views|MainView.touch Button.small"><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+  <Style Selector="CheckBox[(c|Adaptive.Touch)=True] /template/ Grid#RootGrid > Grid"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  <Style Selector="Button.small[(c|Adaptive.Touch)=True]"><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
   <!-- Pokédex no celular: o painel ao lado só aparece com uma espécie escolhida -->
-  <Style Selector="views|MainView.phone Border.dexSide"><Setter Property="IsVisible" Value="False" /></Style>
-  <Style Selector="views|MainView.phone Border.dexSide.on"><Setter Property="IsVisible" Value="True" /></Style>
+  <Style Selector="Border.dexSide[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="Border.dexSide.on[(c|Adaptive.Phone)=True]"><Setter Property="IsVisible" Value="True" /></Style>
   <!-- Expander: a cor do cartão, e não preto -->
   <Style Selector="Expander /template/ ToggleButton"><Setter Property="Background" Value="{DynamicResource SlotBackground}" /></Style>
   <Style Selector="ToggleButton.small"><Setter Property="CornerRadius" Value="{DynamicResource Radius8}" /></Style>

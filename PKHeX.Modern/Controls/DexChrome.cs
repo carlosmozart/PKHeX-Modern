@@ -32,10 +32,8 @@ public sealed class DexBand : Decorator
     {
         base.OnPropertyChanged(change);
         if (change.Property == FillProperty)
-            SetValue(TextElement.ForegroundProperty, Fill is ISolidColorBrush s && Luminance(s.Color) > 0.55 ? new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x24)) : Brushes.White);
+            SetValue(TextElement.ForegroundProperty, Fill is ISolidColorBrush s ? new SolidColorBrush(PKHeX.Modern.Theme.ColorContrast.On(s.Color)) : Brushes.White);
     }
-
-    private static double Luminance(Color c) => ((0.299 * c.R) + (0.587 * c.G) + (0.114 * c.B)) / 255;
 
     public override void Render(DrawingContext context)
     {

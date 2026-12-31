@@ -87,6 +87,7 @@ $suites = [ordered]@{
     'SaveCompare' = @{ 'sh.sav' = 'shield'; 'hg.sav' = 'Pokemon Heart Gold Version.sav' }
     'SaveManager' = @{}
     'Adaptive' = @{}
+    'Memory' = @{}
     'FirstSteps' = @{ 'y.sav' = 'Yellow.sav' }
     'Transfers' = @{}
     'BankSafety' = @{}

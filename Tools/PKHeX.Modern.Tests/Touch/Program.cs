@@ -101,13 +101,19 @@ foreach (var finger in new[] { true, false })
     void Rest(int ms) { var sw = Stopwatch.StartNew(); while (sw.ElapsedMilliseconds < ms) { Pump(); System.Threading.Thread.Sleep(5); } }
     void Press(Control c) { var p = c.TranslatePoint(new Point(60, c.Bounds.Height / 2), win)!.Value; if (finger) { var f = win.TouchBegin(p); Rest(60); win.TouchEnd(f, p); } else { win.MouseDown(p, MouseButton.Left); Rest(60); win.MouseUp(p, MouseButton.Left); } Rest(250); }
     Pump(); pvm.Open(pickPath); pvm.LegalMode = false; pvm.CurrentPage = pvm.Boxes; Pump();
-    _ = pvm.SelectSlotAsync(pvm.Boxes.Slots[0]); Rest(250); pvm.Dialog?.Complete(false); Rest(250); pvm.ExpandEditorCommand.Execute(null); Rest(250);
+    // A pergunta "Pokémon ilegal" depende de uma busca em segundo plano (~450 ms na primeira vez): com espera fixa, abria depois e cobria os campos.
+    _ = pvm.SelectSlotAsync(pvm.Boxes.Slots[0]); Wait(() => pvm.Dialog is not null); pvm.Dialog?.Complete(false); Rest(250); pvm.ExpandEditorCommand.Execute(null); Rest(250);
     var how = finger ? "toque" : "clique"; var editor = pvm.Editor!;
     var fields = win.GetVisualDescendants().OfType<PKHeX.Modern.Controls.FullListAutoComplete>().Where(b => b.IsEffectivelyVisible).ToList();
     foreach (var (typed, want) in new[] { ("pika", "Pikachu"), ("chu", "Raichu") })
     {
-        Press(fields[0]); win.KeyTextInput(typed); Rest(350);
-        Press(win.GetVisualDescendants().OfType<ListBoxItem>().First(i => i.IsEffectivelyVisible && i.DataContext as string == want));
+        // Espera o resultado, e não um tempo fixo: a busca roda em segundo plano e demora mais com o computador ocupado.
+        Press(fields[0]); win.KeyTextInput(typed);
+        ListBoxItem? Item() => win.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(i => i.IsEffectivelyVisible && i.Bounds.Height > 0 && i.DataContext as string == want);
+        var search = Stopwatch.StartNew(); double seenAt = double.NaN; while (search.ElapsedMilliseconds < 10000) { Pump(); System.Threading.Thread.Sleep(5); if (Item() is { } i && i.TranslatePoint(default, win) is { } p) { if (p.Y == seenAt) break; seenAt = p.Y; } }
+        Check($"a busca por “{typed}” mostra {want} ({how})", Item() is not null, $"venceu o prazo de {search.ElapsedMilliseconds} ms; campo “{fields[0].Text}”, lista {(fields[0].IsDropDownOpen ? "aberta" : "fechada")}: {string.Join(", ", win.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.IsEffectivelyVisible).Select(i => i.DataContext).Take(8))}");
+        if (Item() is not { } found) continue;
+        Press(found);
         Check($"escolher {want} na lista ({how})", editor.SpeciesName == want && !fields[0].IsDropDownOpen, editor.SpeciesName);
     }
     Press(fields[0]);

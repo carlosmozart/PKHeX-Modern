@@ -14,8 +14,8 @@ public sealed record StatBarViewModel(string Label, int Value, int Max)
     public bool IsPerfect => Value >= Max;
 }
 
-/// <summary>Botão do resumo. As ações de perigo ficam no fim, separadas.</summary>
-public sealed record SummaryAction(string Text, RelayCommand Command, string Tip = "", bool IsPrimary = false, bool IsDanger = false);
+/// <summary>Botão do resumo: a principal em cima, na largura toda; as outras embaixo; as extras e as de perigo no ⋯.</summary>
+public sealed record SummaryAction(string Text, RelayCommand Command, string Tip = "", bool IsPrimary = false, bool IsDanger = false, bool IsExtra = false);
 
 /// <summary>
 /// Resumo de um Pokémon, o mesmo em Caixas, Equipe, Bank e Pesquisa: uma foto somente leitura (não segura o slot nem
@@ -23,7 +23,7 @@ public sealed record SummaryAction(string Text, RelayCommand Command, string Tip
 /// </summary>
 public sealed class PokemonSummaryViewModel : ViewModelBase
 {
-    public PokemonSummaryViewModel(PKM pkm, string location, IReadOnlyList<SummaryAction> actions, RelayCommand close, bool pending = false)
+    public PokemonSummaryViewModel(PKM pkm, string location, IReadOnlyList<SummaryAction> actions, RelayCommand close, bool pending = false, string note = "")
     {
         var pk = pkm.Clone();
         var entry = new DbEntry(new DbSource("", "", pk.Version, false, ""), pk, location, 0, 0);
@@ -37,6 +37,11 @@ public sealed class PokemonSummaryViewModel : ViewModelBase
         IsPending = pending;
         Actions = [.. actions.Where(a => !a.IsDanger)];
         DangerActions = [.. actions.Where(a => a.IsDanger)];
+        Primary = actions.FirstOrDefault(a => a.IsPrimary);
+        Secondary = [.. actions.Where(a => a is { IsPrimary: false, IsDanger: false, IsExtra: false })];
+        Extra = actions.FirstOrDefault(a => a.IsExtra);
+        Danger = actions.FirstOrDefault(a => a.IsDanger);
+        Note = note;
         CloseCommand = close;
         if (IsBlank) return;
 
@@ -98,6 +103,18 @@ public sealed class PokemonSummaryViewModel : ViewModelBase
     public string StatsTitle { get; } = "";
     public IReadOnlyList<SummaryAction> Actions { get; }
     public IReadOnlyList<SummaryAction> DangerActions { get; }
+    public SummaryAction? Primary { get; }
+    public bool HasPrimary => Primary is not null;
+    public IReadOnlyList<SummaryAction> Secondary { get; }
+    public bool HasSecondary => Secondary.Count > 0;
+    public SummaryAction? Extra { get; }
+    public bool HasExtra => Extra is not null;
+    public SummaryAction? Danger { get; }
+    public bool HasDanger => Danger is not null;
+    public bool HasMenu => HasExtra || HasDanger;
+    /// <summary>Por que a ação principal não está disponível (ex.: Mover sem outro save aberto).</summary>
+    public string Note { get; }
+    public bool HasNote => Note.Length > 0;
     public RelayCommand CloseCommand { get; }
 
     private static bool _expanded;

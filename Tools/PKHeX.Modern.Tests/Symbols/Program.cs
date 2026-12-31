@@ -118,8 +118,14 @@ File.WriteAllBytes(path, BlankSaveFile.Get(GameVersion.B).Write().ToArray());
 var vm = new MainViewModel(new AppSettings { CheckForUpdates = false });
 var win = new MainWindow { DataContext = vm, Width = 1440, Height = 900 }; win.Show();
 vm.Open(path); vm.CurrentPage = vm.Boxes; Pump(20);
-foreach (var (name, brush) in win.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsEffectivelyVisible && t.PlaceholderText is { Length: > 0 }).Select(t => (t.PlaceholderText!, t.PlaceholderForeground)))
-    Check($"texto de espera com a cor do texto: {name}", win.TryFindResource("TextControlForeground", win.ActualThemeVariant, out var text) && Equals((brush as ISolidColorBrush)?.Color, (text as ISolidColorBrush)?.Color), $"{brush}");
+// O tema do Avalonia 12 deixava o texto de espera quase invisível: mede o contraste do que é desenhado, com a transparência
+foreach (var box in win.GetVisualDescendants().OfType<TextBox>().Where(t => t.IsEffectivelyVisible && t.PlaceholderText is { Length: > 0 }))
+{
+    var hint = box.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == box.PlaceholderText);
+    double opacity = 1; for (Visual? v = hint; v is not null && v != box; v = v.GetVisualParent()) opacity *= v.Opacity;
+    var back = ((ISolidColorBrush)box.Background!).Color; var under = back.A == 255 ? back : Color.Parse(PKHeX.Modern.Theme.AppTheme.Current.Dark.Card); var ink = PKHeX.Modern.Theme.ColorContrast.Mix(under, ((ISolidColorBrush)hint.Foreground!).Color, opacity);
+    Check($"texto de espera legível: {box.PlaceholderText}", PKHeX.Modern.Theme.ColorContrast.Ratio(ink, under) >= 4.5, $"{PKHeX.Modern.Theme.ColorContrast.Ratio(ink, under):0.00}:1, {ink} sobre {under}, opacidade {opacity}");
+}
 win.CaptureRenderedFrame()?.Save(Path.Combine(work, "boxes.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 Check("capturas geradas", File.Exists(Path.Combine(work, "symbols.png")) && File.Exists(Path.Combine(work, "boxes.png")));
 

@@ -156,7 +156,7 @@ Dictionary<uint, int> InFile(string path)
         found[pk.PID] = found.GetValueOrDefault(pk.PID) + 1;
     return found;
 }
-List<(string Name, byte[] Data)> BankFiles() => [.. Directory.EnumerateFiles(BankStorage.Root, "*.pk*", SearchOption.AllDirectories)
+List<(string Name, byte[] Data)> BankFiles() => [.. Directory.EnumerateFiles(BankStorage.Root, "*.pk*", SearchOption.AllDirectories).Where(f => !ForeignTemp.Is(f)) // Isolation.cs: registra o que ignora
     .Where(f => !Path.GetRelativePath(BankStorage.Root, f).StartsWith('.') && !SafeFile.IsTemp(f)).Select(f => (Path.GetRelativePath(BankStorage.Root, f), File.ReadAllBytes(f)))];
 uint PidOf(byte[] data) => EntityFormat.GetFromBytes(data)?.PID ?? 0;
 
@@ -285,11 +285,13 @@ void Sweep(string scenario, uint[] pids, string[] files, bool exact, int min)
                 }
                 foreach (var o in originals.Where(o => !pids.Contains(PidOf(o.Data)))) if (!stored.Any(s => s.Data.AsSpan().SequenceEqual(o.Data))) bad.Add($"passo {step}: {o.Name} do Bank mudou");
             }
-            if (Directory.GetFiles(BankStorage.Root, "*.tmp", SearchOption.AllDirectories).Length > 0) bad.Add($"passo {step} ({last}): sobrou temporário no Bank");
+            if (Leftovers() is { Length: > 0 } left) bad.Add($"passo {step} ({last}): sobrou temporário no Bank: {left}");
             Lap("conferido");
         }
         Check($"app morto em cada um dos {steps} passos ({scenario}): nada some e o que terminou não se repete", bad.Count == 0 && finished && steps >= min, $"{steps} passos, {bad.Count} problema(s): " + string.Join("; ", bad.Take(5)));
     });
+// Todo “*.tmp” do Bank depois da recuperação, com o que ajuda a saber de quem é.
+string Leftovers() => string.Join(", ", Directory.GetFiles(BankStorage.Root, "*.tmp", SearchOption.AllDirectories).Select(f => { var i = new FileInfo(f); return $"{Path.GetRelativePath(BankStorage.Root, f)} ({(SafeFile.IsTemp(f) ? "do app" : "alheio")}, {(i.Exists ? $"{i.Length} bytes, criado {i.CreationTime:HH:mm:ss.fff}, agora {DateTime.Now:HH:mm:ss.fff}" : "já sumiu")})"; }));
 bool MemoryHas(byte[] save, uint pid) { var f = Path.Combine(work, "conferir.sav"); File.WriteAllBytes(f, save); if (save is [0x50, 0x4B, ..]) File.Move(f, f = f + ".zip", true); return InFile(f).ContainsKey(pid); }
 
 #pragma warning disable CS0219
@@ -330,7 +332,7 @@ foreach (var (scenario, pid) in new[] { ("servico", 0xA0u), ("local", B0) })
         for (; step < 60 && !finished; step++)
         {
             Fresh(); Child(scenario, 1); finished = Child("abrir", step); Folders(); BankVault.Recover(); BankVault.Recover();
-            if (Directory.GetFiles(BankStorage.Root, "*.tmp", SearchOption.AllDirectories).Length > 0) bad.Add($"passo {step} ({last}): sobrou temporário");
+            if (Leftovers() is { Length: > 0 } left) bad.Add($"passo {step} ({last}): sobrou temporário: {left}");
             if (Copies() != 1) bad.Add($"passo {step} ({last}): {Copies()} cópia(s)");
         }
         Check($"cair em cada um dos {step - 1} passos da recuperação ({scenario}) e abrir de novo: uma cópia, nem zero nem duas", bad.Count == 0 && finished && step > 4, string.Join("; ", bad.Take(5)));

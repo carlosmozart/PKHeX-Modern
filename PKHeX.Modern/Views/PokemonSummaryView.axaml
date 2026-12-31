@@ -7,15 +7,34 @@
              x:DataType="vm:PokemonSummaryViewModel">
   <!-- Resumo compartilhado: identidade em cima, detalhes na rolagem e ações sempre à vista embaixo -->
   <DockPanel Margin="10,4,10,6">
-    <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0">
-      <ItemsControl ItemsSource="{Binding Actions}">
-        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:SummaryAction">
-            <Button Classes.accent="{Binding IsPrimary}" Content="{Binding Text}" Command="{Binding Command}" ToolTip.Tip="{Binding Tip}" Padding="12,6" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+    <!-- A ação principal ocupa a linha; as outras dividem a de baixo; as extras e o Excluir ficam no ⋯, longe do dedo -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,6,0,0">
+      <TextBlock Text="{Binding Note}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+      <Button x:Name="PrimaryAction" Classes="accent" IsVisible="{Binding HasPrimary}" Command="{Binding Primary.Command}" ToolTip.Tip="{Binding Primary.Tip}"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12,6">
+        <TextBlock Text="{Binding Primary.Text}" TextWrapping="Wrap" TextAlignment="Center" />
+      </Button>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+        <ItemsControl ItemsSource="{Binding Secondary}" IsVisible="{Binding HasSecondary}">
+          <ItemsControl.Styles><Style Selector="ItemsControl > ContentPresenter"><Setter Property="c:FlowPanel.Grow" Value="1" /></Style></ItemsControl.Styles>
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FlowPanel Spacing="6" LineSpacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SummaryAction">
+              <Button Content="{Binding Text}" Command="{Binding Command}" ToolTip.Tip="{Binding Tip}" Padding="10,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button x:Name="MoreActions" Grid.Column="1" Content="⋯" FontSize="18" Padding="12,2" IsVisible="{Binding HasMenu}" VerticalAlignment="Top" HorizontalAlignment="Right"
+                ToolTip.Tip="Mais ações deste Pokémon" AutomationProperties.Name="Mais ações deste Pokémon">
+          <Button.Flyout>
+            <MenuFlyout Placement="TopEdgeAlignedRight">
+              <MenuItem Header="{Binding Extra.Text}" Command="{Binding Extra.Command}" IsVisible="{Binding HasExtra}" />
+              <MenuItem Header="-" IsVisible="{Binding HasExtra}" />
+              <MenuItem Classes="danger" Header="{Binding Danger.Text}" Command="{Binding Danger.Command}" IsVisible="{Binding HasDanger}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+      </Grid>
     </StackPanel>
     <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
       <Border Classes="spriteWell" Width="64" Height="60" Padding="2" IsVisible="{Binding HasPokemon}"><Image Source="{Binding Sprite}" Stretch="Uniform" /></Border>
@@ -35,8 +54,8 @@
       <StackPanel Spacing="6">
         <TextBlock Text="● Edição ainda não aplicada" Classes="unsaved" FontSize="12" IsVisible="{Binding IsPending}" TextWrapping="Wrap" />
         <WrapPanel ItemSpacing="5" LineSpacing="4" IsVisible="{Binding HasPokemon}">
-          <Border Classes="chip" Background="{DynamicResource Good}" IsVisible="{Binding ShowLegal}"><TextBlock Text="✓ Legal" /></Border>
-          <Border Classes="chip" Background="{DynamicResource Bad}" IsVisible="{Binding ShowIllegal}"><TextBlock Text="✕ Ilegal" /></Border>
+          <Border Classes="chip" Background="{DynamicResource GoodFill}" IsVisible="{Binding ShowLegal}"><TextBlock Text="✓ Legal" /></Border>
+          <Border Classes="chip" Background="{DynamicResource BadFill}" IsVisible="{Binding ShowIllegal}"><TextBlock Text="✕ Ilegal" /></Border>
           <ItemsControl ItemsSource="{Binding Types}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -81,12 +100,6 @@
             </StackPanel>
           </StackPanel>
         </Expander>
-        <!-- Excluir fica no fim da rolagem, longe do Editar -->
-        <ItemsControl ItemsSource="{Binding DangerActions}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:SummaryAction"><Button Classes="danger" Content="{Binding Text}" Command="{Binding Command}" Margin="0,8,0,0" /></DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

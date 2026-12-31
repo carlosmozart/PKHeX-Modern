@@ -197,7 +197,7 @@ public sealed class BankPageViewModel : SlotPageViewModel
     /// <summary>Banco e caixa numa linha, com a ocupação: "Shinies › Caixa 2 · 12/30".</summary>
     public string BoxPlaceText => CurrentBox is { } box ? Loc.T(box.Name) : "";
     /// <summary>Banco e ocupação, em cima do nome da caixa (celular): "Shinies · 12/30".</summary>
-    public string BankPlaceText => CurrentBox is null ? _bank ?? "" : $"{_bank} · {Slots.Count(s => !s.IsEmpty)}/{Slots.Count}";
+    public string BankPlaceText => CurrentBox is null ? _bank ?? "" : $"{Slots.Count(s => !s.IsEmpty)}/{Slots.Count} · {_bank}";
     public string PlaceText => CurrentBox is { } box ? $"{_bank} › {Loc.T(box.Name)} · {Slots.Count(s => !s.IsEmpty)}/{Slots.Count}" : _bank ?? "";
     public string Summary { get; private set; } = "";
     /// <summary>Caixa sem nenhum Pokémon: a tela explica como guardar um.</summary>

@@ -114,7 +114,7 @@ public sealed class TouchHint : Button
     public TouchHint()
     {
         Content = "ⓘ"; Classes.Add("touchInfo"); Classes.Add("ghost");
-        Padding = new Thickness(6, 2); MinWidth = 32; MinHeight = 30;
+        Padding = new Thickness(6, 2); // tamanho mínimo em Theme/Styles.axaml (48 no toque)
         Click += (_, e) => { e.Handled = true; TouchHelp.Show(this, Description); };
     }
 }

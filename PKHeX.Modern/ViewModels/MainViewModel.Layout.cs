@@ -47,7 +47,17 @@ public sealed partial class MainViewModel
     }
 
     // Preferência ⚙ › Interface
-    public IReadOnlyList<string> InterfaceModeOptions { get; } = ["Automática", "Compacta", "Por toque"];
+    // No aparelho de toque os botões já são grandes: a segunda opção só recolhe o menu.
+    private static readonly string CompactName = App.ShowShortcuts ? "Mouse e teclado" : "Menu em ícones";
+    public IReadOnlyList<string> InterfaceModeOptions { get; } = ["Automático", CompactName, "Tela sensível ao toque"];
+    /// <summary>As mesmas opções, explicadas, para os primeiros passos.</summary>
+    public IReadOnlyList<InterfaceChoice> InterfaceChoices => _choices ??=
+    [
+        new(this, 0, "ui-auto", InterfaceModeOptions[0], "A interface se adapta ao tamanho da tela.", true),
+        new(this, 1, "ui-mouse", CompactName, App.ShowShortcuts ? "Controles compactos e menu só com ícones: sobra mais espaço para a página." : "Menu só com ícones: sobra mais espaço para a página."),
+        new(this, 2, "ui-touch", InterfaceModeOptions[2], "Botões maiores e controles preparados para os dedos."),
+    ];
+    private IReadOnlyList<InterfaceChoice>? _choices;
     public InterfaceMode InterfaceMode => Enum.IsDefined((InterfaceMode)Settings.InterfaceMode) ? (InterfaceMode)Settings.InterfaceMode : InterfaceMode.Auto;
     public int InterfaceModeIndex
     {
@@ -60,6 +70,7 @@ public sealed partial class MainViewModel
             if (value == (int)InterfaceMode.Touch) IsTouchUI = true;
             else if (App.ShowShortcuts) { IsTouchUI = false; TouchSelectionMode = false; }
             Raise();
+            foreach (var c in InterfaceChoices) c.Refresh();
             SetArea(_area.Width, _area.Height);
         }
     }
@@ -105,6 +116,7 @@ public sealed partial class MainViewModel
         RefreshBankSummary();
         RaisePhoneBars();
         RaiseEditorPanel();
+        RefreshHint(); // fechar o último save muda a página sem passar por CurrentPage
     }
 
     // Caixas: visão geral e filtros
@@ -211,4 +223,16 @@ public sealed partial class MainViewModel
 
     public RelayCommand CloseEditorCommand => _closeEditor ??= new RelayCommand(() => _ = CloseEditorAsync());
     private RelayCommand? _closeEditor;
+}
+
+/// <summary>Uma opção da pergunta “Como você prefere usar o PKHeX Modern?” (os índices são os de <see cref="InterfaceMode"/>).</summary>
+public sealed class InterfaceChoice(MainViewModel app, int index, string icon, string title, string text, bool recommended = false) : ViewModelBase
+{
+    public string Icon => icon;
+    public string Title => title;
+    public string Text => text;
+    public bool IsRecommended => recommended;
+    public bool IsSelected => app.InterfaceModeIndex == index;
+    public RelayCommand SelectCommand { get; } = new(() => app.InterfaceModeIndex = index);
+    public void Refresh() => Raise(nameof(IsSelected));
 }

@@ -40,6 +40,7 @@ public sealed class ShinyHuntPageViewModel : PageViewModel
     private ShinyHunt? Hunt => _data.Current;
 
     public override string Title => "Caçada shiny";
+    public override string ShortTitle => "Shiny";
     public override string Icon => "✨";
 
     /// <summary>Perguntas e o arquivo do CSV (definidos pelo MainViewModel e pela janela).</summary>

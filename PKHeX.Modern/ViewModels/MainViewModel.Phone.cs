@@ -114,10 +114,11 @@ public sealed partial class MainViewModel
                 actions.Add(new(Loc.T("Copiar"), new RelayCommand(() => _ = TransferAsync(slot, true)), target.Tip));
         }
         if (slot.IsBank && !Hardcore)
-            actions.Add(new(Loc.T("Abrir cópia no editor"), new RelayCommand(() => _ = OpenBankEditorAsync(slot)), "O original continua no Bank."));
+            actions.Add(new(Loc.T("Abrir cópia no editor"), new RelayCommand(() => _ = OpenBankEditorAsync(slot)), "O original continua no Bank.", IsExtra: true));
         actions.Add(new(Loc.T("⚖  Comparar"), new RelayCommand(() => CompareOrPin(pk.Clone(), slot.Location)), BankCompareTip));
         actions.Add(new(Loc.T("🗑  Excluir"), DeleteCommand, IsDanger: true));
-        BankSummary = new PokemonSummaryViewModel(pk, slot.Location, actions, new RelayCommand(ClearBankSelection));
+        BankSummary = new PokemonSummaryViewModel(pk, slot.Location, actions, new RelayCommand(ClearBankSelection),
+            note: TransferTarget(slot) is null ? Loc.T(Bank.ShowOther ? "Para mover, escolha antes um save em “Outro save”." : "Para mover, escolha antes uma caixa do Bank.") : "");
     }
 
     private void ClearBankSelection()

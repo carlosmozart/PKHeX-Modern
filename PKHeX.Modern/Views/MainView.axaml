@@ -7,8 +7,8 @@
              x:Class="PKHeX.Modern.Views.MainView"
              x:DataType="vm:MainViewModel"
              Background="{DynamicResource AppBackground}"
-             Classes.noMotion="{Binding !Animations}"
-             Classes.phone="{Binding IsPhone}" Classes.rail="{Binding IsRail}" Classes.touch="{Binding IsTouchLayout}"
+             controls:Adaptive.Motion="{Binding Animations}"
+             controls:Adaptive.Phone="{Binding IsPhone}" controls:Adaptive.Touch="{Binding IsTouchLayout}"
              DragDrop.AllowDrop="True">
   <!-- Interface principal: a mesma no desktop (dentro de MainWindow) e no Android (vista unica). -->
 
@@ -41,7 +41,8 @@
     </MenuFlyout>
   </UserControl.Resources>
 
-  <Grid x:Name="Root" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,*,Auto">
+  <!-- As larguras das colunas do menu e do editor vêm de ApplyColumns (MainView.Layout.cs); não use Auto nelas -->
+  <Grid x:Name="Root" ColumnDefinitions="0,*,0" RowDefinitions="Auto,*,Auto">
 
     <!-- Brilho suave da cor do jogo no alto (destaque “Cor do jogo do save”, Theme/AccentTheme.cs) -->
     <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Background="{DynamicResource GameTint}" IsHitTestVisible="False" />
@@ -53,8 +54,9 @@
                 AutomationProperties.Name="Menu">
           <Path Classes="menuLines" Data="M3,6 H21 M3,12 H21 M3,18 H21" StrokeThickness="2.2" StrokeLineCap="Round" Width="24" Height="24" />
         </Button>
-        <ListBox Classes="railNav" ItemsSource="{Binding RailPages}" SelectedItem="{Binding RailPage}" Background="Transparent"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Páginas">
+        <Panel>
+        <ListBox x:Name="RailList" Classes="railNav" ItemsSource="{Binding RailPages}" SelectedItem="{Binding RailPage}" Background="Transparent"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden" AutomationProperties.Name="Páginas">
           <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBox.Styles>
             <Style Selector="ListBoxItem" x:DataType="vm:PageViewModel">
@@ -66,11 +68,14 @@
             <DataTemplate x:DataType="vm:PageViewModel">
               <StackPanel Spacing="2" HorizontalAlignment="Stretch">
                 <controls:LineIcon Kind="{Binding Icon}" Width="22" Height="22" HorizontalAlignment="Center" />
-                <TextBlock Classes="railLabel" Text="{Binding Title}" />
+                <TextBlock Classes="railLabel" Text="{Binding ShortTitle}" />
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <!-- A lista continua para baixo (ou para cima): sem barra de rolagem no trilho, a setinha avisa -->
+        <controls:ScrollHint Target="{Binding #RailList}" Fade="{DynamicResource SidebarBackground}" Stroke="{DynamicResource TextMuted}" />
+        </Panel>
       </DockPanel>
     </Border>
     <Border x:Name="MenuScrim" Classes="menuScrim" Grid.RowSpan="3" Grid.ColumnSpan="3" IsVisible="{Binding IsMenuOpen}" />
@@ -79,7 +84,7 @@
     <Border x:Name="Sidebar" Grid.RowSpan="3" Background="{DynamicResource SidebarBackground}" IsVisible="{Binding ShowSidebar}"
             BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,1,0" Padding="16">
       <Grid x:Name="SideGrid" RowDefinitions="Auto,Auto,*,Auto">
-          <controls:DexBand x:Name="Brand" Snow="{DynamicResource HolidayVisible}" Fill="{DynamicResource Accent}" Edge="#40000000" Margin="-16,-16,-16,4">
+          <controls:DexBand x:Name="Brand" Snow="{DynamicResource HolidayVisible}" Fill="{DynamicResource AccentFill}" Edge="#40000000" Margin="-16,-16,-16,4">
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="14,12,14,24">
               <controls:DexLens Width="40" Height="40" Hat="{DynamicResource HolidayVisible}" />
           <!-- Tampa da Pokédex (Controls/DexChrome.cs): faixa na cor de destaque, lente e as três luzes -->
@@ -87,7 +92,7 @@
                 <controls:DexLights Height="8" HorizontalAlignment="Left" Margin="1,0,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="5">
                   <TextBlock Classes="display" Text="PKHeX" FontSize="20" FontWeight="SemiBold" />
-                  <TextBlock Text="Modern" FontSize="11" Opacity="0.85" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                  <TextBlock Text="Modern" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                 </StackPanel>
               </StackPanel>
             </StackPanel>
@@ -174,7 +179,7 @@
           <Button Classes="accent small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,0,6"
                   IsVisible="{Binding Help.IsReadyToRestart}" Content="{Binding Help.RestartText}" Command="{Binding Help.RestartCommand}"
                   ToolTip.Tip="A versão nova já está instalada. Reinicia o app (pergunta antes se houver alterações não salvas)" />
-          <Button Classes="ghost small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Content="🐞  Relatar erro ou sugerir melhoria" Command="{Binding OpenFeedbackCommand}" IsVisible="{Binding IsRail}" />
+          <Button Classes="ghost small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Command="{Binding OpenFeedbackCommand}" IsVisible="{Binding IsRail}"><TextBlock Text="🐞  Relatar erro ou sugerir melhoria" TextWrapping="Wrap" /></Button>
           <!-- Modo legal: cartao clicavel numa linha (verde = ligado, ambar = desligado) -->
           <!-- Modo Hardcore: no lugar do modo legal (sem edicao, o modo legal nao importa); clique desliga -->
           <Button Classes="hardcoreCard" IsVisible="{Binding Hardcore}" Margin="0,0,0,4" Command="{Binding TurnOffHardcoreCommand}"
@@ -203,11 +208,11 @@
             </Grid>
           </ToggleButton>
           <!-- Ajuda, idioma, atalhos, claro/escuro e preferencias (tema, cor, idioma, abrir ultimo) numa linha -->
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="1">
-            <Button Classes="ghost small helpNav" Classes.selected="{Binding IsHelpOpen}" HorizontalAlignment="Stretch" Padding="4,4" Content="Ajuda" Command="{Binding OpenHelpCommand}"
+          <controls:FlowPanel Spacing="1" LineSpacing="2">
+            <Button Classes="ghost small helpNav" Classes.withKeys="{x:Static local:App.ShowShortcuts}" controls:FlowPanel.Grow="1" Classes.selected="{Binding IsHelpOpen}" HorizontalAlignment="Stretch" Padding="4,4" Content="Ajuda" Command="{Binding OpenHelpCommand}"
                     ToolTip.Tip="Todas as funções explicadas, o que mudou em cada versão e Sobre (F1)" />
             <!-- Idioma sempre a vista, com o nome de cada idioma nele mesmo: quem nao le portugues acha sozinho -->
-            <Button Grid.Column="1" x:Name="LanguageButton" Classes="ghost small" Padding="6,4" Content="{Binding LanguageShort}" ToolTip.Tip="{Binding LanguageTip}">
+            <Button x:Name="LanguageButton" Classes="ghost small" Padding="6,4" Content="{Binding LanguageShort}" ToolTip.Tip="{Binding LanguageTip}">
               <Button.Flyout>
                 <Flyout Placement="RightEdgeAlignedBottom">
                   <StackPanel Width="220" Margin="2" Spacing="4">
@@ -226,10 +231,10 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <Button Grid.Column="2" Classes="ghost small" Padding="7,4" Content="⌨" IsVisible="{x:Static local:App.ShowShortcuts}"
+            <Button Classes="ghost small" Padding="7,4" Content="⌨" IsVisible="{x:Static local:App.ShowShortcuts}"
                     ToolTip.Tip="Atalhos do teclado&#10;Ctrl+K comandos · Ctrl+F buscar · Q / E trocar página&#10;Esc voltar · Del excluir&#10;Ctrl+clique seleciona vários&#10;Ctrl+Z desfazer · Ctrl+Y refazer&#10;Ctrl+O abrir · Ctrl+S salvar" />
-            <Button Grid.Column="3" Classes="ghost small" Padding="7,4" Content="◐" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="Alternar tema claro/escuro" />
-            <Button Grid.Column="4" x:Name="PrefsButton" Classes="ghost small" Padding="7,4" Content="⚙" ToolTip.Tip="Aparência e preferências: tema, cor de destaque, idioma e abrir o último save ao iniciar">
+            <Button Classes="ghost small" Padding="7,4" Content="◐" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="Alternar tema claro/escuro" />
+            <Button x:Name="PrefsButton" Classes="ghost small" Padding="7,4" Content="⚙" ToolTip.Tip="Aparência e preferências: tema, cor de destaque, idioma e abrir o último save ao iniciar">
               <Button.Flyout>
                 <Flyout Placement="RightEdgeAlignedBottom">
                   <ScrollViewer MaxHeight="460" HorizontalScrollBarVisibility="Disabled">
@@ -266,7 +271,7 @@
                     </ItemsControl>
                     <TextBlock Text="INTERFACE" Classes="section" Margin="0,8,0,0" />
                     <ComboBox ItemsSource="{Binding InterfaceModeOptions}" SelectedIndex="{Binding InterfaceModeIndex}" HorizontalAlignment="Stretch" AutomationProperties.Name="Interface"
-                              ToolTip.Tip="Automática: usa o espaço da janela e o tipo de aparelho. Compacta: menu recolhido em ícones. Por toque: botões maiores e seleção com o dedo." />
+                              ToolTip.Tip="Automático: a interface se adapta ao tamanho da tela. Mouse e teclado: controles compactos e menu só com ícones. Tela sensível ao toque: botões maiores e seleção com o dedo." />
                     <TextBlock Text="TAMANHO DOS SPRITES" Classes="section" Margin="0,8,0,0" />
                     <ComboBox ItemsSource="{Binding SpriteSizeOptions}" SelectedIndex="{Binding SpriteSizeIndex}" HorizontalAlignment="Stretch"
                               ToolTip.Tip="Tamanho dos Pokémon nas caixas, no bank, no outro save e na Pokédex" />
@@ -317,22 +322,22 @@
                     <CheckBox Content="Modo Hardcore (só mover Pokémon)" FontSize="12" IsChecked="{Binding Hardcore}"
                               ToolTip.Tip="Para desafios (Nuzlocke) e RetroAchievements: desliga toda edição de dados. O editor só mostra os dados e Treinador, Mochila, Jogo e Edição em lote saem da barra lateral; mover, trocar, soltar e ordenar continuam." />
                     <Button Classes="ghost small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,8,0,0" Content="👋  Primeiros passos" Command="{Binding OpenGuideCommand}" ToolTip.Tip="Rever o guia rápido" />
-                    <Button Classes="ghost small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="🐞  Relatar erro ou sugerir melhoria" Command="{Binding OpenFeedbackCommand}" />
+                    <Button Classes="ghost small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding OpenFeedbackCommand}"><TextBlock Text="🐞  Relatar erro ou sugerir melhoria" TextWrapping="Wrap" /></Button>
                     <!-- Backup do app: Bank, caçadas e preferências num .zip, para trocar de celular ou de computador -->
                     <TextBlock Text="BACKUP DO APP" Classes="section" Margin="0,8,0,0" />
                     <TextBlock Text="Bank, caçadas shiny e preferências num arquivo .zip, para trocar de celular ou de computador." FontSize="11" Classes="muted" TextWrapping="Wrap" />
-                    <UniformGrid Columns="2" Margin="0,2,0,0">
-                      <Button Classes="ghost small" Margin="0,0,2,0" HorizontalAlignment="Stretch" Content="📦 Exportar tudo" Command="{Binding ExportAppDataCommand}"
+                    <controls:FlowPanel Spacing="4" LineSpacing="4" Margin="0,2,0,0">
+                      <Button controls:FlowPanel.Grow="1" Classes="ghost small" HorizontalAlignment="Stretch" Content="📦 Exportar tudo" Command="{Binding ExportAppDataCommand}"
                               ToolTip.Tip="Grava o Bank inteiro, as caçadas shiny e as preferências num .zip. Os saves não entram." />
-                      <Button Classes="ghost small" Margin="2,0,0,0" HorizontalAlignment="Stretch" Content="📥 Importar" Command="{Binding ImportAppDataCommand}"
+                      <Button controls:FlowPanel.Grow="1" Classes="ghost small" HorizontalAlignment="Stretch" Content="📥 Importar" Command="{Binding ImportAppDataCommand}"
                               ToolTip.Tip="Substitui o Bank e as caçadas pelos do arquivo e aplica as preferências. Mostra antes o que muda e guarda um backup do que existe." />
-                    </UniformGrid>
+                    </controls:FlowPanel>
                   </StackPanel>
                   </ScrollViewer>
                 </Flyout>
               </Button.Flyout>
             </Button>
-          </Grid>
+          </controls:FlowPanel>
         </StackPanel>
 
         <DockPanel x:Name="SideNav" Grid.Row="2">
@@ -379,7 +384,8 @@
         <!-- Linha da Pokébola entre o topo e a navegação -->
         <controls:BallDivider DockPanel.Dock="Top" IsVisible="{Binding HasSave}" Stroke="{DynamicResource CardBorder}" Fill="{DynamicResource SidebarBackground}" Margin="0,4,0,0" />
         <Border ClipToBounds="True" IsVisible="{Binding HasSave}" Padding="0,4,0,0">
-          <ListBox Classes="nav" Classes.dimmed="{Binding IsHelpOpen}" IsVisible="{Binding HasSave}" ItemsSource="{Binding Pages}"
+          <Panel>
+          <ListBox x:Name="NavList" Classes="nav" Classes.dimmed="{Binding IsHelpOpen}" IsVisible="{Binding HasSave}" ItemsSource="{Binding Pages}"
                    SelectedItem="{Binding CurrentPage}" Background="Transparent">
             <ListBox.Styles>
               <Style Selector="ListBoxItem" x:DataType="vm:PageViewModel">
@@ -410,6 +416,8 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <controls:ScrollHint Target="{Binding #NavList}" Fade="{DynamicResource SidebarBackground}" Stroke="{DynamicResource TextMuted}" />
+          </Panel>
         </Border>
         </DockPanel>
       </Grid>
@@ -575,10 +583,22 @@
         </Grid>
       </Border>
       <Border DockPanel.Dock="Top" x:Name="HintStrip" Classes="card" Padding="12,4" Margin="0,0,0,8" IsVisible="{Binding HasHint}">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-          <TextBlock Text="💡" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="{Binding Hint}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
-          <Button Grid.Column="2" Classes="ghost" Content="Entendi" Command="{Binding DismissHintCommand}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <ItemsControl ItemsSource="{Binding Hints}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="16" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GestureHint">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <controls:LineIcon Kind="{Binding Icon}" Width="22" Height="22" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Text}" FontSize="12" Classes="muted" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Grid.Column="1" Classes="soft" Content="Entendi" Command="{Binding DismissHintCommand}" ToolTip.Tip="Não mostrar de novo. Os gestos continuam em Ajuda" />
         </Grid>
       </Border>
       <Panel>
@@ -594,15 +614,18 @@
       <!-- Selecao multipla (Ctrl/Shift+clique): barra flutuante com o total e as acoes do grupo -->
       <Border Classes="selectionBar" IsVisible="{Binding HasDesktopMarks}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
               ToolTip.Tip="Ctrl+clique marca ou desmarca · Shift+clique marca um intervalo · Ctrl+A marca a caixa toda · Esc desmarca">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <TextBlock Text="✓" Classes="markCheck" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding MarkedText}" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <TextBlock Text="Arraste um deles para mover o grupo (Ctrl copia)" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+        <WrapPanel ItemSpacing="10" LineSpacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="✓" Classes="markCheck" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding MarkedText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Arraste um deles para mover o grupo (Ctrl copia)" Classes="muted" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
           <Button Classes="small" Content="⚖  Comparar" Command="{Binding CompareMarkedCommand}" IsVisible="{Binding CanCompareMarks}"
                   ToolTip.Tip="Mostra os dois marcados lado a lado, campo a campo" />
-          <Button Classes="small danger" Content="🗑  Excluir" Command="{Binding DeleteMarkedCommand}" ToolTip.Tip="Apaga os marcados (Delete)" />
           <Button Classes="small" Content="✕  Limpar" Command="{Binding ClearMarksCommand}" ToolTip.Tip="Desmarca todos (Esc)" />
-        </StackPanel>
+          <!-- Excluir por último e afastado: não fica entre dois botões inofensivos -->
+          <Button Classes="small danger" Margin="8,0,0,0" Content="🗑  Excluir" Command="{Binding DeleteMarkedCommand}" ToolTip.Tip="Apaga os marcados (Delete)" />
+        </WrapPanel>
       </Border>
       </Panel>
     </DockPanel>
@@ -682,14 +705,15 @@
           <Button Classes="small" Content="↷" FontSize="16" Padding="10,0" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding RedoTip}" />
           <Button x:Name="MoreActions" Classes="small" Content="⋯  Mais" Flyout="{StaticResource MoreFlyout}" IsVisible="{Binding ShowMoreActions}" ToolTip.Tip="Verificar, criar, importar, exportar e excluir" />
           <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowWideActions}">
+          <!-- Excluir afastado das outras ações (e longe do Salvar) -->
+          <Button Classes="small danger" Margin="0,0,14,0" Content="🗑  Excluir" Command="{Binding DeleteCommand}"
+                  ToolTip.Tip="Apaga o Pokémon selecionado ou os marcados com Ctrl+clique (Delete). No save, dá para desfazer com Ctrl+Z" />
           <Button Classes="small good" Content="✓  Verificar legalidade" Command="{Binding CheckLegalityCommand}"
                   ToolTip.Tip="Verifica todos os Pokémon do save (caixas e equipe) e mostra o resultado" />
           <Button Classes="small info" Content="+  Criar PKM" Command="{Binding CreateCommand}" IsVisible="{Binding !Hardcore}"
                   ToolTip.Tip="Novo Pokémon no primeiro slot vazio da caixa" />
           <Button Classes="small" Content="⭳  Importar" Click="OnImportEntity" IsVisible="{Binding !Hardcore}"
                   ToolTip.Tip="Importa um arquivo .pk* para o slot selecionado (ou o primeiro vazio)" />
-          <Button Classes="small danger" Content="🗑  Excluir" Command="{Binding DeleteCommand}"
-                  ToolTip.Tip="Apaga o Pokémon selecionado ou os marcados com Ctrl+clique (Delete). No save, dá para desfazer com Ctrl+Z" />
           <Button Classes="small" Content="⭱  Exportar PKM" Click="OnExportEntity" IsEnabled="{Binding CanExportEntity}"
                   ToolTip.Tip="Salva o Pokémon selecionado como arquivo .pk* (ou arraste o slot para fora da janela)" />
           </StackPanel>
